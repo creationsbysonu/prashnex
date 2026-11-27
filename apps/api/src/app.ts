@@ -1,4 +1,3 @@
-import "reflect-metadata";
 import { randomUUID } from "node:crypto";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -12,9 +11,17 @@ import { JsonLogger } from "./common/logger";
 import type { RequestWithContext } from "./common/request-types";
 import { allowedOrigins, env } from "./config/env";
 
-async function bootstrap(): Promise<void> {
+/**
+ * Builds the HTTP application without binding a port.
+ *
+ * Kept separate from the entrypoint because the same wiring has to work in three places:
+ * a long-lived local process, a container, and Vercel's Node.js runtime (which detects the
+ * `listen()` call in `server.ts` and routes requests to it).
+ */
+export async function createApp(): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   app.useLogger(new JsonLogger());
+  // Behind Vercel, Cloudflare or a load balancer the client IP is in X-Forwarded-For.
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
 
@@ -61,17 +68,5 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  await app.listen(env.PORT, "0.0.0.0");
-  // eslint-disable-next-line no-console
-  console.log(
-    JSON.stringify({
-      level: "log",
-      service: "api",
-      message: "Prashnex API listening",
-      port: env.PORT,
-      env: env.NODE_ENV,
-    }),
-  );
+  return app;
 }
-
-void bootstrap();

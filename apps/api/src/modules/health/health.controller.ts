@@ -1,4 +1,4 @@
-import { Controller, Get, Header } from "@nestjs/common";
+import { Controller, Get, Header, ServiceUnavailableException } from "@nestjs/common";
 import { Public } from "../../common/decorators";
 import { PrismaService } from "../../infra/prisma.service";
 import { SupabaseStorageService } from "../../infra/supabase-storage.service";
@@ -22,7 +22,12 @@ export class HealthController {
   @Header("Cache-Control", "no-store")
   async ready() {
     const started = Date.now();
-    await this.prisma.$queryRaw`SELECT 1`;
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+    } catch {
+      // 503 tells load balancers and uptime checks "not ready", not "the app is broken".
+      throw new ServiceUnavailableException("Database is not ready.");
+    }
     return {
       status: "ok",
       checks: {

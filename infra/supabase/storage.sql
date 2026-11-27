@@ -10,7 +10,7 @@ values (
   'question-assets',
   'question-assets',
   false,
-  5242880,
+  4194304,
   array['image/png', 'image/jpeg', 'image/webp']
 )
 on conflict (id) do update

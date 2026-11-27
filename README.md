@@ -76,12 +76,13 @@ verification, and verified-email checks.
 
 ### Cloud deployment
 
-Supabase hosts the production Postgres database **and** the private question-image bucket; Vercel
-hosts the learner and admin Next.js apps (each app ships a `vercel.json` that builds from the
-workspace root); the NestJS API runs in a container on Render (or Cloud Run/Fly) because Supabase
-does not host long-lived Node services. Supabase's Data API is **not** used by the browser and no
-Supabase key is exposed to Vercel. See `docs/13-cloud-deployment.md` for the complete Supabase
-(database + Storage), Vercel, Google OAuth, DNS, migration, admin-bootstrap and launch-gap guide.
+Supabase hosts the production Postgres database **and** the private question-image bucket. Vercel
+hosts all three apps from this repository, each in its own project with a `vercel.json`:
+`apps/web`, `apps/admin`, and `apps/api` — the NestJS API is deployed as a Node.js function
+(`apps/api/src/server.ts` is the detected entrypoint), not as a rewritten edge API. Supabase's Data
+API is **not** used by the browser and no Supabase key is exposed to the web or admin projects. See
+`docs/13-cloud-deployment.md` for the complete Supabase (database + Storage), Vercel, Google OAuth,
+DNS, migration, admin-bootstrap and launch-gap guide.
 
 ## Verification
 
@@ -117,11 +118,12 @@ Implemented and verified in this increment:
   signals, auto-submit), results/review, progress, settings, consent, legal drafts, support form
 - Admin web: authenticated review queue, approve/request-changes/publish, report triage, overview,
   and question-image management backed by private Supabase Storage
-- Production deployment prep: Supabase Postgres + private Storage bucket, Vercel configs for
-  web/admin, containerised API, RBAC/admin bootstrap and cross-subdomain Google sessions
-  (`docs/13-cloud-deployment.md`)
+- Production deployment prep: Supabase Postgres + private Storage bucket, Vercel configs for all
+  three apps (API included, as a Node.js function), RBAC/admin bootstrap and cross-subdomain Google
+  sessions (`docs/13-cloud-deployment.md`)
 - Question illustrations: permission-checked upload/delete, lifecycle immutability, audit logs,
-  5 MB PNG/JPEG/WebP limits, and signed-URL delivery in practice runners and result review
+  4 MB PNG/JPEG/WebP limits (Vercel's request-body ceiling), and signed-URL delivery in practice
+  runners and result review
 - PWA manifest + service worker; responsive, keyboard-accessible runner; reduced-motion support
 - Glass study design system with bespoke study-atlas artwork, exam emblem suite, GSAP entrances/
   parallax/count-ups, and custom Lottie focus, success and loading animations

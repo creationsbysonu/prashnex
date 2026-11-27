@@ -1,25 +1,42 @@
 # Prashnex — Cloud Deployment (Supabase, Vercel, Google OAuth)
 
-Version 1.0 · Last updated: 2026-11-13
+Version 1.1 · Last updated: 2026-11-27
 
 ## 0. The important architecture decision
 
-**Supabase is not a Node.js application host.** It provides managed Postgres, Auth, Storage,
-Realtime and Edge Functions. It cannot run the existing NestJS API, Prisma services, background
-attempt scoring, session service or admin review logic as-is.
-
-Use this production shape:
+There are only two platforms: **Vercel** runs all three apps, and **Supabase** provides Postgres and
+the private image bucket. No other host is involved.
 
 ```text
 Google OAuth
     │
     ▼
-www.example.com  (Vercel: apps/web) ── /api/v1/* rewrite ──► api.example.com (Render: NestJS)
-admin.example.com (Vercel: apps/admin) ─ /api/v1/* rewrite ──►         │
-                                                                        ▼
-                                                          Supabase Postgres (Mumbai/Singapore)
-                                                          pooler + backups only; no browser access
+www.example.com   (Vercel: apps/web)   ── /api/v1/* rewrite ──┐
+admin.example.com (Vercel: apps/admin) ── /api/v1/* rewrite ──┤
+                                                              ▼
+                                             Vercel: apps/api (NestJS as one Node.js function)
+                                                              │
+                                                              ▼
+                                             Supabase Postgres (pooler + backups)
+                                             Supabase Storage (private question images)
 ```
+
+The NestJS API is deployed **as a Vercel Function**, not rewritten for the edge. `apps/api/src/server.ts`
+is a Node.js server entrypoint: Vercel detects the `listen()` call, bundles the app into one function
+and routes every request (any path, body, cookie or upload) to it. That keeps the existing routing,
+session cookies, Prisma queries and multipart uploads working unchanged, and it keeps one deployment
+model for the whole product.
+
+What this costs you, stated plainly:
+
+- **No long-lived process.** In-memory state (the fixed-window rate limiter) is per function instance,
+  so limits are approximate. Move to a shared store when you need exact limits or background jobs.
+- **Cold starts.** The first request after idle pays a Prisma connection + Nest bootstrap. Fluid
+  compute keeps instances warm under traffic; nothing keeps them warm at 3 a.m.
+- **Request size.** Vercel rejects bodies above 4.5 MB, which is why question images are capped at
+  4 MB (`ASSET_MAX_BYTES`).
+- **Database connections.** Each function instance opens its own pool, so the API must use
+  Supabase's **transaction pooler** (`:6543`) with a pool size of 1.
 
 Why not point the browser at Supabase's Data API:
 
@@ -30,25 +47,25 @@ Why not point the browser at Supabase's Data API:
 - The API's opaque session cookie is the browser credential. No database key or Supabase service
   key belongs in Vercel or the learner bundle.
 
-If you later want a Supabase-only backend, that is a deliberate port of the API to Edge Functions
-or PostgREST + RLS — not a deployment setting. Do not do it during launch.
+Supabase Edge Functions are deliberately **not** used. They run Deno, would require porting Prisma,
+NestJS guards and the session service, and would duplicate the rules that already exist. The API runs
+on Vercel as-is.
 
 ## 1. Accounts and regions
 
 Create or confirm:
 
-1. **GitHub** repository connected to Vercel and Render.
+1. **GitHub** repository connected to Vercel.
 2. **Supabase** project. Choose the region closest to Nepal; `ap-south-1` (Mumbai) or
    `ap-southeast-1` (Singapore) are the usual choices. The region cannot be changed later without
-   recreating the project.
-3. **Vercel** account/team — two projects: learner web and admin.
-4. **Render** (or Cloud Run/Fly/Railway) — one Docker web service for the NestJS API. The included
-   `render.yaml` blueprint is for Render; the same Dockerfile works elsewhere.
-5. **Google Cloud** project for OAuth.
-6. A domain you control, e.g. `prashnex.com`, with DNS access.
+   recreating the project. Pick the same region as the Vercel API function (`sin1` is Singapore).
+3. **Vercel** account/team — three projects: learner web, admin, and the API.
+4. **Google Cloud** project for OAuth.
+5. A domain you control, e.g. `prashnex.com`, with DNS access.
 
-Use a paid database plan for production. Supabase free projects can pause, have limited backups and
-are not suitable for live exams. Render's free web services sleep; use at least Starter for the API.
+Use a paid Supabase plan for production: free projects pause, have limited backups and are not
+suitable for live exams. On Vercel, the Hobby plan is fine for staging; production should be Pro so
+functions may run up to 60 seconds and are not subject to Hobby usage caps.
 
 ## 2. Supabase: database setup
 
@@ -59,34 +76,50 @@ are not suitable for live exams. Render's free web services sleep; use at least 
 - Note the project reference and region.
 - Do **not** put the database URL or service-role key in any Vercel environment variable.
 
-### 2.2 Use the session pooler
+### 2.2 Two connection strings, two jobs
 
-In Supabase → Connect, choose **Session pooler** (port `5432`) for the NestJS service and for
-migrations. It is IPv4-compatible and avoids the IPv6-only direct-host problem on many hosts.
+Supabase exposes three connection strings. Vercel Functions need the one built for short-lived
+clients, and migrations need the one that supports prepared statements.
+
+| Use                    | Pooler                   | Port | Notes                                        |
+| ---------------------- | ------------------------ | ---- | -------------------------------------------- |
+| API runtime on Vercel  | Transaction pooler       | 6543 | `?pgbouncer=true&connection_limit=1`         |
+| `prisma migrate deploy`| Session pooler           | 5432 | Run from your machine or CI, never from Vercel |
+
+**Runtime** (`DATABASE_URL` in the Vercel API project):
 
 ```text
-postgresql://postgres.<project-ref>:<url-encoded-password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require&connection_limit=5&pool_timeout=20
+postgresql://postgres.<project-ref>:<url-encoded-password>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1&sslmode=require
+```
+
+**Migrations** (your machine, exported for the command only):
+
+```text
+postgresql://postgres.<project-ref>:<url-encoded-password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require&connection_limit=5
 ```
 
 - Use the exact hostname shown by Supabase; it may be `aws-0-...` or `aws-1-...`.
 - URL-encode special characters in the password.
-- Keep `connection_limit` small (3–5 per API instance). Supabase pool limits are shared by all
-  connections. Do not set a large Prisma pool.
-- The **transaction pooler** on port `6543` is for short-lived/serverless clients and needs
-  `?pgbouncer=true`; do not use it for `prisma migrate deploy`. Prashnex's API is a long-lived
-  container, so the session pooler is simpler and supports migrations.
-- If you later deploy the API as serverless functions, switch the runtime URL to the transaction
-  pooler and run migrations separately with the session/direct URL.
+- Keep `connection_limit=1` at runtime. Every function instance opens its own pool and Supabase's
+  pool limit is shared across all of them; a larger pool just moves the failure to peak traffic.
+- Do **not** run `prisma migrate deploy` through the transaction pooler. It cannot keep the
+  advisory locks and session state Prisma's migrator needs; you will get failed or half-applied
+  migrations.
+- Never put either string in a `NEXT_PUBLIC_*` variable or in the web/admin projects.
 
 ### 2.3 Migrate and bootstrap
 
-Run these against the production database from a trusted machine or CI job, not from Vercel:
+Run these against the production database from a trusted machine or CI job, using the **session
+pooler** URL from above:
 
 ```bash
-export DATABASE_URL='postgresql://...session-pooler.../postgres?sslmode=require'
+export DATABASE_URL='postgresql://...:5432/postgres?sslmode=require'
 npm run db:deploy
 npm run db:bootstrap
 ```
+
+`npm run db:deploy` is not part of the Vercel build. Migrations run once, deliberately, from a place
+where you can see the output — not on every deploy and never from a function.
 
 `db:bootstrap` is idempotent and production-safe: it creates the six roles and their permissions. It
 does not create demo exams or questions.
@@ -124,13 +157,14 @@ Question illustrations use **Supabase Storage**, not the database or Vercel. The
 and only the API holds the service-role key.
 
 1. Run `infra/supabase/storage.sql` in the SQL editor as the project owner. It creates the private
-   `question-assets` bucket with a 5 MB limit and a PNG/JPEG/WebP allowlist.
+   `question-assets` bucket with a 4 MB limit and a PNG/JPEG/WebP allowlist. The 4 MB limit matches
+   the API's own cap, which stays under Vercel's 4.5 MB request-body ceiling.
 2. In the API environment set `SUPABASE_URL=https://<project-ref>.supabase.co`,
    `SUPABASE_SERVICE_ROLE_KEY=<service-role key>` and (optionally)
    `SUPABASE_STORAGE_BUCKET=question-assets`. The two keys must be set together or the API refuses
    to boot.
 3. Do **not** add either value to Vercel, `NEXT_PUBLIC_*` variables, or the browser bundle. API
-   responses contain one-hour signed URLs, never storage credentials.
+   responses contain six-hour signed URLs, never storage credentials.
 4. Test with an admin/reviewer account: open a question in the admin review queue → **Images**,
    upload a PNG, and confirm it appears in a practice attempt and in result review.
 5. Objects are immutable by design: published/archived questions reject image changes until they
@@ -150,32 +184,40 @@ product works. This keeps local development and CI free of cloud credentials.
 
 ## 3. Deploy the NestJS API
 
-### 3.1 Render (fastest path)
+### 3.1 Create the API Vercel project
 
-The repository includes a `render.yaml` blueprint. In Render:
+1. Vercel → Add New → Project → import `prashnex`.
+2. **Root Directory:** `apps/api`. Leave the framework preset on the detected default.
+3. Do not set a Build Command. `apps/api/vercel.json` only pins `installCommand` and the region;
+   the build itself is Vercel's job.
+4. Add every variable from §3.2 to **Production** and **Preview**, then deploy.
+5. The first build must end with a function, not a static site. Check the deployment's
+   **Functions** tab: you should see one entry for the Node server. If it lists no functions, the
+   entrypoint was not detected — confirm `apps/api/src/server.ts` still calls `app.listen(...)` and
+   that the root directory is `apps/api`.
+6. Note the deployment URL (e.g. `https://prashnex-api.vercel.app`). This is the value for
+   `API_INTERNAL_URL` in the two frontend projects. A custom domain (`api.example.com`) is optional
+   because the frontends reach it through a server-side rewrite, but it is useful for health checks
+   and uptime monitoring.
 
-1. New → Blueprint → connect the repository.
-2. Use the root `render.yaml`; it builds `apps/api/Dockerfile` from the repository root.
-3. Fill the `sync: false` environment variables in the dashboard.
-4. Set the health check to `/api/v1/health/ready`.
-5. Add the custom domain `api.example.com` and wait for TLS.
-6. Keep one instance until Redis-backed rate limiting exists. In-memory limits are per process.
+How the monorepo build works:
 
-The Docker image runs as a non-root user and includes Prisma. The blueprint's pre-deploy command runs
-`prisma migrate deploy`; if your plan does not support pre-deploy commands, run it as a one-off job
-before the first deploy and after every migration.
+- `installCommand` runs `npm ci` at the workspace root, so `@prashnex/types` and
+  `@prashnex/content-engine` resolve as real packages.
+- The root `postinstall` script compiles those packages and runs `prisma generate`. That is what puts
+  `@prashnex/*/dist` and the `rhel-openssl-3.0.x` Prisma engine in place before Vercel bundles the
+  function.
+- The function bundle must stay under 250 MB unpacked. It currently sits far below that; if you add
+  large dependencies, re-check the deployment's function size.
 
-Alternative for lower latency to Nepal: **Google Cloud Run** in `asia-south1` (Mumbai) using the same
-Dockerfile. Cloud Run gives you region choice and autoscaling but requires more setup (Artifact
-Registry, service account, Cloud SQL/Supabase networking, min instances to avoid cold starts). Render
-in Singapore is the simpler first deployment.
+There is no Docker, no container registry and no always-on process to maintain. `apps/api/Dockerfile`
+still exists and still works if you ever need to self-host, but it is not part of this deployment.
 
 ### 3.2 API production environment
 
 ```dotenv
 NODE_ENV=production
-PORT=4000
-DATABASE_URL=postgresql://...session-pooler.../postgres?sslmode=require&connection_limit=5
+DATABASE_URL=postgresql://...transaction-pooler...:6543/postgres?pgbouncer=true&connection_limit=1&sslmode=require
 SESSION_SECRET=<openssl rand -hex 32>
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
@@ -191,6 +233,9 @@ SUPABASE_SERVICE_ROLE_KEY=<service-role key>
 SUPABASE_STORAGE_BUCKET=question-assets
 ```
 
+`PORT` is not needed on Vercel: the platform ignores the port passed to `listen()`. Leave it unset
+(or keep `4000` for local runs); it has no effect on the deployment.
+
 `GOOGLE_REDIRECT_URI` is deliberately the **web** callback, not the API hostname. Vercel proxies
 `/api/v1` to the API, so the OAuth cookie and session cookie are created on the web origin. The admin
 portal starts OAuth on its own origin and shares the cookie through `COOKIE_DOMAIN`.
@@ -202,16 +247,20 @@ the web origin at `www.example.com`.
 ### 3.3 API checks
 
 ```bash
-curl -fsS https://api.example.com/api/v1/health/live
-curl -fsS https://api.example.com/api/v1/health/ready
+curl -fsS https://prashnex-api.vercel.app/api/v1/health/live
+curl -fsS https://prashnex-api.vercel.app/api/v1/health/ready
 ```
 
-Check the JSON logs for a successful database connection, no startup validation error, and no
-`DEV_AUTH_ENABLED` warning. Keep `NODE_ENV=production` so Swagger and development auth stay off.
+The readiness response must report the database as reachable and `storage: "configured"`. A `503`
+from `/health/ready` means the pooler URL, password encoding or Supabase keys are wrong.
 
-## 4. Deploy Vercel frontends
+Check the function logs for a successful database connection, no startup validation error, and no
+`DEV_AUTH_ENABLED` warning. Keep `NODE_ENV=production` so Swagger and development auth stay off. The
+first request after idle will be slow (cold start); that is expected, not a health failure.
 
-Create **two** Vercel projects from the same repository.
+## 4. Deploy the web and admin apps
+
+Create **two more** Vercel projects from the same repository (the API project from §3 is the third).
 
 | Setting           | Learner web                                                            | Admin                                                                    |
 | ----------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -232,25 +281,26 @@ Vercel environment variables:
 **Web**
 
 ```dotenv
-API_INTERNAL_URL=https://api.example.com
+API_INTERNAL_URL=https://prashnex-api.vercel.app
 NEXT_PUBLIC_APP_NAME=Prashnex
 ```
 
 **Admin**
 
 ```dotenv
-API_INTERNAL_URL=https://api.example.com
+API_INTERNAL_URL=https://prashnex-api.vercel.app
 NEXT_PUBLIC_LEARNER_URL=https://www.example.com
 ```
 
-Do not add `DATABASE_URL`, Supabase keys, `SESSION_SECRET` or Google secrets to Vercel.
+Use the API project's production URL from §3.1. Do not add `DATABASE_URL`, Supabase keys,
+`SESSION_SECRET` or Google secrets to the web or admin projects — only the API project holds those.
 
 `API_INTERNAL_URL` is read when `next.config.ts` is evaluated. After changing it, redeploy the
 project. The rewrite keeps browser requests same-origin, which is what makes `SameSite=Lax` session
 cookies and the OAuth flow work without CORS.
 
-Set the Vercel **function region** to the region nearest the API (for example Singapore/Mumbai) so
-the rewrite proxy is not routed through the US. Static assets and the PWA remain on Vercel's CDN.
+The Next.js apps are pinned to `sin1` in their `vercel.json`, and `NEXT_PUBLIC_*` changes need a
+redeploy because they are inlined at build time.
 
 ## 5. Google OAuth setup
 
@@ -291,10 +341,10 @@ correct.
 
 | Host                | Points to            | Notes                                                        |
 | ------------------- | -------------------- | ------------------------------------------------------------ |
-| `www.example.com`   | Vercel web project   | Redirect apex `example.com` → `www`                          |
-| `admin.example.com` | Vercel admin project | Restrict access; `noindex` already set                       |
-| `api.example.com`   | Render API service   | Optional if only Vercel proxies it; useful for health checks |
-| Supabase            | `*.supabase.co`      | Never used by the browser                                    |
+| `www.example.com`   | Vercel web project   | Redirect apex `example.com` → `www`                           |
+| `admin.example.com` | Vercel admin project | Restrict access; `noindex` already set                        |
+| `api.example.com`   | Vercel API project   | Optional — the frontends proxy server-side; useful for uptime |
+| Supabase            | `*.supabase.co`      | Never used by the browser                                     |
 
 - Set `APP_URL` to the final web origin **before** testing OAuth. Changing it later invalidates
   callback redirects until the env is updated.
@@ -306,15 +356,18 @@ correct.
 
 ## 7. First-deploy order
 
-1. Create Supabase project; copy session-pooler URL.
-2. Run `npm run db:deploy`.
+1. Create the Supabase project; copy both pooler URLs (6543 for runtime, 5432 for migrations).
+2. Run `npm run db:deploy` with the session-pooler URL.
 3. Run `npm run db:bootstrap` with the owner admin email.
 4. Run the Supabase hardening SQL; verify RLS is enabled.
 5. Run `infra/supabase/storage.sql` and verify the private `question-assets` bucket exists.
 6. Create the Google OAuth client and consent screen.
-7. Deploy the API with production env; check `/health/live` and `/health/ready`.
-8. Deploy web and admin to Vercel with `API_INTERNAL_URL`; set custom domains.
-9. Update `GOOGLE_REDIRECT_URI` and `APP_URL` to the final web domain; redeploy API if changed.
+7. Import the API project on Vercel: root directory `apps/api`, all §3.2 variables, deploy, then check
+   `/health/live` and `/health/ready` on its URL.
+8. Deploy web and admin to Vercel with `API_INTERNAL_URL` pointing at that API URL; set custom
+   domains.
+9. Update `GOOGLE_REDIRECT_URI` and `APP_URL` to the final web domain; redeploy the API project if
+   changed.
 10. Test learner Google sign-in, admin Google sign-in, onboarding, catalog fallback, practice,
     autosave, submit and result.
 11. Upload a question image from the admin **Images** dialog and confirm it appears in a practice
@@ -342,8 +395,12 @@ correct.
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | — | —     | yes     |
 | `SUPABASE_STORAGE_BUCKET` | yes | —   | —     | no      |
 
-`DEV_AUTH_ENABLED=false` on every deployed environment. The API intentionally refuses to boot in
-production with the development secret or with development auth enabled.
+The API column means the **API Vercel project**; web and admin are separate projects and must not
+receive those values. `DEV_AUTH_ENABLED=false` on every deployed environment. The API intentionally
+refuses to boot in production with the development secret or with development auth enabled.
+
+Runtime `DATABASE_URL` is the transaction pooler (`:6543`, `pgbouncer=true`, `connection_limit=1`).
+The session pooler (`:5432`) is for migrations from your machine only.
 
 ## 9. What you are still forgetting before a public launch
 
@@ -355,13 +412,17 @@ These are the items most likely to turn a successful deploy into a failed launch
 2. **Admin access model.** Google sign-in plus the bootstrap admin now works, but there is no invite
    flow, no per-role admin UI and no enforced app-level MFA step-up. Use Google MFA and keep the
    admin domain restricted.
-3. **Redis-backed rate limiting and jobs.** The current limiter is in-memory and per instance. Before
-   scaling the API beyond one instance, implement Redis (Upstash/Redis Cloud) for rate limits and
-   BullMQ workers. Until then, do not autoscale the API.
+3. **Shared rate limiting and background jobs.** The limiter is in-memory, so on Vercel the effective
+   limit is per warm function instance and resets on cold start. That is acceptable for abuse
+   damping, not for fairness. Add a shared store (Upstash Redis) and, when you need scheduled work
+   such as rollups, import jobs or reminder notifications, Vercel Cron hitting an authenticated
+   route — functions must never rely on in-process timers.
 4. **Email.** Support requests are stored but not emailed. Add a transactional email provider
    (Resend/Postmark/SES), verified sending domain, SPF/DKIM/DMARC, and a support inbox before launch.
 5. **Observability.** `SENTRY_DSN` exists in the example but Sentry is not wired. Add error tracking,
-   uptime checks from two regions, alerting on 5xx/auth failures/DB connections, and a status page.
+   uptime checks from two regions against `/api/v1/health/ready`, alerting on 5xx/auth failures/DB
+   connections, and a status page. Vercel's function logs and Observability page are the starting
+   point, not the whole answer.
 6. **Backups and restore drill.** Configure Supabase backups/PITR and actually restore into a scratch
    project. A backup you have not restored is a hypothesis.
 7. **Legal and Google consent-screen assets.** Privacy policy, terms, cookie notice, data-deletion and
@@ -379,17 +440,21 @@ These are the items most likely to turn a successful deploy into a failed launch
 12. **Security review.** Confirm CORS allowlists, cookie domain, CSP, admin restrictions, dependency
     advisories (`npm audit` currently reports pre-existing Next/Prisma/Zod advisories), secrets
     rotation and database access. Do not expose Supabase anon/service keys to clients.
-13. **Load test.** Test the target 3,000 concurrent learners against staging with pooling and
-    autoscaling disabled/enabled as planned. The current architecture is stateless but has not been
-    load-tested at that level.
+13. **Load test.** Test the target 3,000 concurrent learners against staging. Watch Supabase
+    connection saturation first: every concurrent function instance holds a pooled connection, so
+    the practical ceiling is Supabase's pool size divided by concurrency, not Vercel's quota.
 14. **PWA/service-worker cache.** Verify a deploy does not serve a stale JS bundle from the service
     worker, especially around auth. Include a cache-version bump in release checks.
+15. **Function limits.** Bodies above 4.5 MB are rejected before your code runs (question images are
+    capped at 4 MB for this reason), and a single request is limited to 60 seconds on Pro. Long
+    operations belong in a queued job, not in a request handler.
 
 ## 10. Rollback
 
-- API: redeploy the previous immutable image/tag. Database migrations follow expand/contract; do not
+- API, web and admin: use Vercel's **Instant Rollback** to promote the previous deployment. There is
+  no image to rebuild and no server to recreate. Database migrations follow expand/contract; never
   combine a destructive migration with dependent code.
-- Vercel: promote the previous deployment instantly.
+- Migrations: the database is not rolled back by a Vercel rollback. Apply a forward fix.
 - Database: prefer fixing forward; use PITR only for confirmed corruption, and freeze writes first.
 - OAuth: if a client secret leaks, rotate it in Google Cloud and update the API secret immediately.
   Existing sessions remain valid until revoked; use “sign out all”/session revocation if needed.

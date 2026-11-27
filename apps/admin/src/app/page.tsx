@@ -555,7 +555,7 @@ export default function AdminPage() {
 
             <p className="muted">
               Private Supabase Storage objects, served through one-hour signed URLs. PNG, JPEG or
-              WebP; 5 MB maximum; up to 10 per question.
+              WebP; 4 MB maximum; up to 10 per question.
             </p>
 
             {assetError ? <div className="alert">{assetError}</div> : null}

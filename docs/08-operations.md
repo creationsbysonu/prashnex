@@ -16,8 +16,8 @@ platform secret manager; `.env` files are local-only.
 
 ## 2. Deployment topology (target)
 
-> For the current managed-cloud launch (Supabase Postgres, Vercel web/admin, containerised API on
-> Render/Cloud Run) use `docs/13-cloud-deployment.md`. The AWS topology below remains the
+> For the current managed-cloud launch (Supabase Postgres + Storage, all three apps on Vercel
+> including the API) use `docs/13-cloud-deployment.md`. The AWS topology below remains the
 > scale-out reference, not the first deployment.
 
 ```

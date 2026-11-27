@@ -4,6 +4,10 @@
 
 generator client {
   provider = "prisma-client-js"
+  // `rhel-openssl-3.0.x` is the engine Vercel's Node.js runtime needs; `native` keeps local
+  // machines and the Docker image working. Generating both is cheap and avoids a runtime
+  // "Prisma Client could not locate the Query Engine" failure on the first request.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
