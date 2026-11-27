@@ -1,0 +1,269 @@
+@import "tailwindcss";
+@import "../../../../packages/ui/src/styles.css";
+@source "../../../../packages/ui/src";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    background-color: var(--color-page);
+  }
+
+  body {
+    @apply text-ink antialiased;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    background-color: var(--color-page);
+    background-image:
+      radial-gradient(58rem 38rem at 8% -8%, rgb(191 212 199 / 0.5), transparent 66%),
+      radial-gradient(48rem 34rem at 98% 2%, rgb(232 204 176 / 0.36), transparent 68%),
+      radial-gradient(54rem 40rem at 52% 112%, rgb(216 215 200 / 0.54), transparent 70%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(58rem 38rem at 8% -8%, rgb(47 82 67 / 0.38), transparent 66%),
+      radial-gradient(48rem 34rem at 98% 2%, rgb(102 61 41 / 0.22), transparent 68%),
+      radial-gradient(54rem 40rem at 52% 112%, rgb(32 42 35 / 0.72), transparent 70%);
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-brand-200);
+    color: var(--color-brand-950);
+  }
+}
+
+@utility page-container {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+  padding-inline: 1rem;
+  @media (min-width: 640px) {
+    padding-inline: 1.5rem;
+  }
+  @media (min-width: 1024px) {
+    padding-inline: 2rem;
+  }
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.eyebrow::before {
+  content: "";
+  width: 1.5rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.hero-glow {
+  background:
+    radial-gradient(34rem 24rem at 78% 18%, rgb(255 252 244 / 0.72), transparent 70%),
+    radial-gradient(26rem 20rem at 6% 8%, rgb(191 212 199 / 0.28), transparent 72%);
+}
+
+.dark .hero-glow {
+  background:
+    radial-gradient(34rem 24rem at 78% 18%, rgb(39 67 55 / 0.3), transparent 70%),
+    radial-gradient(26rem 20rem at 6% 8%, rgb(47 82 67 / 0.22), transparent 72%);
+}
+
+/* Bespoke study-atlas SVG. Kept in CSS so the illustration adapts to dark mode. */
+.atlas-grid {
+  stroke: var(--color-brand-700);
+  stroke-opacity: 0.09;
+  stroke-width: 0.7;
+}
+
+.atlas-guides {
+  stroke: var(--color-brand-700);
+  stroke-opacity: 0.14;
+  stroke-width: 1;
+}
+
+.atlas-ticks {
+  stroke: var(--color-brand-700);
+  stroke-opacity: 0.38;
+  stroke-width: 1;
+  fill: var(--color-brand-700);
+}
+
+.atlas-connectors {
+  stroke: var(--color-brand-700);
+  stroke-opacity: 0.22;
+  stroke-width: 1;
+  stroke-dasharray: 2 7;
+}
+
+.atlas-chip {
+  fill: rgb(255 253 248 / 0.62);
+  stroke: rgb(255 255 255 / 0.76);
+  stroke-width: 1;
+}
+
+.atlas-brand-fill {
+  fill: var(--color-brand-700);
+}
+
+.atlas-accent-fill {
+  fill: var(--color-accent-500);
+}
+
+.atlas-bar-strong {
+  fill: var(--color-brand-700);
+  opacity: 0.58;
+}
+
+.atlas-bar-muted {
+  fill: var(--color-brand-700);
+  opacity: 0.16;
+}
+
+.atlas-ring-stroke {
+  stroke: var(--color-brand-700);
+  stroke-opacity: 0.16;
+  stroke-width: 1.4;
+}
+
+.atlas-progress-stroke {
+  stroke: var(--color-accent-500);
+  stroke-width: 3;
+}
+
+.atlas-option-ring {
+  stroke: var(--color-brand-700);
+  stroke-opacity: 0.28;
+  stroke-width: 1;
+}
+
+.atlas-check {
+  stroke: var(--color-brand-600);
+  stroke-width: 2;
+}
+
+.atlas-sparkles {
+  stroke: var(--color-brand-700);
+  stroke-opacity: 0.38;
+  stroke-width: 1;
+  fill: var(--color-brand-700);
+}
+
+.atlas-chip-letter,
+.atlas-chip-letter-small {
+  fill: #f8f5ec;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.atlas-chip-letter-small {
+  font-size: 9px;
+}
+
+.atlas-chip-number,
+.atlas-chip-number-large {
+  fill: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+
+.atlas-chip-number-large {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+}
+
+.dark .atlas-grid {
+  stroke: var(--color-brand-200);
+  stroke-opacity: 0.1;
+}
+
+.dark .atlas-guides {
+  stroke: var(--color-brand-200);
+  stroke-opacity: 0.18;
+}
+
+.dark .atlas-ticks,
+.dark .atlas-connectors,
+.dark .atlas-sparkles {
+  stroke: var(--color-brand-200);
+  stroke-opacity: 0.28;
+  fill: var(--color-brand-200);
+}
+
+.dark .atlas-chip {
+  fill: rgb(255 255 255 / 0.055);
+  stroke: rgb(255 255 255 / 0.12);
+}
+
+.dark .atlas-brand-fill {
+  fill: var(--color-brand-300);
+}
+
+.dark .atlas-bar-strong,
+.dark .atlas-option-ring,
+.dark .atlas-ring-stroke,
+.dark .atlas-check {
+  stroke: var(--color-brand-200);
+}
+
+.dark .atlas-bar-strong,
+.dark .atlas-bar-muted {
+  fill: var(--color-brand-200);
+}
+
+.dark .atlas-chip-number,
+.dark .atlas-chip-number-large {
+  fill: var(--color-ink);
+}
+
+.prose-legal h2 {
+  @apply mt-8 text-lg font-semibold text-ink;
+}
+
+.prose-legal p,
+.prose-legal li {
+  @apply mt-2 text-sm leading-7 text-ink-muted;
+}
+
+.prose-legal ul {
+  @apply list-disc space-y-1 pl-5;
+}

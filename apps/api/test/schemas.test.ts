@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { createQuestionSchema, onboardingSchema, startAttemptSchema } from "@prashnex/types";
+
+const topicId = "9f8b4f7e-3c2a-4d1e-8b6a-1f2e3d4c5b6a";
+
+describe("shared validation schemas", () => {
+  it("requires exactly one correct option", () => {
+    const base = {
+      topicId,
+      difficulty: "EASY" as const,
+      stem: "What is the capital of Nepal?",
+      explanation: "Kathmandu is the capital and largest city of Nepal.",
+      options: [
+        { text: "Kathmandu", isCorrect: true },
+        { text: "Pokhara", isCorrect: true },
+      ],
+      copyrightStatus: "ORIGINAL" as const,
+    };
+    const parsed = createQuestionSchema.safeParse(base);
+    assert.equal(parsed.success, false);
+
+    const valid = createQuestionSchema.safeParse({
+      ...base,
+      options: [
+        { text: "Kathmandu", isCorrect: true },
+        { text: "Pokhara", isCorrect: false },
+      ],
+    });
+    assert.equal(valid.success, true);
+  });
+
+  it("rejects duplicate options", () => {
+    const parsed = createQuestionSchema.safeParse({
+      topicId,
+      difficulty: "EASY",
+      stem: "Which option is correct?",
+      explanation: "Only one option is correct by design of this test.",
+      options: [
+        { text: "Same", isCorrect: true },
+        { text: "Same", isCorrect: false },
+      ],
+      copyrightStatus: "ORIGINAL",
+    });
+    assert.equal(parsed.success, false);
+  });
+
+  it("requires a template for mock attempts", () => {
+    assert.equal(startAttemptSchema.safeParse({ mode: "MOCK", count: 10 }).success, false);
+  });
+
+  it("accepts a minimal onboarding payload and applies defaults", () => {
+    const parsed = onboardingSchema.safeParse({
+      displayName: "Sita",
+      locale: "ne",
+      examSlugs: ["loksewa"],
+    });
+    assert.equal(parsed.success, true);
+    if (parsed.success) {
+      assert.deepEqual(parsed.data.examSlugs, ["loksewa"]);
+      assert.equal(parsed.data.startDiagnostic, false);
+    }
+  });
+
+  it("rejects an invalid locale", () => {
+    assert.equal(
+      onboardingSchema.safeParse({ displayName: "Sita", locale: "fr" }).success,
+      false,
+    );
+  });
+});

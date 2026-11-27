@@ -1,0 +1,132 @@
+/*
+ * Prashnex design language: warm paper, forest ink, clay accents and frosted glass.
+ * Devanagari-safe system typography. Consumed by Tailwind v4 via @theme.
+ */
+@theme {
+  --color-brand-50: #edf3ef;
+  --color-brand-100: #dbe7df;
+  --color-brand-200: #bfd4c7;
+  --color-brand-300: #99b7a7;
+  --color-brand-400: #729a87;
+  --color-brand-500: #527e69;
+  --color-brand-600: #3e6754;
+  --color-brand-700: #2f5243;
+  --color-brand-800: #274337;
+  --color-brand-900: #20372d;
+  --color-brand-950: #12241c;
+
+  --color-accent-50: #fbf4eb;
+  --color-accent-100: #f4e4d1;
+  --color-accent-200: #e8ccb0;
+  --color-accent-300: #d8ab83;
+  --color-accent-400: #c78b5c;
+  --color-accent-500: #b37144;
+  --color-accent-600: #985b36;
+  --color-accent-700: #7d492e;
+  --color-accent-800: #663d29;
+  --color-accent-900: #543326;
+
+  --color-success-50: #eef6ef;
+  --color-success-500: #4c8b62;
+  --color-success-700: #2f6b47;
+  --color-warning-50: #fbf5e9;
+  --color-warning-500: #b47c32;
+  --color-warning-700: #8a5a1f;
+  --color-danger-50: #fbefec;
+  --color-danger-500: #bf574c;
+  --color-danger-700: #993b33;
+
+  --color-page: #f3f0e7;
+  --color-surface: #fcfaf5;
+  --color-surface-muted: #eceee6;
+  --color-ink: #1b241f;
+  --color-ink-muted: #59645c;
+  --color-line: #d8d7cc;
+
+  --color-glass: rgb(255 253 248 / 0.58);
+  --color-glass-strong: rgb(255 253 248 / 0.8);
+  --color-glass-border: rgb(255 255 255 / 0.66);
+  --color-glass-fallback: #f8f5ed;
+
+  --font-sans:
+    "Avenir Next", Avenir, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif;
+  --font-display:
+    "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
+    "Noto Serif Devanagari", "Noto Sans Devanagari", serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+  --radius-2xl: 2rem;
+  --radius-3xl: 2.5rem;
+
+  --shadow-card:
+    inset 0 1px 0 rgb(255 255 255 / 0.65), 0 18px 48px -28px rgb(23 42 32 / 0.34),
+    0 2px 8px -4px rgb(23 42 32 / 0.08);
+  --shadow-lift:
+    inset 0 1px 0 rgb(255 255 255 / 0.7), 0 28px 70px -30px rgb(23 42 32 / 0.4),
+    0 8px 24px -12px rgb(23 42 32 / 0.16);
+
+  --breakpoint-xs: 24rem;
+}
+
+.dark {
+  --color-page: #111713;
+  --color-surface: #18201a;
+  --color-surface-muted: #202a23;
+  --color-ink: #eff3ed;
+  --color-ink-muted: #aeb9b0;
+  --color-line: #344038;
+
+  --color-glass: rgb(25 34 28 / 0.64);
+  --color-glass-strong: rgb(25 34 28 / 0.84);
+  --color-glass-border: rgb(255 255 255 / 0.11);
+  --color-glass-fallback: #1a231d;
+
+  --shadow-card:
+    inset 0 1px 0 rgb(255 255 255 / 0.06), 0 22px 60px -30px rgb(0 0 0 / 0.8),
+    0 2px 8px -4px rgb(0 0 0 / 0.4);
+  --shadow-lift:
+    inset 0 1px 0 rgb(255 255 255 / 0.08), 0 32px 80px -30px rgb(0 0 0 / 0.9),
+    0 8px 24px -12px rgb(0 0 0 / 0.5);
+}
+
+/* Frosted study surfaces. A solid fallback keeps text readable without backdrop-filter. */
+@layer components {
+  .glass-panel,
+  .glass-panel-strong {
+    background-color: var(--color-glass);
+    border: 1px solid var(--color-glass-border);
+    box-shadow: var(--shadow-card);
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+    backdrop-filter: blur(22px) saturate(135%);
+  }
+
+  .glass-panel-strong {
+    background-color: var(--color-glass-strong);
+    box-shadow: var(--shadow-lift);
+    -webkit-backdrop-filter: blur(28px) saturate(145%);
+    backdrop-filter: blur(28px) saturate(145%);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-panel,
+    .glass-panel-strong {
+      background-color: var(--color-glass-fallback);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

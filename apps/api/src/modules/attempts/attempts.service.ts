@@ -1,0 +1,933 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import {
+  assembleQuestions,
+  computePercentile,
+  scheduleReview,
+  scoreAttempt,
+  updateMastery,
+  type MasteryState,
+  type PoolQuestion,
+  type ScoredQuestion,
+} from "@prashnex/content-engine";
+import type {
+  AnswerSubmissionInput,
+  AttemptEventInput,
+  StartAttemptInput,
+  SubmitAttemptInput,
+} from "@prashnex/types";
+import type { AttemptMode } from "@prisma/client";
+import { PrismaService } from "../../infra/prisma.service";
+import {
+  QUESTION_ASSET_DELIVERY_TTL_SECONDS,
+  SupabaseStorageService,
+} from "../../infra/supabase-storage.service";
+import type { SessionUser } from "../../common/request-types";
+
+interface SelectedQuestion {
+  questionId: string;
+  sectionId: string | null;
+  version: number;
+}
+
+export interface TopicBreakdownEntry {
+  topicId: string;
+  topicName: string | null;
+  total: number;
+  correct: number;
+  incorrect: number;
+  skipped: number;
+  accuracy: number;
+  score: number;
+  maxScore: number;
+}
+
+const QUESTION_GRACE_MS = 5_000;
+
+@Injectable()
+export class AttemptsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: SupabaseStorageService,
+  ) {}
+
+  /* ───────────────────────────── Start ───────────────────────────── */
+
+  async start(user: SessionUser, input: StartAttemptInput) {
+    const template =
+      input.mode === "MOCK" ? await this.loadTemplate(input.templateSlug) : null;
+
+    let selected: SelectedQuestion[] = [];
+    let expiresAt: Date | null = null;
+    let integrityEnabled = false;
+
+    if (template) {
+      const sections = template.sections;
+      if (sections.length === 0) throw new BadRequestException("This test has no sections yet.");
+      const seen = await this.seenQuestions(user.id);
+      let positionSeed = 1;
+
+      for (const section of sections) {
+        const pool = await this.poolForTopics(section.topicIds, seen);
+        const assembled = assembleQuestions(pool, {
+          count: section.questionCount,
+          seed: positionSeed++,
+          preferUnseen: true,
+        });
+        for (const question of assembled.questions) {
+          const source = pool.find((entry) => entry.id === question.id);
+          selected.push({
+            questionId: question.id,
+            sectionId: section.id,
+            version: source?.version ?? 1,
+          });
+        }
+      }
+
+      if (selected.length === 0) {
+        throw new BadRequestException(
+          "No published questions match this test yet. Please try another practice mode.",
+        );
+      }
+
+      const sectionDurations = sections.map((section) => section.durationMinutes);
+      const totalSectionDuration = sectionDurations.every((value) => value !== null)
+        ? sectionDurations.reduce((sum, value) => sum + (value ?? 0), 0)
+        : null;
+      const durationMinutes = totalSectionDuration ?? template.durationMinutes;
+      expiresAt = new Date(Date.now() + durationMinutes * 60_000);
+      integrityEnabled = template.proctoringSignals;
+    } else {
+      selected = await this.selectPracticeQuestions(user, input);
+      if (selected.length === 0) {
+        throw new BadRequestException(
+          "Not enough published questions for this selection yet. Try a broader topic.",
+        );
+      }
+      if (input.timeLimitMinutes) {
+        expiresAt = new Date(Date.now() + input.timeLimitMinutes * 60_000);
+      }
+    }
+
+    const attempt = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.testAttempt.create({
+        data: {
+          userId: user.id,
+          templateId: template?.id ?? null,
+          mode: input.mode as AttemptMode,
+          seed: Math.floor(Math.random() * 2_147_483_647),
+          integrityEnabled,
+          totalQuestions: selected.length,
+          expiresAt,
+          questions: {
+            create: selected.map((question, index) => ({
+              questionId: question.questionId,
+              sectionId: question.sectionId,
+              position: index,
+              questionVersion: question.version,
+            })),
+          },
+        },
+      });
+
+      await tx.question.updateMany({
+        where: { id: { in: selected.map((question) => question.questionId) } },
+        data: { exposureCount: { increment: 1 } },
+      });
+
+      return created;
+    });
+
+    await this.prisma.activityEvent.create({
+      data: {
+        userId: user.id,
+        name: "practice_started",
+        locale: user.locale,
+        consentBasis: "contract",
+        properties: { attemptId: attempt.id, mode: input.mode, questions: selected.length },
+      },
+    });
+
+    return this.getAttempt(user, attempt.id);
+  }
+
+  private async loadTemplate(slug: string | undefined) {
+    if (!slug) throw new BadRequestException("A mock test requires a template.");
+    const template = await this.prisma.testTemplate.findFirst({
+      where: { slug, isActive: true },
+      include: { sections: { orderBy: { sortOrder: "asc" } } },
+    });
+    if (!template) throw new NotFoundException("Test template not found.");
+    return template;
+  }
+
+  private async seenQuestions(userId: string): Promise<Map<string, number | null>> {
+    const rows = await this.prisma.attemptQuestion.groupBy({
+      by: ["questionId"],
+      where: { attempt: { userId } },
+      _max: { createdAt: true },
+    });
+    return new Map(rows.map((row) => [row.questionId, row._max.createdAt?.getTime() ?? null]));
+  }
+
+  private async poolForTopics(
+    topicIds: readonly string[],
+    seen: Map<string, number | null>,
+    extraWhere: Record<string, unknown> = {},
+  ): Promise<Array<PoolQuestion & { version: number }>> {
+    if (topicIds.length === 0) return [];
+    const questions = await this.prisma.question.findMany({
+      where: {
+        topicId: { in: [...topicIds] },
+        status: "PUBLISHED",
+        deletedAt: null,
+        ...extraWhere,
+      },
+      select: { id: true, topicId: true, difficulty: true, version: true },
+    });
+    return questions.map((question) => ({
+      id: question.id,
+      topicId: question.topicId,
+      difficulty: question.difficulty,
+      version: question.version,
+      seenAt: seen.get(question.id) ?? null,
+    }));
+  }
+
+  private async primaryExamSlug(userId: string): Promise<string | null> {
+    const userExam = await this.prisma.userExam.findFirst({
+      where: { userId, isPrimary: true },
+      include: { exam: { select: { slug: true } } },
+    });
+    return userExam?.exam.slug ?? null;
+  }
+
+  private async examTopicIds(examSlug: string): Promise<{ examId: string; topicIds: string[] }> {
+    const exam = await this.prisma.exam.findFirst({
+      where: { slug: examSlug, isActive: true },
+      include: {
+        versions: {
+          where: { isActive: true },
+          include: {
+            subjects: {
+              include: {
+                sections: {
+                  include: { topics: { where: { isActive: true }, select: { id: true } } },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!exam) throw new NotFoundException("Exam not found.");
+    const topicIds = exam.versions.flatMap((version) =>
+      version.subjects.flatMap((subject) =>
+        subject.sections.flatMap((section) => section.topics.map((topic) => topic.id)),
+      ),
+    );
+    return { examId: exam.id, topicIds };
+  }
+
+  private async selectPracticeQuestions(
+    user: SessionUser,
+    input: StartAttemptInput,
+  ): Promise<SelectedQuestion[]> {
+    const seen = await this.seenQuestions(user.id);
+    const difficultyRange = input.difficultyRange ?? null;
+
+    if (input.mode === "MISTAKE_REVIEW") {
+      const mistakes = await this.mistakeQuestionIds(user.id);
+      if (mistakes.length === 0) {
+        throw new BadRequestException("You have no mistakes to review yet. Keep practising!");
+      }
+      const pool = await this.poolForTopics(
+        await this.topicsForQuestions(mistakes),
+        seen,
+      );
+      const restriction = pool.filter((question) => mistakes.includes(question.id));
+      const assembled = assembleQuestions(restriction, {
+        count: Math.min(input.count, restriction.length),
+        difficultyRange,
+        seed: Date.now() % 100_000,
+        preferUnseen: false,
+      });
+      return this.toSelected(assembled.questions, pool);
+    }
+
+    let topicIds: string[];
+    if (input.topicId) {
+      topicIds = [input.topicId];
+    } else {
+      const examSlug = input.examSlug ?? (await this.primaryExamSlug(user.id));
+      if (!examSlug) throw new BadRequestException("Select an exam first.");
+      topicIds = (await this.examTopicIds(examSlug)).topicIds;
+    }
+
+    const pool = await this.poolForTopics(topicIds, seen);
+
+    if (input.mode === "DIAGNOSTIC") {
+      const quotas: Record<string, number> = {};
+      const uniqueTopics = [...new Set(pool.map((question) => question.topicId))];
+      const perTopic = Math.max(1, Math.floor(input.count / Math.max(1, uniqueTopics.length)));
+      for (const topicId of uniqueTopics) quotas[topicId] = perTopic;
+      const assembled = assembleQuestions(pool, {
+        count: input.count,
+        blueprint: { topicQuotas: quotas },
+        seed: Date.now() % 100_000,
+        preferUnseen: true,
+      });
+      return this.toSelected(assembled.questions, pool);
+    }
+
+    if (input.mistakesOnly) {
+      const mistakes = await this.mistakeQuestionIds(user.id);
+      const restriction = pool.filter((question) => mistakes.includes(question.id));
+      const assembled = assembleQuestions(restriction, {
+        count: Math.min(input.count, restriction.length),
+        difficultyRange,
+        seed: Date.now() % 100_000,
+        preferUnseen: false,
+      });
+      return this.toSelected(assembled.questions, pool);
+    }
+
+    const assembled = assembleQuestions(pool, {
+      count: input.count,
+      difficultyRange,
+      seed: Date.now() % 100_000,
+      preferUnseen: true,
+    });
+
+    return this.toSelected(assembled.questions, pool);
+  }
+
+  private toSelected(
+    questions: readonly PoolQuestion[],
+    pool: ReadonlyArray<PoolQuestion & { version: number }>,
+  ): SelectedQuestion[] {
+    const versions = new Map(pool.map((question) => [question.id, question.version]));
+    return questions.map((question) => ({
+      questionId: question.id,
+      sectionId: null,
+      version: versions.get(question.id) ?? 1,
+    }));
+  }
+
+  private async mistakeQuestionIds(userId: string): Promise<string[]> {
+    const rows = await this.prisma.attemptQuestion.findMany({
+      where: { attempt: { userId, status: "SUBMITTED" } },
+      orderBy: { attempt: { submittedAt: "desc" } },
+      take: 500,
+      include: {
+        answer: true,
+        question: { select: { correctOptionId: true } },
+      },
+    });
+    const ids = new Set<string>();
+    for (const row of rows) {
+      if (
+        !row.answer ||
+        row.answer.selectedOptionId === null ||
+        row.answer.selectedOptionId !== row.question.correctOptionId
+      ) {
+        ids.add(row.questionId);
+      }
+    }
+    return [...ids];
+  }
+
+  private async topicsForQuestions(questionIds: string[]): Promise<string[]> {
+    if (questionIds.length === 0) return [];
+    const questions = await this.prisma.question.findMany({
+      where: { id: { in: questionIds } },
+      select: { topicId: true },
+    });
+    return [...new Set(questions.map((question) => question.topicId))];
+  }
+
+  /* ───────────────────────────── Run ───────────────────────────── */
+
+  async getAttempt(user: SessionUser, attemptId: string) {
+    let attempt = await this.loadAttempt(attemptId, user.id);
+
+    if (
+      attempt.status === "IN_PROGRESS" &&
+      attempt.expiresAt &&
+      attempt.expiresAt.getTime() < Date.now()
+    ) {
+      await this.finalize(user, attemptId, true);
+      attempt = await this.loadAttempt(attemptId, user.id);
+    }
+
+    const preference = await this.prisma.userPreference.findUnique({
+      where: { userId: user.id },
+      select: { locale: true },
+    });
+    const locale = preference?.locale ?? "en";
+    const assetUrls = await this.storage.signedUrls(
+      attempt.questions.flatMap((entry) => entry.question.assets.map((asset) => asset.storageKey)),
+      QUESTION_ASSET_DELIVERY_TTL_SECONDS,
+    );
+
+    return {
+      id: attempt.id,
+      mode: attempt.mode,
+      status: attempt.status,
+      startedAt: attempt.startedAt,
+      expiresAt: attempt.expiresAt,
+      submittedAt: attempt.submittedAt,
+      totalQuestions: attempt.totalQuestions,
+      integrityEnabled: attempt.integrityEnabled,
+      template: attempt.template
+        ? {
+            slug: attempt.template.slug,
+            name: attempt.template.name,
+            releasePolicy: attempt.template.releasePolicy,
+            allowResume: attempt.template.allowResume,
+          }
+        : null,
+      questions: attempt.questions.map((entry) => {
+        const translation =
+          entry.question.translations.find((item) => item.locale === locale) ??
+          entry.question.translations.find((item) => item.locale === "en");
+        return {
+          attemptQuestionId: entry.id,
+          position: entry.position,
+          sectionId: entry.sectionId,
+          questionId: entry.question.id,
+          publicId: entry.question.publicId,
+          stem: translation?.stem ?? entry.question.stem,
+          language: translation?.locale ?? "en",
+          difficulty: entry.question.difficulty,
+          topic: {
+            id: entry.question.topic.id,
+            name: entry.question.topic.name,
+            nameNe: entry.question.topic.nameNe,
+          },
+          options: entry.question.options.map((option) => ({
+            id: option.id,
+            text: option.text,
+            sortOrder: option.sortOrder,
+          })),
+          assets: entry.question.assets
+            .map((asset) => ({
+              id: asset.id,
+              url: assetUrls.get(asset.storageKey) ?? null,
+              altText: asset.altText,
+              width: asset.width,
+              height: asset.height,
+            }))
+            .filter((asset) => asset.url !== null),
+          selectedOptionId: entry.answer?.selectedOptionId ?? null,
+          markedForReview: entry.answer?.markedForReview ?? false,
+          confidence: entry.answer?.confidence ?? null,
+          revision: entry.answer?.revision ?? 0,
+        };
+      }),
+    };
+  }
+
+  private async loadAttempt(attemptId: string, userId: string) {
+    const attempt = await this.prisma.testAttempt.findFirst({
+      where: { id: attemptId, userId },
+      include: {
+        template: true,
+        questions: {
+          orderBy: { position: "asc" },
+          include: {
+            answer: true,
+            question: {
+              include: {
+                options: { orderBy: { sortOrder: "asc" } },
+                translations: true,
+                assets: true,
+                topic: { select: { id: true, name: true, nameNe: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!attempt) throw new NotFoundException("Attempt not found.");
+    return attempt;
+  }
+
+  async saveAnswer(
+    user: SessionUser,
+    attemptId: string,
+    attemptQuestionId: string,
+    input: AnswerSubmissionInput,
+  ) {
+    const attempt = await this.prisma.testAttempt.findFirst({
+      where: { id: attemptId, userId: user.id },
+      select: { id: true, status: true, expiresAt: true },
+    });
+    if (!attempt) throw new NotFoundException("Attempt not found.");
+    if (attempt.status !== "IN_PROGRESS") {
+      throw new ConflictException("This attempt has already been submitted.");
+    }
+    if (attempt.expiresAt && attempt.expiresAt.getTime() < Date.now() - QUESTION_GRACE_MS) {
+      await this.finalize(user, attemptId, true);
+      throw new ConflictException("Time is up. Your attempt has been submitted.");
+    }
+
+    const entry = await this.prisma.attemptQuestion.findFirst({
+      where: { id: attemptQuestionId, attemptId },
+      select: { id: true, questionId: true },
+    });
+    if (!entry) throw new NotFoundException("Question not found in this attempt.");
+
+    if (input.selectedOptionId) {
+      const option = await this.prisma.questionOption.findFirst({
+        where: { id: input.selectedOptionId, questionId: entry.questionId },
+        select: { id: true },
+      });
+      if (!option) throw new BadRequestException("That option does not belong to this question.");
+    }
+
+    const existing = await this.prisma.attemptAnswer.findUnique({
+      where: { attemptQuestionId },
+    });
+    if (existing && existing.revision > input.revision) {
+      return {
+        saved: false,
+        stale: true,
+        revision: existing.revision,
+        selectedOptionId: existing.selectedOptionId,
+        markedForReview: existing.markedForReview,
+      };
+    }
+
+    const now = new Date();
+    const saved = await this.prisma.attemptAnswer.upsert({
+      where: { attemptQuestionId },
+      update: {
+        selectedOptionId: input.selectedOptionId,
+        markedForReview: input.markedForReview,
+        confidence: input.confidence ?? null,
+        revision: input.revision,
+        answeredAt: input.selectedOptionId ? (existing?.answeredAt ?? now) : existing?.answeredAt,
+      },
+      create: {
+        attemptQuestionId,
+        selectedOptionId: input.selectedOptionId,
+        markedForReview: input.markedForReview,
+        confidence: input.confidence ?? null,
+        revision: input.revision,
+        answeredAt: input.selectedOptionId ? now : null,
+      },
+    });
+
+    return {
+      saved: true,
+      revision: saved.revision,
+      selectedOptionId: saved.selectedOptionId,
+      markedForReview: saved.markedForReview,
+    };
+  }
+
+  async recordEvent(
+    user: SessionUser,
+    attemptId: string,
+    input: AttemptEventInput,
+  ): Promise<{ recorded: true }> {
+    const attempt = await this.prisma.testAttempt.findFirst({
+      where: { id: attemptId, userId: user.id },
+      select: { id: true, integrityEnabled: true, status: true },
+    });
+    if (!attempt) throw new NotFoundException("Attempt not found.");
+    if (!attempt.integrityEnabled) {
+      throw new ForbiddenException("Integrity signals are not enabled for this test.");
+    }
+    if (attempt.status !== "IN_PROGRESS") {
+      throw new ConflictException("This attempt has already been submitted.");
+    }
+    const type = input.type.toUpperCase() as "TAB_BLUR" | "TAB_FOCUS" | "DISCONNECT" | "RECONNECT" | "FULLSCREEN_EXIT";
+    await this.prisma.attemptEvent.create({
+      data: {
+        attemptId,
+        type,
+        occurredAt: new Date(input.occurredAt),
+      },
+    });
+    return { recorded: true };
+  }
+
+  /* ───────────────────────────── Submit ───────────────────────────── */
+
+  async submit(user: SessionUser, attemptId: string, _input: SubmitAttemptInput) {
+    const attempt = await this.prisma.testAttempt.findFirst({
+      where: { id: attemptId, userId: user.id },
+      select: { status: true, expiresAt: true },
+    });
+    if (!attempt) throw new NotFoundException("Attempt not found.");
+    if (attempt.status === "IN_PROGRESS") {
+      const expired = Boolean(attempt.expiresAt && attempt.expiresAt.getTime() < Date.now());
+      await this.finalize(user, attemptId, expired);
+    }
+    return this.getResult(user, attemptId);
+  }
+
+  private async finalize(user: SessionUser, attemptId: string, expired: boolean): Promise<void> {
+    const attempt = await this.prisma.testAttempt.findFirst({
+      where: { id: attemptId, userId: user.id },
+      include: {
+        template: { include: { sections: true } },
+        questions: {
+          include: {
+            answer: true,
+            question: {
+              include: {
+                options: true,
+                topic: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!attempt || attempt.status !== "IN_PROGRESS") return;
+
+    const scored: ScoredQuestion[] = [];
+    for (const entry of attempt.questions) {
+      const correctOption =
+        entry.question.options.find((option) => option.id === entry.question.correctOptionId) ??
+        entry.question.options.find((option) => option.isCorrect);
+      if (!correctOption) continue;
+      scored.push({
+        questionId: entry.questionId,
+        topicId: entry.question.topicId,
+        topicName: entry.question.topic.name,
+        difficulty: entry.question.difficulty,
+        correctOptionId: correctOption.id,
+        selectedOptionId: entry.answer?.selectedOptionId ?? null,
+        markedForReview: entry.answer?.markedForReview ?? false,
+        sectionId: entry.sectionId,
+      });
+    }
+
+    const sectionRules: Record<string, { marksPerQuestion: number; negativeMarksPerWrong: number }> = {};
+    if (attempt.template) {
+      for (const section of attempt.template.sections) {
+        sectionRules[section.id] = {
+          marksPerQuestion: section.marksPerQuestion,
+          negativeMarksPerWrong: section.negativeMarksPerWrong,
+        };
+      }
+    }
+
+    const result = scoreAttempt(scored, {
+      marksPerQuestion: 1,
+      negativeMarksPerWrong: 0,
+      allowNegativeTotal: false,
+      sectionRules,
+    });
+
+    const now = new Date();
+    const timeSpentSeconds = Math.max(
+      0,
+      Math.round((now.getTime() - attempt.startedAt.getTime()) / 1000),
+    );
+    const finalStatus = expired ? "EXPIRED" : "SUBMITTED";
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.testAttempt.update({
+        where: { id: attemptId },
+        data: { status: finalStatus, submittedAt: now, timeSpentSeconds },
+      });
+
+      await tx.testResult.create({
+        data: {
+          attemptId,
+          score: result.rawScore,
+          maxScore: result.maxScore,
+          percentage: result.percentage,
+          accuracy: result.accuracy,
+          correct: result.correct,
+          incorrect: result.incorrect,
+          skipped: result.skipped,
+          markedForReview: result.markedForReview,
+          timeSpentSeconds,
+          topicBreakdown: JSON.parse(JSON.stringify(result.topics)),
+        },
+      });
+
+      for (const entry of attempt.questions) {
+        if (!entry.answer || entry.answer.selectedOptionId === null) {
+          await tx.question.update({
+            where: { id: entry.questionId },
+            data: { skipCount: { increment: 1 } },
+          });
+          continue;
+        }
+        const isCorrect = entry.answer.selectedOptionId === entry.question.correctOptionId;
+        await tx.question.update({
+          where: { id: entry.questionId },
+          data: isCorrect
+            ? { correctCount: { increment: 1 } }
+            : { incorrectCount: { increment: 1 } },
+        });
+      }
+
+      const byTopic = new Map<string, { correct: boolean; difficulty: typeof scored[number]["difficulty"] }[]>();
+      for (const entry of attempt.questions) {
+        if (!entry.answer || entry.answer.selectedOptionId === null) continue;
+        const correct = entry.answer.selectedOptionId === entry.question.correctOptionId;
+        const list = byTopic.get(entry.question.topicId) ?? [];
+        list.push({ correct, difficulty: entry.question.difficulty });
+        byTopic.set(entry.question.topicId, list);
+      }
+
+      for (const [topicId, observations] of byTopic.entries()) {
+        const current = await tx.masteryEstimate.findUnique({
+          where: { userId_topicId: { userId: user.id, topicId } },
+        });
+        const state: MasteryState = current
+          ? {
+              alpha: current.alpha,
+              beta: current.beta,
+              correct: current.correct,
+              total: current.sampleSize,
+            }
+          : { alpha: 2, beta: 2, correct: 0, total: 0 };
+        const updated = updateMastery(state, observations);
+        await tx.masteryEstimate.upsert({
+          where: { userId_topicId: { userId: user.id, topicId } },
+          update: {
+            alpha: updated.alpha,
+            beta: updated.beta,
+            correct: updated.correct,
+            sampleSize: updated.total,
+            lastPracticedAt: now,
+          },
+          create: {
+            userId: user.id,
+            topicId,
+            alpha: updated.alpha,
+            beta: updated.beta,
+            correct: updated.correct,
+            sampleSize: updated.total,
+            lastPracticedAt: now,
+          },
+        });
+      }
+
+      for (const entry of attempt.questions) {
+        if (!entry.answer) continue;
+        const correct = entry.answer.selectedOptionId === entry.question.correctOptionId;
+        const existing = await tx.reviewSchedule.findUnique({
+          where: { userId_questionId: { userId: user.id, questionId: entry.questionId } },
+        });
+        const scheduled = scheduleReview(
+          existing
+            ? {
+                intervalDays: existing.intervalDays,
+                easeFactor: existing.easeFactor,
+                repetitions: existing.repetitions,
+                dueAt: existing.dueAt.toISOString(),
+              }
+            : { intervalDays: 0, easeFactor: 2.5, repetitions: 0, dueAt: now.toISOString() },
+          { correct, confidence: entry.answer.confidence },
+          now,
+        );
+        await tx.reviewSchedule.upsert({
+          where: { userId_questionId: { userId: user.id, questionId: entry.questionId } },
+          update: {
+            dueAt: new Date(scheduled.dueAt),
+            intervalDays: scheduled.intervalDays,
+            easeFactor: scheduled.easeFactor,
+            repetitions: scheduled.repetitions,
+            lastReviewedAt: now,
+          },
+          create: {
+            userId: user.id,
+            questionId: entry.questionId,
+            dueAt: new Date(scheduled.dueAt),
+            intervalDays: scheduled.intervalDays,
+            easeFactor: scheduled.easeFactor,
+            repetitions: scheduled.repetitions,
+            lastReviewedAt: now,
+          },
+        });
+      }
+
+      await tx.activityEvent.create({
+        data: {
+          userId: user.id,
+          name: "test_completed",
+          locale: user.locale,
+          consentBasis: "contract",
+          properties: {
+            attemptId,
+            mode: attempt.mode,
+            percentage: result.percentage,
+            questions: result.totalQuestions,
+          },
+        },
+      });
+    });
+  }
+
+  async getResult(user: SessionUser, attemptId: string) {
+    const attempt = await this.prisma.testAttempt.findFirst({
+      where: { id: attemptId, userId: user.id },
+      include: {
+        result: true,
+        template: true,
+        questions: {
+          orderBy: { position: "asc" },
+          include: {
+            answer: true,
+            question: {
+              include: {
+                options: { orderBy: { sortOrder: "asc" } },
+                translations: true,
+                topic: { select: { id: true, name: true, nameNe: true } },
+                source: true,
+                assets: true,
+                subtopic: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!attempt) throw new NotFoundException("Attempt not found.");
+    if (!attempt.result) {
+      throw new ConflictException("This attempt has not been submitted yet.");
+    }
+
+    const releaseAllowed =
+      !attempt.template ||
+      attempt.template.releasePolicy === "IMMEDIATE" ||
+      attempt.template.releasePolicy === "AFTER_SUBMIT";
+
+    const preference = await this.prisma.userPreference.findUnique({
+      where: { userId: user.id },
+      select: { locale: true },
+    });
+    const locale = preference?.locale ?? "en";
+    const assetUrls = await this.storage.signedUrls(
+      attempt.questions.flatMap((entry) => entry.question.assets.map((asset) => asset.storageKey)),
+      QUESTION_ASSET_DELIVERY_TTL_SECONDS,
+    );
+
+    let percentile: number | null = null;
+    if (attempt.template) {
+      const cohortSize = await this.prisma.testResult.count({
+        where: { attempt: { templateId: attempt.template.id, status: "SUBMITTED" } },
+      });
+      if (cohortSize >= 200) {
+        const cohort = await this.prisma.testResult.findMany({
+          where: { attempt: { templateId: attempt.template.id, status: "SUBMITTED" } },
+          select: { percentage: true },
+          take: 5_000,
+        });
+        percentile = computePercentile(
+          attempt.result.percentage,
+          cohort.map((entry) => entry.percentage),
+        );
+      }
+    }
+
+    return {
+      attemptId: attempt.id,
+      mode: attempt.mode,
+      status: attempt.status,
+      submittedAt: attempt.submittedAt,
+      score: {
+        score: attempt.result.score,
+        maxScore: attempt.result.maxScore,
+        percentage: attempt.result.percentage,
+        accuracy: attempt.result.accuracy,
+        correct: attempt.result.correct,
+        incorrect: attempt.result.incorrect,
+        skipped: attempt.result.skipped,
+        markedForReview: attempt.result.markedForReview,
+        timeSpentSeconds: attempt.result.timeSpentSeconds,
+        percentile,
+        topics: attempt.result.topicBreakdown as unknown as TopicBreakdownEntry[],
+      },
+      reviewAvailable: releaseAllowed,
+      review:
+        releaseAllowed && attempt.template?.releasePolicy === "DELAYED"
+          ? []
+          : releaseAllowed
+            ? attempt.questions.map((entry) => {
+                const translation =
+                  entry.question.translations.find((item) => item.locale === locale) ??
+                  entry.question.translations.find((item) => item.locale === "en");
+                const selected = entry.answer?.selectedOptionId ?? null;
+                const correct = entry.question.correctOptionId;
+                return {
+                  attemptQuestionId: entry.id,
+                  position: entry.position,
+                  publicId: entry.question.publicId,
+                  stem: translation?.stem ?? entry.question.stem,
+                  explanation: translation?.explanation ?? entry.question.explanation,
+                  language: translation?.locale ?? "en",
+                  topic: entry.question.topic,
+                  subtopic: entry.question.subtopic?.name ?? null,
+                  difficulty: entry.question.difficulty,
+                  selectedOptionId: selected,
+                  correctOptionId: correct,
+                  isCorrect: selected !== null && selected === correct,
+                  markedForReview: entry.answer?.markedForReview ?? false,
+                  options: entry.question.options.map((option) => ({
+                    id: option.id,
+                    text: option.text,
+                    isCorrect: option.id === correct,
+                  })),
+                  assets: entry.question.assets
+                    .map((asset) => ({
+                      id: asset.id,
+                      url: assetUrls.get(asset.storageKey) ?? null,
+                      altText: asset.altText,
+                      width: asset.width,
+                      height: asset.height,
+                    }))
+                    .filter((asset) => asset.url !== null),
+                  source: entry.question.source
+                    ? {
+                        title: entry.question.source.title,
+                        url: entry.question.source.url,
+                        publisher: entry.question.source.publisher,
+                        year: entry.question.source.year,
+                      }
+                    : null,
+                };
+              })
+            : [],
+      explanationWithheld: !releaseAllowed,
+    };
+  }
+
+  async history(user: SessionUser) {
+    const attempts = await this.prisma.testAttempt.findMany({
+      where: { userId: user.id, status: { in: ["SUBMITTED", "EXPIRED"] } },
+      orderBy: { submittedAt: "desc" },
+      take: 20,
+      include: {
+        result: { select: { percentage: true, accuracy: true } },
+        template: { select: { name: true, slug: true } },
+      },
+    });
+    return {
+      attempts: attempts.map((attempt) => ({
+        id: attempt.id,
+        mode: attempt.mode,
+        template: attempt.template,
+        submittedAt: attempt.submittedAt,
+        totalQuestions: attempt.totalQuestions,
+        percentage: attempt.result?.percentage ?? null,
+        accuracy: attempt.result?.accuracy ?? null,
+      })),
+    };
+  }
+}

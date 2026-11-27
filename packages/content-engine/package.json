@@ -1,0 +1,17 @@
+{
+  "name": "@prashnex/content-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure domain logic: scoring, test assembly, recommendations, mastery, spaced repetition.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2"
+  }
+}

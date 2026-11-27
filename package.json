@@ -1,0 +1,38 @@
+{
+  "name": "prashnex",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prashnex — MCQ exam preparation platform. Practice. Perform. Progress.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev:api": "npm run dev -w @prashnex/api",
+    "dev:web": "npm run dev -w @prashnex/web",
+    "build:packages": "npm run build -w @prashnex/types && npm run build -w @prashnex/content-engine",
+    "build": "npm run build:packages && npm run build -w @prashnex/api && npm run build -w @prashnex/web && npm run build -w @prashnex/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
+    "db:migrate": "prisma migrate dev --schema apps/api/prisma/schema.prisma",
+    "db:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma",
+    "db:bootstrap": "npm run prisma:bootstrap -w @prashnex/api",
+    "db:seed": "npm run prisma:seed -w @prashnex/api",
+    "smoke": "node scripts/smoke.mjs",
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "eslint": "^9.18.0",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0"
+  }
+}

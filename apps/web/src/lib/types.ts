@@ -1,0 +1,267 @@
+export interface ExamSummaryDto {
+  id: string;
+  slug: string;
+  name: string;
+  nameNe: string | null;
+  tagline: string | null;
+  description: string | null;
+  version: string | null;
+  questionCount: number;
+  topicCount: number;
+  languages: string[];
+}
+
+export interface TopicDto {
+  id: string;
+  slug: string;
+  name: string;
+  nameNe: string | null;
+  questionCount: number;
+}
+
+export interface ExamTemplateDto {
+  slug: string;
+  name: string;
+  description: string | null;
+  durationMinutes: number;
+  questionCount: number;
+  releasePolicy: string;
+  proctoringSignals: boolean;
+}
+
+export interface ExamDetailDto extends Omit<ExamSummaryDto, "version"> {
+  descriptionNe: string | null;
+  version: string | null;
+  totalQuestions: number;
+  subjects: Array<{
+    slug: string;
+    name: string;
+    nameNe: string | null;
+    sections: Array<{
+      slug: string;
+      name: string;
+      nameNe: string | null;
+      topics: TopicDto[];
+    }>;
+  }>;
+  templates: ExamTemplateDto[];
+}
+
+export interface MeDto {
+  id: string;
+  email: string;
+  emailVerified: boolean;
+  displayName: string;
+  avatarUrl: string | null;
+  roles: string[];
+  locale: "en" | "ne";
+  theme: "system" | "light" | "dark";
+  reduceMotion: boolean;
+  analyticsConsent: boolean;
+  weeklyGoalMinutes: number;
+  onboardingCompleted: boolean;
+  exams: Array<{
+    slug: string;
+    name: string;
+    nameNe: string | null;
+    isPrimary: boolean;
+    targetExamDate: string | null;
+  }>;
+  currentGoal: { weekStart: string; targetMinutes: number } | null;
+}
+
+export interface RecommendationDto {
+  code: string;
+  priority: number;
+  topicId?: string;
+  examSlug?: string;
+  title: string;
+  description: string;
+  params: Record<string, number | string | undefined>;
+}
+
+export interface DashboardDto {
+  learner: { displayName: string; locale: "en" | "ne" };
+  exams: Array<{
+    slug: string;
+    name: string;
+    nameNe: string | null;
+    isPrimary: boolean;
+    targetExamDate: string | null;
+    daysUntilTarget: number | null;
+  }>;
+  streak: { days: number; activeDaysInLast28: number };
+  weeklyGoal: { targetMinutes: number; completedMinutes: number; percentage: number };
+  totals: {
+    attempts: number;
+    questionsAttempted: number;
+    correct: number;
+    incorrect: number;
+    skipped: number;
+    accuracy: number;
+    studyMinutes: number;
+  };
+  readiness: {
+    score: number;
+    band: string;
+    confidence: string;
+    sampleSize: number;
+    coverage: number;
+    caveats: string[];
+    methodology: string;
+  };
+  weakTopics: Array<{
+    topicId: string;
+    topicName: string;
+    examSlug: string;
+    attempts: number;
+    accuracy: number;
+  }>;
+  strongTopics: Array<{
+    topicId: string;
+    topicName: string;
+    examSlug: string;
+    attempts: number;
+    accuracy: number;
+  }>;
+  recentAttempts: Array<{
+    id: string;
+    mode: string;
+    template: { name: string; slug: string } | null;
+    submittedAt: string | null;
+    percentage: number | null;
+    accuracy: number | null;
+    questions: number;
+  }>;
+  continueAttempt: {
+    id: string;
+    mode: string;
+    totalQuestions: number;
+    startedAt: string;
+    expiresAt: string | null;
+  } | null;
+  recommendations: RecommendationDto[];
+  dueReviews: number;
+  unreviewedMistakes: number;
+  mastery: Array<{
+    topicId: string;
+    topicName: string;
+    examSlug: string;
+    mastery: number;
+    confidence: number;
+    sampleSize: number;
+    label: string;
+  }>;
+}
+
+export interface RunnerOption {
+  id: string;
+  text: string;
+  sortOrder: number;
+}
+
+export interface QuestionAssetDto {
+  id: string;
+  url: string | null;
+  altText: string;
+  width: number | null;
+  height: number | null;
+}
+
+export interface RunnerQuestion {
+  attemptQuestionId: string;
+  position: number;
+  sectionId: string | null;
+  questionId: string;
+  publicId: string;
+  stem: string;
+  language: "en" | "ne";
+  difficulty: string;
+  topic: { id: string; name: string; nameNe: string | null };
+  options: RunnerOption[];
+  assets: QuestionAssetDto[];
+  selectedOptionId: string | null;
+  markedForReview: boolean;
+  confidence: number | null;
+  revision: number;
+}
+
+export interface AttemptDto {
+  id: string;
+  mode: string;
+  status: "IN_PROGRESS" | "SUBMITTED" | "EXPIRED" | "ABANDONED";
+  startedAt: string;
+  expiresAt: string | null;
+  submittedAt: string | null;
+  totalQuestions: number;
+  integrityEnabled: boolean;
+  template: {
+    slug: string;
+    name: string;
+    releasePolicy: string;
+    allowResume: boolean;
+  } | null;
+  questions: RunnerQuestion[];
+}
+
+export interface ResultDto {
+  attemptId: string;
+  mode: string;
+  status: string;
+  submittedAt: string | null;
+  score: {
+    score: number;
+    maxScore: number;
+    percentage: number;
+    accuracy: number;
+    correct: number;
+    incorrect: number;
+    skipped: number;
+    markedForReview: number;
+    timeSpentSeconds: number;
+    percentile: number | null;
+    topics: Array<{
+      topicId: string;
+      topicName: string | null;
+      total: number;
+      correct: number;
+      incorrect: number;
+      skipped: number;
+      accuracy: number;
+    }>;
+  };
+  reviewAvailable: boolean;
+  explanationWithheld: boolean;
+  review: Array<{
+    attemptQuestionId: string;
+    position: number;
+    publicId: string;
+    stem: string;
+    explanation: string;
+    language: "en" | "ne";
+    topic: { id: string; name: string; nameNe: string | null };
+    subtopic: string | null;
+    difficulty: string;
+    selectedOptionId: string | null;
+    correctOptionId: string | null;
+    isCorrect: boolean;
+    markedForReview: boolean;
+    options: Array<{ id: string; text: string; isCorrect: boolean }>;
+    assets: QuestionAssetDto[];
+    source: {
+      title: string;
+      url: string | null;
+      publisher: string | null;
+      year: number | null;
+    } | null;
+  }>;
+}
+
+export interface SessionDto {
+  id: string;
+  userAgent: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  current: boolean;
+}

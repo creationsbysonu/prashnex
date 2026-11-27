@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+.pnp.*
+
+# Build output
+dist/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+apps/*/.env
+packages/*/.env
+!.env.example
+
+# Test and coverage
+coverage/
+playwright-report/
+test-results/
+
+# Editor and OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs and temp
+*.log
+npm-debug.log*
+.tmp/
+uploads/
+
+# Prisma
+apps/api/prisma/*.db
