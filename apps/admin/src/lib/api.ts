@@ -1,6 +1,10 @@
-// Same-origin proxy configured in next.config.ts. Keeping the cookie on the admin
-// origin avoids cross-site cookie and CORS problems in production.
-export const API_BASE = "/api/v1";
+// In production the API is a sibling service of this app in one Vercel project, so a relative
+// path keeps the request same-origin and the session cookie works without CORS.
+// Locally the admin console runs on its own port under /admin, where a relative call would hit the
+// Next.js dev server instead of the API: set NEXT_PUBLIC_API_ORIGIN=http://localhost:4000 for that.
+const apiOrigin = process.env.NEXT_PUBLIC_API_ORIGIN?.replace(/\/$/, "");
+
+export const API_BASE = apiOrigin ? `${apiOrigin}/api/v1` : "/api/v1";
 
 export class AdminApiError extends Error {
   readonly status: number;

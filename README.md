@@ -77,12 +77,12 @@ verification, and verified-email checks.
 ### Cloud deployment
 
 Supabase hosts the production Postgres database **and** the private question-image bucket. Vercel
-hosts all three apps from this repository, each in its own project with a `vercel.json`:
-`apps/web`, `apps/admin`, and `apps/api` — the NestJS API is deployed as a Node.js function
-(`apps/api/src/server.ts` is the detected entrypoint), not as a rewritten edge API. Supabase's Data
-API is **not** used by the browser and no Supabase key is exposed to the web or admin projects. See
-`docs/13-cloud-deployment.md` for the complete Supabase (database + Storage), Vercel, Google OAuth,
-DNS, migration, admin-bootstrap and launch-gap guide.
+hosts the whole product as **one project and one deployment**: the root `vercel.json` declares three
+Vercel **services** — `apps/web` at `/`, `apps/admin` at `/admin` (Next.js `basePath`) and `apps/api`
+at `/api/v1` (the NestJS app as a Node.js function, `apps/api/src/server.ts`). One domain, one
+environment set, one rollback. Supabase's Data API is **not** used by the browser and no Supabase key
+reaches the client. See `docs/13-cloud-deployment.md` for the complete Supabase (database + Storage),
+Vercel Services, Google OAuth, DNS, migration, admin-bootstrap and launch-gap guide.
 
 ## Verification
 

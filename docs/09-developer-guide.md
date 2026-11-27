@@ -102,7 +102,7 @@ the session. Full deployment steps are in `docs/13-cloud-deployment.md`.
 | `401` on every call                            | Cookie not set: use the dev sign-in UI or `curl -c/-b`; check `WEB_ORIGIN`/CORS                    |
 | Google sign-in redirects to error              | Redirect URI mismatch, missing credentials, or clock skew                                          |
 | API starts then exits                          | Check JSON logs: env validation, Prisma connection, missing migration                              |
-| Web build cannot reach API                     | `API_INTERNAL_URL` is baked into rewrites at build; set it before `next build`                     |
+| Web cannot reach API in `next dev`             | Set `API_INTERNAL_URL`; on Vercel it must stay unset (service routing owns `/api/v1`)              |
 | Styling missing                                | Tailwind v4 requires `@import "tailwindcss"` and the UI package styles import                      |
 
 ## 8. Branching and review

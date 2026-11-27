@@ -1,25 +1,46 @@
 # Prashnex — Cloud Deployment (Supabase, Vercel, Google OAuth)
 
-Version 1.1 · Last updated: 2026-11-27
+Version 1.2 · Last updated: 2026-11-27
 
 ## 0. The important architecture decision
 
-There are only two platforms: **Vercel** runs all three apps, and **Supabase** provides Postgres and
-the private image bucket. No other host is involved.
+There are only two platforms: **Vercel** runs the whole product as **one project, one deployment**,
+and **Supabase** provides Postgres and the private image bucket. No other host is involved.
+
+The three applications in this repository are deployed as three Vercel **services** inside that one
+project. Vercel builds each service separately and routes public traffic to it by path, on one
+domain and one TLS certificate:
 
 ```text
 Google OAuth
     │
     ▼
-www.example.com   (Vercel: apps/web)   ── /api/v1/* rewrite ──┐
-admin.example.com (Vercel: apps/admin) ── /api/v1/* rewrite ──┤
-                                                              ▼
-                                             Vercel: apps/api (NestJS as one Node.js function)
-                                                              │
-                                                              ▼
-                                             Supabase Postgres (pooler + backups)
-                                             Supabase Storage (private question images)
+https://www.example.com        ── one Vercel project, one deployment, one domain ──
+    ├── /            → web service    (apps/web   · Next.js learner app)
+    ├── /admin       → admin service  (apps/admin · Next.js console, basePath=/admin)
+    └── /api/v1/*    → api service    (apps/api   · NestJS as one Node.js function)
+                                    │
+                                    ▼
+                     Supabase Postgres (pooler + backups)
+                     Supabase Storage (private question images)
 ```
+
+The service definitions and the public routing live in the root `vercel.json`. A service receives the
+**original request path**, so NestJS keeps its `api/v1` global prefix and the admin console keeps its
+`/admin` base path without any path rewriting.
+
+Why one project instead of three:
+
+- One deployment to promote or roll back, one environment-variable set, one domain.
+- Admin and learner traffic share an origin, so the session cookie is same-origin and the OAuth
+  callback does not need a `COOKIE_DOMAIN` workaround.
+- `apps/web/next.config.ts` and `apps/admin/next.config.ts` no longer proxy `/api/v1` in production:
+  Vercel routes it to the API service before Next.js sees the request.
+
+Vercel Services are in **Beta**. If the Services graph is unavailable to your account, the fallback is
+the older model — three separate Vercel projects (`apps/web`, `apps/admin`, `apps/api`), each with its
+own root directory, plus `API_INTERNAL_URL` pointing at the API project. Everything else in this
+guide, including Supabase, stays the same.
 
 The NestJS API is deployed **as a Vercel Function**, not rewritten for the edge. `apps/api/src/server.ts`
 is a Node.js server entrypoint: Vercel detects the `listen()` call, bundles the app into one function
@@ -59,7 +80,8 @@ Create or confirm:
 2. **Supabase** project. Choose the region closest to Nepal; `ap-south-1` (Mumbai) or
    `ap-southeast-1` (Singapore) are the usual choices. The region cannot be changed later without
    recreating the project. Pick the same region as the Vercel API function (`sin1` is Singapore).
-3. **Vercel** account/team — three projects: learner web, admin, and the API.
+3. **Vercel** account/team — **one** project. It contains the three services declared in the root
+   `vercel.json` (web, admin, API).
 4. **Google Cloud** project for OAuth.
 5. A domain you control, e.g. `prashnex.com`, with DNS access.
 
@@ -74,19 +96,20 @@ functions may run up to 60 seconds and are not subject to Hobby usage caps.
 - Strong, unique database password; store it in a password manager.
 - Enable SSL (Supabase requires it).
 - Note the project reference and region.
-- Do **not** put the database URL or service-role key in any Vercel environment variable.
+- Do **not** put the database URL or service-role key in any `NEXT_PUBLIC_*` variable. They belong to
+  server-side code only.
 
 ### 2.2 Two connection strings, two jobs
 
 Supabase exposes three connection strings. Vercel Functions need the one built for short-lived
 clients, and migrations need the one that supports prepared statements.
 
-| Use                    | Pooler                   | Port | Notes                                        |
-| ---------------------- | ------------------------ | ---- | -------------------------------------------- |
-| API runtime on Vercel  | Transaction pooler       | 6543 | `?pgbouncer=true&connection_limit=1`         |
-| `prisma migrate deploy`| Session pooler           | 5432 | Run from your machine or CI, never from Vercel |
+| Use                     | Pooler             | Port | Notes                                          |
+| ----------------------- | ------------------ | ---- | ---------------------------------------------- |
+| API runtime on Vercel   | Transaction pooler | 6543 | `?pgbouncer=true&connection_limit=1`           |
+| `prisma migrate deploy` | Session pooler     | 5432 | Run from your machine or CI, never from Vercel |
 
-**Runtime** (`DATABASE_URL` in the Vercel API project):
+**Runtime** (`DATABASE_URL` in the Vercel project):
 
 ```text
 postgresql://postgres.<project-ref>:<url-encoded-password>@aws-0-<region>.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1&sslmode=require
@@ -105,7 +128,9 @@ postgresql://postgres.<project-ref>:<url-encoded-password>@aws-0-<region>.pooler
 - Do **not** run `prisma migrate deploy` through the transaction pooler. It cannot keep the
   advisory locks and session state Prisma's migrator needs; you will get failed or half-applied
   migrations.
-- Never put either string in a `NEXT_PUBLIC_*` variable or in the web/admin projects.
+- Never put either string in a `NEXT_PUBLIC_*` variable. The API service and the Next.js server code
+  share one project, so the value is readable by server-side code only — a `NEXT_PUBLIC_` prefix
+  would ship it to the browser.
 
 ### 2.3 Migrate and bootstrap
 
@@ -159,12 +184,12 @@ and only the API holds the service-role key.
 1. Run `infra/supabase/storage.sql` in the SQL editor as the project owner. It creates the private
    `question-assets` bucket with a 4 MB limit and a PNG/JPEG/WebP allowlist. The 4 MB limit matches
    the API's own cap, which stays under Vercel's 4.5 MB request-body ceiling.
-2. In the API environment set `SUPABASE_URL=https://<project-ref>.supabase.co`,
-   `SUPABASE_SERVICE_ROLE_KEY=<service-role key>` and (optionally)
+2. In the Vercel project environment set `SUPABASE_URL=https://<project-ref>.supabase.co`,
+   `SUPABASE_SERVICE_ROLE_KEY=<secret key>` and (optionally)
    `SUPABASE_STORAGE_BUCKET=question-assets`. The two keys must be set together or the API refuses
    to boot.
-3. Do **not** add either value to Vercel, `NEXT_PUBLIC_*` variables, or the browser bundle. API
-   responses contain six-hour signed URLs, never storage credentials.
+3. Keep the key server-side: never prefix it with `NEXT_PUBLIC_` and never read it in a client
+   component. API responses contain six-hour signed URLs, never storage credentials.
 4. Test with an admin/reviewer account: open a question in the admin review queue → **Images**,
    upload a PNG, and confirm it appears in a practice attempt and in result review.
 5. Objects are immutable by design: published/archived questions reject image changes until they
@@ -182,28 +207,40 @@ product works. This keeps local development and CI free of cloud credentials.
   a complete disaster-recovery plan.
 - Monitor database connections, storage, CPU and slow queries in the Supabase dashboard.
 
-## 3. Deploy the NestJS API
+## 3. Deploy the single Vercel project
 
-### 3.1 Create the API Vercel project
+### 3.1 Import the repository once
 
 1. Vercel → Add New → Project → import `prashnex`.
-2. **Root Directory:** `apps/api`. Leave the framework preset on the detected default.
-3. Do not set a Build Command. `apps/api/vercel.json` only pins `installCommand` and the region;
-   the build itself is Vercel's job.
-4. Add every variable from §3.2 to **Production** and **Preview**, then deploy.
-5. The first build must end with a function, not a static site. Check the deployment's
-   **Functions** tab: you should see one entry for the Node server. If it lists no functions, the
-   entrypoint was not detected — confirm `apps/api/src/server.ts` still calls `app.listen(...)` and
-   that the root directory is `apps/api`.
-6. Note the deployment URL (e.g. `https://prashnex-api.vercel.app`). This is the value for
-   `API_INTERNAL_URL` in the two frontend projects. A custom domain (`api.example.com`) is optional
-   because the frontends reach it through a server-side rewrite, but it is useful for health checks
-   and uptime monitoring.
+2. **Root Directory:** leave it at the repository root. The root `vercel.json` declares the three
+   services; pointing the project at `apps/web` would hide that file and deploy only one app.
+3. **Framework Preset:** leave it on the default. In services mode the top level has no framework —
+   each service sets its own (`nextjs` for web and admin; the API is a Node.js server entrypoint).
+4. Do not set Install or Build commands in the dashboard. Vercel installs at the workspace root so
+   the `@prashnex/*` packages resolve, and `vercel.json` carries the only custom build step (the
+   API's `npm run build`).
+5. Add every variable from §3.2 to **Production** and **Preview**, then deploy.
+6. Open the deployment and confirm the **Services** graph shows three services. If it shows one, the
+   `services` block was ignored: check that `vercel.json` is at the repository root and that the
+   project's Root Directory is not a subdirectory.
+7. Attach your production domain, then open `https://www.example.com/api/v1/health/ready`.
+
+What `vercel.json` declares:
+
+| Service | Root          | Built as                           | Public path     |
+| ------- | ------------- | ---------------------------------- | --------------- |
+| `web`   | `apps/web/`   | Next.js (`next build`)             | everything else |
+| `admin` | `apps/admin/` | Next.js with `basePath: "/admin"`  | `/admin/*`      |
+| `api`   | `apps/api/`   | Node.js function, `dist/server.js` | `/api/v1/*`     |
+
+The API service pins `sin1` (Singapore) so function code stays next to the Supabase database, with a
+60-second maximum duration for uploads and long attempts.
 
 How the monorepo build works:
 
-- `installCommand` runs `npm ci` at the workspace root, so `@prashnex/types` and
-  `@prashnex/content-engine` resolve as real packages.
+- Vercel installs with `npm ci` at the workspace root, so `@prashnex/types` and
+  `@prashnex/content-engine` resolve as real packages. Each service is then built independently
+  from that one install.
 - The root `postinstall` script compiles those packages and runs `prisma generate`. That is what puts
   `@prashnex/*/dist` and the `rhel-openssl-3.0.x` Prisma engine in place before Vercel bundles the
   function.
@@ -213,7 +250,9 @@ How the monorepo build works:
 There is no Docker, no container registry and no always-on process to maintain. `apps/api/Dockerfile`
 still exists and still works if you ever need to self-host, but it is not part of this deployment.
 
-### 3.2 API production environment
+### 3.2 Environment for the project
+
+All three services read one environment set. Only server-side code reads the secrets.
 
 ```dotenv
 NODE_ENV=production
@@ -224,31 +263,37 @@ GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=https://www.example.com/api/v1/auth/google/callback
 APP_URL=https://www.example.com
 WEB_ORIGIN=https://www.example.com
-ADMIN_ORIGIN=https://admin.example.com
-COOKIE_DOMAIN=.example.com
+ADMIN_ORIGIN=https://www.example.com
 DEV_AUTH_ENABLED=false
 LOG_LEVEL=info
 SUPABASE_URL=https://<project-ref>.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=<service-role key>
+SUPABASE_SERVICE_ROLE_KEY=<secret key>
 SUPABASE_STORAGE_BUCKET=question-assets
+NEXT_PUBLIC_APP_NAME=Prashnex
+NEXT_PUBLIC_LEARNER_URL=https://www.example.com
 ```
 
 `PORT` is not needed on Vercel: the platform ignores the port passed to `listen()`. Leave it unset
 (or keep `4000` for local runs); it has no effect on the deployment.
 
-`GOOGLE_REDIRECT_URI` is deliberately the **web** callback, not the API hostname. Vercel proxies
-`/api/v1` to the API, so the OAuth cookie and session cookie are created on the web origin. The admin
-portal starts OAuth on its own origin and shares the cookie through `COOKIE_DOMAIN`.
+`GOOGLE_REDIRECT_URI` points at the domain that serves the app, because `/api/v1/*` is routed to the
+API service on that same origin. `WEB_ORIGIN` and `ADMIN_ORIGIN` are the same value: the admin console
+is a path, not a hostname.
 
-If web and admin are on completely different registrable domains (for example two `*.vercel.app`
-URLs), they cannot share a cookie. Use custom subdomains of one domain, or sign in to admin through
-the web origin at `www.example.com`.
+`COOKIE_DOMAIN` is **not** needed. Admin and learner pages share one origin, so the session cookie is
+host-only. Only set it (e.g. `.example.com`) if you later move the admin console to its own subdomain.
+
+`API_INTERNAL_URL` and `NEXT_PUBLIC_API_ORIGIN` must stay **unset** in production. They exist only so
+local development can reach a local API; when unset, the web app never proxies `/api/v1` and the
+admin console calls it on its own origin, where Vercel's service routing owns it.
+
+`NEXT_PUBLIC_*` values are inlined at build time, so changing them requires a redeploy.
 
 ### 3.3 API checks
 
 ```bash
-curl -fsS https://prashnex-api.vercel.app/api/v1/health/live
-curl -fsS https://prashnex-api.vercel.app/api/v1/health/ready
+curl -fsS https://www.example.com/api/v1/health/live
+curl -fsS https://www.example.com/api/v1/health/ready
 ```
 
 The readiness response must report the database as reachable and `storage: "configured"`. A `503`
@@ -258,49 +303,34 @@ Check the function logs for a successful database connection, no startup validat
 `DEV_AUTH_ENABLED` warning. Keep `NODE_ENV=production` so Swagger and development auth stay off. The
 first request after idle will be slow (cold start); that is expected, not a health failure.
 
-## 4. Deploy the web and admin apps
+## 4. Routing, the admin console and domains
 
-Create **two more** Vercel projects from the same repository (the API project from §3 is the third).
+| Request       | Service | Notes                                                      |
+| ------------- | ------- | ---------------------------------------------------------- |
+| `/` and pages | `web`   | Locale-prefixed learner app (`/en`, `/ne`)                 |
+| `/admin`      | `admin` | `basePath: "/admin"`; links and assets stay under the path |
+| `/api/v1/*`   | `api`   | Health, auth, catalog, attempts, admin endpoints           |
 
-| Setting           | Learner web                                                            | Admin                                                                    |
-| ----------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Root Directory    | `apps/web`                                                             | `apps/admin`                                                             |
-| Framework         | Next.js                                                                | Next.js                                                                  |
-| Install Command   | `cd ../.. && npm ci`                                                   | `cd ../.. && npm ci`                                                     |
-| Build Command     | `cd ../.. && npm run build:packages && npm run build -w @prashnex/web` | `cd ../.. && npm run build:packages && npm run build -w @prashnex/admin` |
-| Production domain | `www.example.com`                                                      | `admin.example.com`                                                      |
+Three details that come from this arrangement:
 
-Both apps include a `vercel.json` with the install and build commands above, so the dashboard only
-needs **Root Directory** set to `apps/web` or `apps/admin`. Vercel needs the workspace root lockfile
-and packages; never install only from `apps/web`, because `@prashnex/ui`, `@prashnex/types` and
-`@prashnex/content-engine` are workspace packages. If a custom build command is used instead, make
-sure it ends in the app directory so Vercel finds `.next` there.
+- **No proxying.** `apps/web/next.config.ts` only rewrites `/api/v1` when `API_INTERNAL_URL` is set,
+  which is a local-development convenience. In production the rewrite is absent, so requests go
+  straight from Vercel's edge to the API service with the original path, headers, cookie and body
+  intact. The admin console has no rewrite at all: Next.js prefixes `basePath` onto rewrite sources,
+  so a dev proxy there could never match `/api/v1`. Run it locally with
+  `NEXT_PUBLIC_API_ORIGIN=http://localhost:4000 npm run dev -w @prashnex/admin` and open
+  `http://localhost:3001/admin`.
+- **The admin console is a path, not a host.** `apps/admin/src/lib/api.ts` calls `/api/v1` on the
+  current origin, which is the same origin the session cookie lives on. There is no CORS hop and no
+  cross-site cookie.
+- **One session for both surfaces.** A learner signing in at `/en/sign-in` and an administrator
+  opening `/admin` use the same `px_session` cookie on the same host.
 
-Vercel environment variables:
+A dedicated `api.example.com` is optional and not required by anything: the API is reachable through
+`/api/v1` on the main domain, which is what the browser and the health checks use. Add it only if an
+uptime monitor needs a hostname that bypasses the Next.js services.
 
-**Web**
-
-```dotenv
-API_INTERNAL_URL=https://prashnex-api.vercel.app
-NEXT_PUBLIC_APP_NAME=Prashnex
-```
-
-**Admin**
-
-```dotenv
-API_INTERNAL_URL=https://prashnex-api.vercel.app
-NEXT_PUBLIC_LEARNER_URL=https://www.example.com
-```
-
-Use the API project's production URL from §3.1. Do not add `DATABASE_URL`, Supabase keys,
-`SESSION_SECRET` or Google secrets to the web or admin projects — only the API project holds those.
-
-`API_INTERNAL_URL` is read when `next.config.ts` is evaluated. After changing it, redeploy the
-project. The rewrite keeps browser requests same-origin, which is what makes `SameSite=Lax` session
-cookies and the OAuth flow work without CORS.
-
-The Next.js apps are pinned to `sin1` in their `vercel.json`, and `NEXT_PUBLIC_*` changes need a
-redeploy because they are inlined at build time.
+`NEXT_PUBLIC_*` changes need a redeploy because they are inlined at build time.
 
 ## 5. Google OAuth setup
 
@@ -312,7 +342,7 @@ redeploy because they are inlined at build time.
    - Scopes: `openid`, `email`, `profile` only. Do not request Gmail, Drive or other sensitive scopes.
    - While in Testing, add every tester's Google account. Publish before public launch.
 2. Credentials → Create credentials → OAuth client ID → Web application.
-   - Authorized JavaScript origins: `https://www.example.com`, `https://admin.example.com`
+   - Authorized JavaScript origins: `https://www.example.com`
      (not required for the server-side code flow, but useful and consistent).
    - Authorized redirect URIs:
      - Production: `https://www.example.com/api/v1/auth/google/callback`
@@ -324,33 +354,36 @@ redeploy because they are inlined at build time.
    - Sign in from `www.example.com/en/sign-in`.
    - Verify the callback lands on the dashboard/onboarding, the cookie is `Secure; HttpOnly;
 SameSite=Lax`, and `GET /api/v1/auth/me` works after a full page reload.
-   - Sign in to `admin.example.com`; verify the admin sees the role and can load the overview.
+   - Open `https://www.example.com/admin`; verify the admin sees the role and can load the overview.
    - Sign out and confirm both `px_session` and `px_oauth` are cleared.
 5. Google account security: require 2-Step Verification on every admin Google account. The app does
    not yet enforce a separate MFA step-up for admins; Google MFA is the current control.
 
-### 5.1 Why the admin needs `COOKIE_DOMAIN`
+### 5.1 One origin means one cookie
 
-The OAuth start request sets `px_oauth` on the origin where sign-in begins. The callback is on
-`www.example.com`; the admin portal is `admin.example.com`. With `COOKIE_DOMAIN=.example.com`, the
-callback can read the transaction cookie and the resulting session is shared by both subdomains.
-Without it, the admin login fails with “Sign-in session expired” even though the Google account is
-correct.
+The OAuth start request sets `px_oauth`; the callback at `/api/v1/auth/google/callback` reads it and
+issues `px_session`. Because `/admin` and `/api/v1` are on the same host as the sign-in page, both
+cookies are host-only and are sent with every request — no `COOKIE_DOMAIN` and no cross-site rules.
+
+If you later move the admin console to `admin.example.com`, you must set `COOKIE_DOMAIN=.example.com`
+(or the admin sign-in fails with “Sign-in session expired”), add the subdomain's origin to
+`ADMIN_ORIGIN` and to the Google console, and keep both hosts under one registrable domain.
 
 ## 6. Domains, DNS and TLS
 
-| Host                | Points to            | Notes                                                        |
-| ------------------- | -------------------- | ------------------------------------------------------------ |
-| `www.example.com`   | Vercel web project   | Redirect apex `example.com` → `www`                           |
-| `admin.example.com` | Vercel admin project | Restrict access; `noindex` already set                        |
-| `api.example.com`   | Vercel API project   | Optional — the frontends proxy server-side; useful for uptime |
-| Supabase            | `*.supabase.co`      | Never used by the browser                                     |
+| Host                       | Points to                 | Notes                                                            |
+| -------------------------- | ------------------------- | ---------------------------------------------------------------- |
+| `www.example.com`          | the single Vercel project | Redirect apex `example.com` → `www`                              |
+| `www.example.com/admin`    | `admin` service           | `noindex` is set; tighten access at the edge if your plan allows |
+| `www.example.com/api/v1/*` | `api` service             | Health checks and the browser both use this path                 |
+| Supabase                   | `*.supabase.co`           | Never used by the browser                                        |
 
 - Set `APP_URL` to the final web origin **before** testing OAuth. Changing it later invalidates
   callback redirects until the env is updated.
 - Enable HSTS at Vercel/Cloudflare after HTTPS is confirmed.
-- Add `admin.example.com` to Cloudflare Access, Vercel Authentication or an IP allowlist if your plan
-  supports it. Role checks in the API remain the real boundary, but reducing exposure is worthwhile.
+- Put `/admin` behind Cloudflare Access, Vercel Authentication or an IP allowlist if your plan
+  supports path-scoped rules. Role checks in the API remain the real boundary, but reducing exposure
+  is worthwhile.
 - Configure SPF/DKIM/DMARC only when you add transactional email. Do not use a personal Gmail
   address as the public support address for a paid product.
 
@@ -362,12 +395,10 @@ correct.
 4. Run the Supabase hardening SQL; verify RLS is enabled.
 5. Run `infra/supabase/storage.sql` and verify the private `question-assets` bucket exists.
 6. Create the Google OAuth client and consent screen.
-7. Import the API project on Vercel: root directory `apps/api`, all §3.2 variables, deploy, then check
-   `/health/live` and `/health/ready` on its URL.
-8. Deploy web and admin to Vercel with `API_INTERNAL_URL` pointing at that API URL; set custom
-   domains.
-9. Update `GOOGLE_REDIRECT_URI` and `APP_URL` to the final web domain; redeploy the API project if
-   changed.
+7. Import the repository into **one** Vercel project at the repository root, add the §3.2 variables,
+   then deploy. Confirm the Services graph lists `web`, `admin` and `api`.
+8. Attach the production domain and open `/api/v1/health/live` and `/api/v1/health/ready` on it.
+9. Set `GOOGLE_REDIRECT_URI` and `APP_URL` to the final domain and redeploy if they changed.
 10. Test learner Google sign-in, admin Google sign-in, onboarding, catalog fallback, practice,
     autosave, submit and result.
 11. Upload a question image from the admin **Images** dialog and confirm it appears in a practice
@@ -379,25 +410,28 @@ correct.
 
 ## 8. Environment matrix
 
-| Variable                  | API | Web | Admin | Secret? |
-| ------------------------- | --- | --- | ----- | ------- |
-| `DATABASE_URL`            | yes | —   | —     | yes     |
-| `SESSION_SECRET`          | yes | —   | —     | yes     |
-| `GOOGLE_CLIENT_ID`        | yes | —   | —     | no      |
-| `GOOGLE_CLIENT_SECRET`    | yes | —   | —     | yes     |
-| `GOOGLE_REDIRECT_URI`     | yes | —   | —     | no      |
-| `APP_URL` / `WEB_ORIGIN`  | yes | —   | —     | no      |
-| `ADMIN_ORIGIN`            | yes | —   | —     | no      |
-| `COOKIE_DOMAIN`           | yes | —   | —     | no      |
-| `API_INTERNAL_URL`        | —   | yes | yes   | no      |
-| `NEXT_PUBLIC_LEARNER_URL` | —   | —   | yes   | no      |
-| `SUPABASE_URL`            | yes | —   | —     | no      |
-| `SUPABASE_SERVICE_ROLE_KEY` | yes | — | —     | yes     |
-| `SUPABASE_STORAGE_BUCKET` | yes | —   | —     | no      |
+One project, one environment set. “API only” below means only server-side code reads it.
 
-The API column means the **API Vercel project**; web and admin are separate projects and must not
-receive those values. `DEV_AUTH_ENABLED=false` on every deployed environment. The API intentionally
-refuses to boot in production with the development secret or with development auth enabled.
+| Variable                    | Used by        | Secret? |
+| --------------------------- | -------------- | ------- |
+| `DATABASE_URL`              | API only       | yes     |
+| `SESSION_SECRET`            | API only       | yes     |
+| `GOOGLE_CLIENT_ID`          | API only       | no      |
+| `GOOGLE_CLIENT_SECRET`      | API only       | yes     |
+| `GOOGLE_REDIRECT_URI`       | API only       | no      |
+| `APP_URL` / `WEB_ORIGIN`    | API only       | no      |
+| `ADMIN_ORIGIN`              | API only       | no      |
+| `SUPABASE_URL`              | API only       | no      |
+| `SUPABASE_SERVICE_ROLE_KEY` | API only       | yes     |
+| `SUPABASE_STORAGE_BUCKET`   | API only       | no      |
+| `NEXT_PUBLIC_APP_NAME`      | web + admin    | no      |
+| `NEXT_PUBLIC_LEARNER_URL`   | admin          | no      |
+| `API_INTERNAL_URL`          | local dev only | no      |
+| `NEXT_PUBLIC_API_ORIGIN`    | local dev only | no      |
+
+`DEV_AUTH_ENABLED=false` on every deployed environment. The API intentionally refuses to boot in
+production with the development secret or with development auth enabled. Never copy a secret into a
+`NEXT_PUBLIC_*` variable: those are inlined into the browser bundle.
 
 Runtime `DATABASE_URL` is the transaction pooler (`:6543`, `pgbouncer=true`, `connection_limit=1`).
 The session pooler (`:5432`) is for migrations from your machine only.

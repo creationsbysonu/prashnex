@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
-const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://localhost:4000";
+// In production the API is a sibling service of this app in one Vercel project (see the root
+// vercel.json), so /api/v1 is routed by Vercel and never reaches Next. This rewrite exists only
+// so `next dev` can talk to a locally running API.
+const apiInternalUrl = process.env.API_INTERNAL_URL;
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -28,6 +31,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@prashnex/ui"],
   poweredByHeader: false,
   async rewrites() {
+    if (!apiInternalUrl) {
+      return [];
+    }
     return [
       {
         source: "/api/v1/:path*",

@@ -1,18 +1,17 @@
 import type { NextConfig } from "next";
 
-const apiInternalUrl = process.env.API_INTERNAL_URL ?? "http://localhost:4000";
+// The admin console is served at /admin by the single Vercel project (see the root
+// vercel.json). `basePath` keeps its routes and assets under that prefix, and in production the
+// API is a sibling service on the same origin, so the browser reaches it at /api/v1 with no proxy.
+//
+// There is deliberately no /api/v1 rewrite here: Next.js prefixes `basePath` onto rewrite sources,
+// so a source of "/api/v1/:path*" would only ever match "/admin/api/v1/:path*". For local
+// development, set NEXT_PUBLIC_API_ORIGIN (see src/lib/api.ts) to talk to the API directly.
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  async rewrites() {
-    return [
-      {
-        source: "/api/v1/:path*",
-        destination: `${apiInternalUrl}/api/v1/:path*`,
-      },
-    ];
-  },
+  basePath: "/admin",
   async headers() {
     return [
       {
