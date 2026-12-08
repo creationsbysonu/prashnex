@@ -404,7 +404,7 @@ export default async function DashboardPage({
                 label={dict.dashboard.studyTime}
                 value={`${formatNumber(data.totals.studyMinutes, locale)} ${dict.common.minutes}`}
               />
-              <Stat label={dict.dashboard.recentTitle} value={formatNumber(data.totals.attempts, locale)} />
+              <Stat label={dict.dashboard.totalAttempts} value={formatNumber(data.totals.attempts, locale)} />
             </dl>
           </Card>
         </aside>
