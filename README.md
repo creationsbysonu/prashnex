@@ -99,12 +99,24 @@ npm run smoke          # end-to-end API: auth → onboarding → practice → su
 The smoke test needs a running, seeded API and the dev auth flag enabled. It asserts that attempt
 payloads never contain explanations before submission and that results do.
 
+## TOEFL practice sets
+
+The TOEFL catalogue follows the ETS TOEFL iBT® blueprint that took effect in January 2026 and
+ships ten fixed practice sets (`toefl-set-1` … `toefl-set-10`), each a ten-item form of five
+reading, four listening and one writing item. Sections pin their exact questions, so a set is the
+same form every time rather than a random draw. Covered task types: Complete the Words, Read in
+Daily Life, Read an Academic Passage, Listen and Choose a Response, Listen to a Conversation,
+Listen to an Announcement, Listen to an Academic Talk, and Build a Sentence. The open-response
+tasks (Write an Email, Academic Discussion, Listen and Repeat, Take an Interview) appear in the
+syllabus but are not auto-scored on this MCQ-only platform, and listening items are delivered as
+transcripts rather than audio.
+
 ## Status
 
 Implemented and verified in this increment:
 
 - Monorepo, strict TypeScript, lint, CI, Docker Compose for Postgres/Redis/MinIO
-- Full v1 Prisma data model and initial migrations, seeded with 4 exams, 12 topics and 28
+- Full v1 Prisma data model and initial migrations, seeded with 4 exams, 23 topics and 126
   human-authored demo questions (Loksewa, Computer Engineering, GRE, TOEFL)
 - Google OIDC + PKCE sign-in, opaque hashed sessions, session listing/revocation, safe account
   linking, dev-only sign-in

@@ -690,6 +690,10 @@ model TestSection {
   negativeMarksPerWrong Float   @default(0)
   durationMinutes      Int?
   topicIds             String[] @db.Uuid
+  // Fixed-form sections (e.g. a numbered practice set) pin their exact questions here.
+  // When non-empty the attempt assembly uses only these questions, so every learner
+  // receives the same set instead of a random draw from the topic pool.
+  questionIds          String[] @db.Uuid @default([])
   template             TestTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
 
   @@unique([templateId, sortOrder])

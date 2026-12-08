@@ -1,25 +1,23 @@
 import { randomUUID } from "node:crypto";
-import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import type { NextFunction, Response } from "express";
-import { AppModule } from "./app.module";
 import { AllExceptionsFilter } from "./common/filters";
 import { JsonLogger } from "./common/logger";
 import type { RequestWithContext } from "./common/request-types";
 import { allowedOrigins, env } from "./config/env";
 
 /**
- * Builds the HTTP application without binding a port.
+ * Applies the shared HTTP wiring to an already-created Nest application.
  *
- * Kept separate from the entrypoint because the same wiring has to work in three places:
- * a long-lived local process, a container, and Vercel's Node.js runtime (which detects the
- * `listen()` call in `server.ts` and routes requests to it).
+ * Creating the application lives in `server.ts` on purpose: Vercel's Node builder searches the
+ * build output for a well-known entry filename (`app`, `index`, `server`, `main`) and would pick
+ * a `dist/app.js` over the real entrypoint. This module deliberately does not compile to one of
+ * those names, so `dist/server.js` is the only candidate.
  */
-export async function createApp(): Promise<NestExpressApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
+export function configureApp(app: NestExpressApplication): void {
   app.useLogger(new JsonLogger());
   // Behind Vercel, Cloudflare or a load balancer the client IP is in X-Forwarded-For.
   app.set("trust proxy", 1);
@@ -67,6 +65,4 @@ export async function createApp(): Promise<NestExpressApplication> {
       swaggerOptions: { persistAuthorization: true },
     });
   }
-
-  return app;
 }

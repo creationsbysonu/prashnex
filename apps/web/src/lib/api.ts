@@ -1,12 +1,43 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { cache } from "react";
+import type { MeDto } from "./types";
 
-const API_BASE = process.env.API_INTERNAL_URL ?? "http://localhost:4000";
+/**
+ * Server-side API reads need an absolute origin.
+ *
+ * - Local development and the container image set `API_INTERNAL_URL` to the API process.
+ * - In production there is no internal URL: `/api/v1` is a sibling Vercel service on the same
+ *   origin, so we resolve the current request's origin (or the public app URL during static
+ *   generation) and fetch the API through it.
+ */
+function configuredBase(): string | undefined {
+  const internal = process.env.API_INTERNAL_URL?.replace(/\/+$/, "");
+  if (internal) return internal;
+  const publicBase = process.env.NEXT_PUBLIC_LEARNER_URL?.replace(/\/+$/, "");
+  if (publicBase) return publicBase;
+  return undefined;
+}
+
+async function requestBase(): Promise<string> {
+  const configured = configuredBase();
+  if (configured) return configured;
+
+  try {
+    const requestHeaders = await headers();
+    const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+    const proto = requestHeaders.get("x-forwarded-proto") ?? "http";
+    if (host) return `${proto}://${host}`;
+  } catch {
+    // Static rendering has no request scope; fall through to the local API.
+  }
+  return "http://localhost:4000";
+}
 
 /** Server-side API read. Returns null instead of throwing so pages can render graceful fallbacks. */
 export async function apiGet<T>(path: string): Promise<T | null> {
   try {
     const cookieHeader = (await cookies()).toString();
-    const response = await fetch(`${API_BASE}/api/v1${path}`, {
+    const response = await fetch(`${await requestBase()}/api/v1${path}`, {
       headers: cookieHeader ? { cookie: cookieHeader } : {},
       cache: "no-store",
     });
@@ -16,6 +47,9 @@ export async function apiGet<T>(path: string): Promise<T | null> {
     return null;
   }
 }
+
+/** The signed-in learner for this request, or null. Cached so a layout and page can share it. */
+export const getSessionUser = cache(() => apiGet<MeDto>("/users/me"));
 
 export const demoExams = [
   {
@@ -64,10 +98,10 @@ export const demoExams = [
     nameNe: "टोफेल",
     tagline: "Test of English as a Foreign Language",
     description:
-      "Reading and vocabulary practice modelled on TOEFL item types, with evidence-based explanations.",
+      "Ten fixed practice sets aligned to the ETS TOEFL iBT® 2026 blueprint, covering reading, listening and sentence-building task types with evidence-based explanations.",
     version: "2026",
-    questionCount: 2,
-    topicCount: 1,
+    questionCount: 100,
+    topicCount: 12,
     languages: ["en"],
   },
 ] as const;

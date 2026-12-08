@@ -12,7 +12,15 @@ interface DevSignInResponse {
   locale: "en" | "ne";
 }
 
-export function SignInForm({ dict, locale }: { dict: Dictionary; locale: Locale }) {
+export function SignInForm({
+  dict,
+  locale,
+  notice,
+}: {
+  dict: Dictionary;
+  locale: Locale;
+  notice?: string | null;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requested = searchParams.get("returnTo");
@@ -52,6 +60,11 @@ export function SignInForm({ dict, locale }: { dict: Dictionary; locale: Locale 
 
   return (
     <div className="w-full max-w-md text-center">
+      {notice ? (
+        <div className="mb-6 text-left">
+          <Alert tone="warning" title={notice} />
+        </div>
+      ) : null}
       <h1 className="text-4xl leading-[1.05] tracking-[-0.04em] text-ink">{dict.auth.title}</h1>
       <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-ink-muted">{dict.auth.subtitle}</p>
 

@@ -1,10 +1,20 @@
 import Link from "next/link";
 import { Button } from "@prashnex/ui";
 import type { Dictionary } from "@/i18n";
+import type { MeDto } from "@/lib/types";
+import { AccountMenu } from "./account-menu";
 import { Logo } from "./logo";
 import { LocaleSwitcher } from "./locale-switcher";
 
-export function SiteHeader({ locale, dict }: { locale: string; dict: Dictionary }) {
+export function SiteHeader({
+  locale,
+  dict,
+  user,
+}: {
+  locale: string;
+  dict: Dictionary;
+  user?: MeDto | null;
+}) {
   const links = [
     { href: `/${locale}/exams`, label: dict.nav.exams },
     { href: `/${locale}/features`, label: dict.nav.features },
@@ -32,11 +42,26 @@ export function SiteHeader({ locale, dict }: { locale: string; dict: Dictionary 
 
           <div className="flex items-center gap-1.5 sm:gap-2">
             <LocaleSwitcher locale={locale} label={dict.common.language} />
-            <Link href={`/${locale}/sign-in`} className="hidden sm:inline-flex">
-              <Button size="sm" variant="ghost">
-                {dict.nav.signIn}
-              </Button>
-            </Link>
+            {user ? (
+              <AccountMenu
+                locale={locale}
+                name={user.displayName}
+                email={user.email}
+                labels={{
+                  menu: dict.account.menu,
+                  dashboard: dict.account.dashboard,
+                  progress: dict.account.progress,
+                  settings: dict.account.settings,
+                  signOut: dict.account.signOut,
+                }}
+              />
+            ) : (
+              <Link href={`/${locale}/sign-in`} className="hidden sm:inline-flex">
+                <Button size="sm" variant="ghost">
+                  {dict.nav.signIn}
+                </Button>
+              </Link>
+            )}
             <Link href={`/${locale}/practice`}>
               <Button size="sm">{dict.nav.practice}</Button>
             </Link>
@@ -58,10 +83,10 @@ export function SiteHeader({ locale, dict }: { locale: string; dict: Dictionary 
               </Link>
             ))}
             <Link
-              href={`/${locale}/sign-in`}
+              href={user ? `/${locale}/dashboard` : `/${locale}/sign-in`}
               className="whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-brand-800 hover:bg-white/45 dark:text-brand-200 dark:hover:bg-white/5 sm:hidden"
             >
-              {dict.nav.signIn}
+              {user ? dict.account.dashboard : dict.nav.signIn}
             </Link>
           </div>
         </nav>

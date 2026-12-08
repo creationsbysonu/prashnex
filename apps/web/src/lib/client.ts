@@ -19,6 +19,10 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   });
 
   if (!response.ok) {
+    if (response.status === 401 && typeof window !== "undefined") {
+      // Let the mounted SessionGuard send the learner back to sign-in once.
+      window.dispatchEvent(new Event("px:unauthorized"));
+    }
     let message = "The request could not be completed.";
     try {
       const problem = (await response.json()) as { detail?: string; title?: string };

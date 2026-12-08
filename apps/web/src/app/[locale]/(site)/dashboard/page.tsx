@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Alert, Badge, Button, Card, EmptyState, Progress, Stat } from "@prashnex/ui";
 import { formatNumber, getDictionary, isLocale, t } from "@/i18n";
-import { apiGet } from "@/lib/api";
-import type { DashboardDto, MeDto, RecommendationDto } from "@/lib/types";
+import { apiGet, getSessionUser } from "@/lib/api";
+import type { DashboardDto, RecommendationDto } from "@/lib/types";
 import { AnimatedNumber } from "@/components/motion/animated-number";
+import { GoalCard } from "@/components/dashboard/goal-card";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export default async function DashboardPage({
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
 
-  const me = await apiGet<MeDto>("/users/me");
+  const me = await getSessionUser();
   if (!me) {
     redirect(`/${locale}/sign-in?returnTo=${encodeURIComponent(`/${locale}/dashboard`)}`);
   }
@@ -90,6 +91,28 @@ export default async function DashboardPage({
           <Button>{dict.common.startPractice}</Button>
         </Link>
       </header>
+
+      <section aria-label={dict.dashboard.quickTitle} className="mt-6" data-reveal>
+        <h2 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+          {dict.dashboard.quickTitle}
+        </h2>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {[
+            { label: dict.dashboard.quickDiagnostic, mode: "diagnostic" },
+            { label: dict.dashboard.quickSet, mode: "quick" },
+            { label: dict.dashboard.quickMistakes, mode: "mistakes" },
+            { label: dict.dashboard.quickMock, mode: "mock" },
+          ].map((action) => (
+            <Link
+              key={action.mode}
+              href={`/${locale}/practice?exam=${examSlug}&mode=${action.mode}`}
+              className="rounded-full border border-line/70 bg-white/40 px-4 py-2 text-xs font-semibold text-ink backdrop-blur-sm transition-colors hover:bg-white/70 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+            >
+              {action.label}
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {data.continueAttempt ? (
         <Card
@@ -237,33 +260,27 @@ export default async function DashboardPage({
         </div>
 
         <aside className="space-y-5">
-          <Card className="p-6">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-ink">{dict.dashboard.weekGoal}</h2>
-              <Badge tone="accent">{data.weeklyGoal.percentage}%</Badge>
-            </div>
-            <p className="mt-3 font-display text-3xl tabular-nums text-ink">
-              {formatNumber(data.weeklyGoal.completedMinutes, locale)}
-              <span className="text-sm font-medium text-ink-muted">
-                {" "}
-                / {formatNumber(data.weeklyGoal.targetMinutes, locale)} {dict.common.minutes}
-              </span>
-            </p>
-            <Progress
-              value={data.weeklyGoal.percentage}
-              label={dict.dashboard.weekGoal}
-              className="mt-3"
-            />
-            <p className="mt-2 text-xs text-ink-muted">{dict.dashboard.goalHint}</p>
+          <GoalCard
+            locale={locale}
+            title={dict.dashboard.weekGoal}
+            hint={dict.dashboard.goalHint}
+            minutesLabel={dict.common.minutes}
+            editLabel={dict.dashboard.goalEdit}
+            saveLabel={dict.dashboard.goalSave}
+            cancelLabel={dict.dashboard.goalCancel}
+            savedLabel={dict.dashboard.goalSaved}
+            rangeLabel={dict.dashboard.goalRange}
+            completedMinutes={data.weeklyGoal.completedMinutes}
+            targetMinutes={data.weeklyGoal.targetMinutes}
+          />
 
-            <div className="mt-5 border-t border-line pt-4">
-              <p className="text-xs uppercase tracking-wide text-ink-muted">{dict.dashboard.streak}</p>
-              <p className="mt-1 text-sm font-medium text-ink">
-                {data.streak.days > 0
-                  ? t(dict.dashboard.streakDays, { count: data.streak.days })
-                  : dict.dashboard.noStreak}
-              </p>
-            </div>
+          <Card className="p-6">
+            <p className="text-xs uppercase tracking-wide text-ink-muted">{dict.dashboard.streak}</p>
+            <p className="mt-1 text-sm font-medium text-ink">
+              {data.streak.days > 0
+                ? t(dict.dashboard.streakDays, { count: data.streak.days })
+                : dict.dashboard.noStreak}
+            </p>
           </Card>
 
           <Card className="p-6">

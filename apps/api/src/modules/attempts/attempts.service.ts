@@ -59,8 +59,7 @@ export class AttemptsService {
   /* ───────────────────────────── Start ───────────────────────────── */
 
   async start(user: SessionUser, input: StartAttemptInput) {
-    const template =
-      input.mode === "MOCK" ? await this.loadTemplate(input.templateSlug) : null;
+    const template = input.mode === "MOCK" ? await this.loadTemplate(input.templateSlug) : null;
 
     let selected: SelectedQuestion[] = [];
     let expiresAt: Date | null = null;
@@ -73,7 +72,17 @@ export class AttemptsService {
       let positionSeed = 1;
 
       for (const section of sections) {
-        const pool = await this.poolForTopics(section.topicIds, seen);
+        // Fixed-form sections (numbered practice sets) pin their own questions; other
+        // sections draw from the topic pool by quota.
+        const pool =
+          section.questionIds.length > 0
+            ? await this.poolForQuestionIds(section.questionIds, seen)
+            : await this.poolForTopics(section.topicIds, seen);
+        if (section.questionIds.length > 0 && pool.length < section.questionCount) {
+          throw new BadRequestException(
+            "This test is temporarily unavailable because some of its questions are no longer published.",
+          );
+        }
         const assembled = assembleQuestions(pool, {
           count: section.questionCount,
           seed: positionSeed++,
@@ -175,6 +184,23 @@ export class AttemptsService {
     return new Map(rows.map((row) => [row.questionId, row._max.createdAt?.getTime() ?? null]));
   }
 
+  private async poolForQuestionIds(
+    questionIds: readonly string[],
+    seen: Map<string, number | null>,
+  ): Promise<Array<PoolQuestion & { version: number }>> {
+    const questions = await this.prisma.question.findMany({
+      where: { id: { in: [...questionIds] }, status: "PUBLISHED", deletedAt: null },
+      select: { id: true, topicId: true, difficulty: true, version: true },
+    });
+    return questions.map((question) => ({
+      id: question.id,
+      topicId: question.topicId,
+      difficulty: question.difficulty,
+      version: question.version,
+      seenAt: seen.get(question.id) ?? null,
+    }));
+  }
+
   private async poolForTopics(
     topicIds: readonly string[],
     seen: Map<string, number | null>,
@@ -246,10 +272,7 @@ export class AttemptsService {
       if (mistakes.length === 0) {
         throw new BadRequestException("You have no mistakes to review yet. Keep practising!");
       }
-      const pool = await this.poolForTopics(
-        await this.topicsForQuestions(mistakes),
-        seen,
-      );
+      const pool = await this.poolForTopics(await this.topicsForQuestions(mistakes), seen);
       const restriction = pool.filter((question) => mistakes.includes(question.id));
       const assembled = assembleQuestions(restriction, {
         count: Math.min(input.count, restriction.length),
@@ -548,7 +571,8 @@ export class AttemptsService {
     if (attempt.status !== "IN_PROGRESS") {
       throw new ConflictException("This attempt has already been submitted.");
     }
-    const type = input.type.toUpperCase() as "TAB_BLUR" | "TAB_FOCUS" | "DISCONNECT" | "RECONNECT" | "FULLSCREEN_EXIT";
+    const type = input.type.toUpperCase() as
+      "TAB_BLUR" | "TAB_FOCUS" | "DISCONNECT" | "RECONNECT" | "FULLSCREEN_EXIT";
     await this.prisma.attemptEvent.create({
       data: {
         attemptId,
@@ -612,7 +636,10 @@ export class AttemptsService {
       });
     }
 
-    const sectionRules: Record<string, { marksPerQuestion: number; negativeMarksPerWrong: number }> = {};
+    const sectionRules: Record<
+      string,
+      { marksPerQuestion: number; negativeMarksPerWrong: number }
+    > = {};
     if (attempt.template) {
       for (const section of attempt.template.sections) {
         sectionRules[section.id] = {
@@ -675,7 +702,10 @@ export class AttemptsService {
         });
       }
 
-      const byTopic = new Map<string, { correct: boolean; difficulty: typeof scored[number]["difficulty"] }[]>();
+      const byTopic = new Map<
+        string,
+        { correct: boolean; difficulty: (typeof scored)[number]["difficulty"] }[]
+      >();
       for (const entry of attempt.questions) {
         if (!entry.answer || entry.answer.selectedOptionId === null) continue;
         const correct = entry.answer.selectedOptionId === entry.question.correctOptionId;

@@ -6,6 +6,7 @@
 import "../src/config/env";
 import { PrismaClient, type Difficulty, type Locale } from "@prisma/client";
 import { ROLE_PERMISSIONS, ROLE_LABELS, ROLES } from "@prashnex/types";
+import { TOEFL_QUESTIONS, TOEFL_SETS, TOEFL_SUBJECTS } from "./toefl-content";
 
 const prisma = new PrismaClient();
 
@@ -29,7 +30,59 @@ interface DemoQuestion {
   estimatedSeconds?: number;
 }
 
-const EXAMS = [
+interface TopicSeed {
+  slug: string;
+  name: string;
+  nameNe?: string;
+}
+
+interface SectionSeed {
+  slug: string;
+  name: string;
+  nameNe?: string;
+  topics: TopicSeed[];
+}
+
+interface SubjectSeed {
+  slug: string;
+  name: string;
+  nameNe?: string;
+  sections: SectionSeed[];
+}
+
+interface ExamSeed {
+  slug: string;
+  name: string;
+  nameNe?: string;
+  tagline: string;
+  description: string;
+  descriptionNe?: string;
+  version: string;
+  subjects: SubjectSeed[];
+}
+
+interface TemplateSectionSeed {
+  name: string;
+  instructions?: string;
+  questionCount: number;
+  marksPerQuestion: number;
+  negativeMarksPerWrong: number;
+  topicKeys: string[];
+  durationMinutes?: number;
+  /** When present the section is a fixed form and uses exactly these questions. */
+  questionPublicIds?: string[];
+}
+
+interface TemplateSeed {
+  slug: string;
+  examSlug: string;
+  name: string;
+  description: string;
+  durationMinutes: number;
+  sections: TemplateSectionSeed[];
+}
+
+const EXAMS: ExamSeed[] = [
   {
     slug: "loksewa",
     name: "Loksewa (Public Service)",
@@ -37,8 +90,7 @@ const EXAMS = [
     tagline: "General and technical public service examinations",
     description:
       "Prepare for Nepal's Public Service Commission examinations with syllabus-aligned practice and full-length mocks.",
-    descriptionNe:
-      "नेपालको लोकसेवा आयोगको परीक्षाका लागि पाठ्यक्रमअनुसार अभ्यास र पूर्ण मोक परीक्षा।",
+    descriptionNe: "नेपालको लोकसेवा आयोगको परीक्षाका लागि पाठ्यक्रमअनुसार अभ्यास र पूर्ण मोक परीक्षा।",
     version: "2082-BS",
     subjects: [
       {
@@ -65,7 +117,9 @@ const EXAMS = [
             slug: "constitution",
             name: "Constitution and Governance",
             nameNe: "संविधान र शासन",
-            topics: [{ slug: "fundamental-rights", name: "Fundamental Rights", nameNe: "मौलिक हक" }],
+            topics: [
+              { slug: "fundamental-rights", name: "Fundamental Rights", nameNe: "मौलिक हक" },
+            ],
           },
         ],
       },
@@ -103,7 +157,11 @@ const EXAMS = [
             name: "Trees",
             nameNe: "रूखहरू",
             topics: [
-              { slug: "binary-search-trees", name: "Binary Search Trees", nameNe: "बाइनरी सर्च ट्री" },
+              {
+                slug: "binary-search-trees",
+                name: "Binary Search Trees",
+                nameNe: "बाइनरी सर्च ट्री",
+              },
               { slug: "traversals", name: "Traversals", nameNe: "ट्राभर्सल" },
             ],
           },
@@ -180,25 +238,11 @@ const EXAMS = [
     nameNe: "टोफेल",
     tagline: "Test of English as a Foreign Language",
     description:
-      "Reading and vocabulary practice modelled on TOEFL item types, with evidence-based explanations.",
+      "Ten fixed practice sets aligned to the ETS TOEFL iBT® 2026 blueprint: Complete the Words, Read in Daily Life, Read an Academic Passage, all four listening task types, and Build a Sentence. Listening items are delivered as transcripts and the open speaking and writing tasks are not auto-scored on this platform.",
     version: "2026",
-    subjects: [
-      {
-        slug: "reading",
-        name: "Reading",
-        nameNe: "पढाइ",
-        sections: [
-          {
-            slug: "vocabulary",
-            name: "Vocabulary",
-            nameNe: "शब्दावली",
-            topics: [{ slug: "context-clues", name: "Context Clues", nameNe: "सन्दर्भ संकेत" }],
-          },
-        ],
-      },
-    ],
+    subjects: TOEFL_SUBJECTS,
   },
-] as const;
+];
 
 const QUESTIONS: DemoQuestion[] = [
   {
@@ -215,7 +259,11 @@ const QUESTIONS: DemoQuestion[] = [
       stem: "नेपालको कुन प्रदेशमा सबैभन्दा बढी जिल्ला छन्?",
       explanation: "कोशी प्रदेशमा १४ जिल्ला छन्, जुन सबैभन्दा बढी हो। बागमतीमा १३ र लुम्बिनीमा १२ जिल्ला छन्।",
     },
-    source: { title: "Constitution of Nepal, Schedule 4", publisher: "Government of Nepal", year: 2015 },
+    source: {
+      title: "Constitution of Nepal, Schedule 4",
+      publisher: "Government of Nepal",
+      year: 2015,
+    },
     tags: ["provinces", "districts"],
   },
   {
@@ -223,7 +271,8 @@ const QUESTIONS: DemoQuestion[] = [
     topicKey: "loksewa:provinces",
     difficulty: "EASY",
     stem: "Which is the largest province of Nepal by land area?",
-    explanation: "Karnali Province is the largest by area (about 27,984 km²), despite having the smallest population.",
+    explanation:
+      "Karnali Province is the largest by area (about 27,984 km²), despite having the smallest population.",
     options: ["Karnali Province", "Sudurpashchim Province", "Bagmati Province", "Gandaki Province"],
     correctIndex: 0,
     tags: ["provinces", "area"],
@@ -233,7 +282,8 @@ const QUESTIONS: DemoQuestion[] = [
     topicKey: "loksewa:provinces",
     difficulty: "MEDIUM",
     stem: "The capital of Lumbini Province is:",
-    explanation: "Lumbini Province's capital is Deukhuri (Dang district). Butwal is a major city but not the provincial capital.",
+    explanation:
+      "Lumbini Province's capital is Deukhuri (Dang district). Butwal is a major city but not the provincial capital.",
     options: ["Butwal", "Deukhuri", "Ghorahi", "Nepalgunj"],
     correctIndex: 1,
     tags: ["provinces", "capitals"],
@@ -265,7 +315,8 @@ const QUESTIONS: DemoQuestion[] = [
     topicKey: "loksewa:provinces",
     difficulty: "MEDIUM",
     stem: "Which province is popularly known as the 'province of lakes'?",
-    explanation: "Gandaki Province, home to Pokhara and many lakes including Phewa, Begnas, and Rupa, is known as the province of lakes.",
+    explanation:
+      "Gandaki Province, home to Pokhara and many lakes including Phewa, Begnas, and Rupa, is known as the province of lakes.",
     options: ["Gandaki Province", "Karnali Province", "Koshi Province", "Madhesh Province"],
     correctIndex: 0,
     tags: ["provinces", "lakes"],
@@ -279,14 +330,19 @@ const QUESTIONS: DemoQuestion[] = [
       "Nepal and China jointly announced the revised height of 8,848.86 metres in December 2020.",
     options: ["8,848.86 metres", "8,844.43 metres", "8,850 metres", "8,846.86 metres"],
     correctIndex: 0,
-    source: { title: "Survey Department of Nepal joint announcement", publisher: "Government of Nepal", year: 2020 },
+    source: {
+      title: "Survey Department of Nepal joint announcement",
+      publisher: "Government of Nepal",
+      year: 2020,
+    },
   },
   {
     publicId: "DEMO-LOK-008",
     topicKey: "loksewa:physical-geography",
     difficulty: "MEDIUM",
     stem: "The Terai region of Nepal generally lies at an elevation of:",
-    explanation: "The Terai plain lies roughly between 60 and 300 metres above sea level along the southern border.",
+    explanation:
+      "The Terai plain lies roughly between 60 and 300 metres above sea level along the southern border.",
     options: ["0–60 metres", "60–300 metres", "300–1,000 metres", "1,000–2,000 metres"],
     correctIndex: 1,
   },
@@ -295,7 +351,8 @@ const QUESTIONS: DemoQuestion[] = [
     topicKey: "loksewa:physical-geography",
     difficulty: "MEDIUM",
     stem: "Which is the largest river of Nepal by volume of water?",
-    explanation: "The Saptakoshi carries the greatest volume among Nepal's river systems, fed by seven major tributaries.",
+    explanation:
+      "The Saptakoshi carries the greatest volume among Nepal's river systems, fed by seven major tributaries.",
     options: ["Saptakoshi", "Karnali", "Narayani", "Mahakali"],
     correctIndex: 0,
   },
@@ -304,7 +361,8 @@ const QUESTIONS: DemoQuestion[] = [
     topicKey: "loksewa:physical-geography",
     difficulty: "HARD",
     stem: "Which is the deepest lake in Nepal?",
-    explanation: "Shey Phoksundo Lake in Dolpa is the deepest lake in Nepal, with a depth of about 145 metres.",
+    explanation:
+      "Shey Phoksundo Lake in Dolpa is the deepest lake in Nepal, with a depth of about 145 metres.",
     options: ["Rara Lake", "Phewa Lake", "Shey Phoksundo Lake", "Tilicho Lake"],
     correctIndex: 2,
   },
@@ -322,8 +380,14 @@ const QUESTIONS: DemoQuestion[] = [
     topicKey: "loksewa:unification",
     difficulty: "EASY",
     stem: "Who is credited with the unification of modern Nepal?",
-    explanation: "King Prithvi Narayan Shah of Gorkha began the unification campaign in the 18th century.",
-    options: ["Prithvi Narayan Shah", "Jung Bahadur Rana", "Bhimsen Thapa", "Mahendra Bir Bikram Shah"],
+    explanation:
+      "King Prithvi Narayan Shah of Gorkha began the unification campaign in the 18th century.",
+    options: [
+      "Prithvi Narayan Shah",
+      "Jung Bahadur Rana",
+      "Bhimsen Thapa",
+      "Mahendra Bir Bikram Shah",
+    ],
     correctIndex: 0,
   },
   {
@@ -359,7 +423,8 @@ const QUESTIONS: DemoQuestion[] = [
     topicKey: "computer-engineering:binary-search-trees",
     difficulty: "MEDIUM",
     stem: "Which traversal of a binary search tree visits keys in ascending order?",
-    explanation: "In-order traversal (left, root, right) of a BST yields keys in sorted ascending order.",
+    explanation:
+      "In-order traversal (left, root, right) of a BST yields keys in sorted ascending order.",
     options: ["Pre-order", "In-order", "Post-order", "Level-order"],
     correctIndex: 1,
   },
@@ -368,7 +433,8 @@ const QUESTIONS: DemoQuestion[] = [
     topicKey: "computer-engineering:binary-search-trees",
     difficulty: "EASY",
     stem: "In a binary search tree, the minimum key is found at:",
-    explanation: "Starting at the root and repeatedly following left children leads to the minimum key.",
+    explanation:
+      "Starting at the root and repeatedly following left children leads to the minimum key.",
     options: ["The root", "The leftmost node", "The rightmost node", "Any leaf node"],
     correctIndex: 1,
   },
@@ -404,7 +470,8 @@ const QUESTIONS: DemoQuestion[] = [
     topicKey: "computer-engineering:tcp-ip",
     difficulty: "MEDIUM",
     stem: "Which transport protocol provides reliable, ordered delivery of a byte stream?",
-    explanation: "TCP provides connection-oriented, reliable, ordered delivery with acknowledgements and retransmission.",
+    explanation:
+      "TCP provides connection-oriented, reliable, ordered delivery with acknowledgements and retransmission.",
     options: ["UDP", "TCP", "ICMP", "ARP"],
     correctIndex: 1,
   },
@@ -422,7 +489,8 @@ const QUESTIONS: DemoQuestion[] = [
     topicKey: "computer-engineering:normalization",
     difficulty: "MEDIUM",
     stem: "Which normal form removes transitive dependencies on non-key attributes?",
-    explanation: "Third normal form (3NF) requires no transitive dependencies: every non-key attribute depends only on candidate keys.",
+    explanation:
+      "Third normal form (3NF) requires no transitive dependencies: every non-key attribute depends only on candidate keys.",
     options: ["1NF", "2NF", "3NF", "BCNF"],
     correctIndex: 2,
   },
@@ -453,27 +521,11 @@ const QUESTIONS: DemoQuestion[] = [
     options: ["lucid", "tedious", "tentative", "obscure"],
     correctIndex: 0,
   },
-  {
-    publicId: "DEMO-TOEFL-001",
-    topicKey: "toefl:context-clues",
-    difficulty: "MEDIUM",
-    stem: "In the passage, the word 'ubiquitous' most nearly means:",
-    explanation: "Ubiquitous describes something present everywhere; 'widespread' is the closest synonym.",
-    options: ["rare", "widespread", "harmful", "temporary"],
-    correctIndex: 1,
-  },
-  {
-    publicId: "DEMO-TOEFL-002",
-    topicKey: "toefl:context-clues",
-    difficulty: "HARD",
-    stem: "The word 'mitigate' is closest in meaning to:",
-    explanation: "To mitigate is to make something less severe or serious; 'alleviate' is the closest synonym.",
-    options: ["intensify", "postpone", "alleviate", "measure"],
-    correctIndex: 2,
-  },
+  // Ten ETS-aligned TOEFL sets (100 items) live in ./toefl-content.ts.
+  ...TOEFL_QUESTIONS,
 ];
 
-const TEMPLATES = [
+const TEMPLATES: TemplateSeed[] = [
   {
     slug: "loksewa-general-mock",
     examSlug: "loksewa",
@@ -533,23 +585,56 @@ const TEMPLATES = [
       },
     ],
   },
-  {
-    slug: "toefl-reading-vocabulary",
+  // Ten fixed TOEFL sets aligned to the ETS 2026 blueprint. Each section pins its own
+  // questions, so every learner receives the same form for a given set.
+  ...TOEFL_SETS.map((set) => ({
+    slug: set.slug,
     examSlug: "toefl",
-    name: "TOEFL Reading Vocabulary",
-    description: "Context-clue vocabulary practice.",
-    durationMinutes: 8,
+    name: set.name,
+    description: set.description,
+    durationMinutes: set.durationMinutes,
     sections: [
       {
         name: "Reading",
-        questionCount: 2,
+        instructions:
+          "Complete the Words, Read in Daily Life, and Read an Academic Passage. Choose the best answer for each item.",
+        questionCount: set.reading.length,
         marksPerQuestion: 1,
         negativeMarksPerWrong: 0,
-        topicKeys: ["toefl:context-clues"],
+        topicKeys: [
+          "toefl:complete-the-words",
+          "toefl:read-in-daily-life",
+          "toefl:academic-passage",
+        ],
+        questionPublicIds: set.reading,
+      },
+      {
+        name: "Listening",
+        instructions:
+          "Listen and Choose a Response, Listen to a Conversation, Listen to an Announcement, and Listen to an Academic Talk. Transcripts are provided in place of audio.",
+        questionCount: set.listening.length,
+        marksPerQuestion: 1,
+        negativeMarksPerWrong: 0,
+        topicKeys: [
+          "toefl:choose-a-response",
+          "toefl:listen-to-a-conversation",
+          "toefl:listen-to-an-announcement",
+          "toefl:listen-to-an-academic-talk",
+        ],
+        questionPublicIds: set.listening,
+      },
+      {
+        name: "Writing",
+        instructions: "Build a Sentence: choose the grammatically correct sentence.",
+        questionCount: set.writing.length,
+        marksPerQuestion: 1,
+        negativeMarksPerWrong: 0,
+        topicKeys: ["toefl:build-a-sentence"],
+        questionPublicIds: set.writing,
       },
     ],
-  },
-] as const;
+  })),
+];
 
 async function seedRoles() {
   const permissionKeys = [...new Set(Object.values(ROLE_PERMISSIONS).flatMap((set) => [...set]))];
@@ -619,7 +704,12 @@ async function seedCatalog() {
     for (const [subjectIndex, subject] of exam.subjects.entries()) {
       const subjectRow = await prisma.subject.upsert({
         where: { syllabusVersionId_slug: { syllabusVersionId: version.id, slug: subject.slug } },
-        update: { name: subject.name, nameNe: subject.nameNe, sortOrder: subjectIndex, isActive: true },
+        update: {
+          name: subject.name,
+          nameNe: subject.nameNe,
+          sortOrder: subjectIndex,
+          isActive: true,
+        },
         create: {
           syllabusVersionId: version.id,
           slug: subject.slug,
@@ -633,7 +723,12 @@ async function seedCatalog() {
       for (const [sectionIndex, section] of subject.sections.entries()) {
         const sectionRow = await prisma.syllabusSection.upsert({
           where: { subjectId_slug: { subjectId: subjectRow.id, slug: section.slug } },
-          update: { name: section.name, nameNe: section.nameNe, sortOrder: sectionIndex, isActive: true },
+          update: {
+            name: section.name,
+            nameNe: section.nameNe,
+            sortOrder: sectionIndex,
+            isActive: true,
+          },
           create: {
             subjectId: subjectRow.id,
             slug: section.slug,
@@ -647,7 +742,12 @@ async function seedCatalog() {
         for (const [topicIndex, topic] of section.topics.entries()) {
           await prisma.topic.upsert({
             where: { sectionId_slug: { sectionId: sectionRow.id, slug: topic.slug } },
-            update: { name: topic.name, nameNe: topic.nameNe, sortOrder: topicIndex, isActive: true },
+            update: {
+              name: topic.name,
+              nameNe: topic.nameNe,
+              sortOrder: topicIndex,
+              isActive: true,
+            },
             create: {
               sectionId: sectionRow.id,
               slug: topic.slug,
@@ -729,7 +829,9 @@ async function seedUsers() {
     }
   }
 
-  const learner = await prisma.user.findUnique({ where: { emailNormalized: "learner@prashnex.dev" } });
+  const learner = await prisma.user.findUnique({
+    where: { emailNormalized: "learner@prashnex.dev" },
+  });
   const loksewa = await prisma.exam.findUnique({ where: { slug: "loksewa" } });
   if (learner && loksewa) {
     await prisma.userExam.upsert({
@@ -741,7 +843,9 @@ async function seedUsers() {
 }
 
 async function seedQuestions() {
-  const contributor = await prisma.user.findUnique({ where: { emailNormalized: "contributor@prashnex.dev" } });
+  const contributor = await prisma.user.findUnique({
+    where: { emailNormalized: "contributor@prashnex.dev" },
+  });
   if (!contributor) throw new Error("contributor seed user missing");
 
   for (const demo of QUESTIONS) {
@@ -756,7 +860,9 @@ async function seedQuestions() {
 
     let sourceId: string | undefined;
     if (demo.source) {
-      const existing = await prisma.questionSource.findFirst({ where: { title: demo.source.title } });
+      const existing = await prisma.questionSource.findFirst({
+        where: { title: demo.source.title },
+      });
       const source =
         existing ??
         (await prisma.questionSource.create({
@@ -900,15 +1006,33 @@ async function seedTemplates() {
         });
         if (topic) topicIds.push(topic.id);
       }
+      // Fixed-form sections pin exact questions; resolve their public ids to row ids.
+      const questionIds = section.questionPublicIds?.length
+        ? (
+            await prisma.question.findMany({
+              where: { publicId: { in: section.questionPublicIds } },
+              select: { id: true },
+            })
+          ).map((question) => question.id)
+        : [];
+      if (questionIds.length !== (section.questionPublicIds?.length ?? 0)) {
+        throw new Error(
+          `${template.slug}: ${section.name} is missing pinned questions (found ${questionIds.length} of ${section.questionPublicIds?.length}).`,
+        );
+      }
+
       await prisma.testSection.create({
         data: {
           templateId: templateRow.id,
           name: section.name,
+          instructions: section.instructions,
           sortOrder: index,
-          questionCount: section.questionCount,
+          questionCount: questionIds.length > 0 ? questionIds.length : section.questionCount,
           marksPerQuestion: section.marksPerQuestion,
           negativeMarksPerWrong: section.negativeMarksPerWrong,
+          durationMinutes: section.durationMinutes ?? null,
           topicIds,
+          questionIds,
         },
       });
     }
@@ -926,10 +1050,22 @@ async function seedTemplates() {
 
 async function seedFlagsAndPlans() {
   const flags = [
-    { key: "daily_challenge", description: "Optional daily challenge (off by default)", enabled: false },
-    { key: "ai_explanations", description: "AI supplementary explanations (later phase)", enabled: false },
+    {
+      key: "daily_challenge",
+      description: "Optional daily challenge (off by default)",
+      enabled: false,
+    },
+    {
+      key: "ai_explanations",
+      description: "AI supplementary explanations (later phase)",
+      enabled: false,
+    },
     { key: "notification_email", description: "Transactional email notifications", enabled: false },
-    { key: "mock_integrity_signals", description: "Record disclosed integrity signals for mocks", enabled: true },
+    {
+      key: "mock_integrity_signals",
+      description: "Record disclosed integrity signals for mocks",
+      enabled: true,
+    },
   ];
   for (const flag of flags) {
     await prisma.featureFlag.upsert({
