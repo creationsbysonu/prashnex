@@ -428,6 +428,10 @@ export class AttemptsService {
           stem: translation?.stem ?? entry.question.stem,
           language: translation?.locale ?? "en",
           difficulty: entry.question.difficulty,
+          kind: entry.question.kind,
+          prepSeconds: entry.question.prepSeconds,
+          responseSeconds: entry.question.responseSeconds,
+          wordLimit: entry.question.wordLimit,
           topic: {
             id: entry.question.topic.id,
             name: entry.question.topic.name,
@@ -448,6 +452,8 @@ export class AttemptsService {
             }))
             .filter((asset) => asset.url !== null),
           selectedOptionId: entry.answer?.selectedOptionId ?? null,
+          responseText: entry.answer?.responseText ?? null,
+          recordingSeconds: entry.answer?.recordingSeconds ?? null,
           markedForReview: entry.answer?.markedForReview ?? false,
           confidence: entry.answer?.confidence ?? null,
           revision: entry.answer?.revision ?? 0,
@@ -506,6 +512,10 @@ export class AttemptsService {
     });
     if (!entry) throw new NotFoundException("Question not found in this attempt.");
 
+    const hasResponse =
+      Boolean(input.responseText?.trim()) ||
+      (input.recordingSeconds !== null && input.recordingSeconds !== undefined);
+
     if (input.selectedOptionId) {
       const option = await this.prisma.questionOption.findFirst({
         where: { id: input.selectedOptionId, questionId: entry.questionId },
@@ -523,27 +533,33 @@ export class AttemptsService {
         stale: true,
         revision: existing.revision,
         selectedOptionId: existing.selectedOptionId,
+        responseText: existing.responseText,
         markedForReview: existing.markedForReview,
       };
     }
 
     const now = new Date();
+    const answered = Boolean(input.selectedOptionId) || hasResponse;
     const saved = await this.prisma.attemptAnswer.upsert({
       where: { attemptQuestionId },
       update: {
         selectedOptionId: input.selectedOptionId,
+        responseText: input.responseText ?? null,
+        recordingSeconds: input.recordingSeconds ?? null,
         markedForReview: input.markedForReview,
         confidence: input.confidence ?? null,
         revision: input.revision,
-        answeredAt: input.selectedOptionId ? (existing?.answeredAt ?? now) : existing?.answeredAt,
+        answeredAt: answered ? (existing?.answeredAt ?? now) : existing?.answeredAt,
       },
       create: {
         attemptQuestionId,
         selectedOptionId: input.selectedOptionId,
+        responseText: input.responseText ?? null,
+        recordingSeconds: input.recordingSeconds ?? null,
         markedForReview: input.markedForReview,
         confidence: input.confidence ?? null,
         revision: input.revision,
-        answeredAt: input.selectedOptionId ? now : null,
+        answeredAt: answered ? now : null,
       },
     });
 
@@ -551,6 +567,7 @@ export class AttemptsService {
       saved: true,
       revision: saved.revision,
       selectedOptionId: saved.selectedOptionId,
+      responseText: saved.responseText,
       markedForReview: saved.markedForReview,
     };
   }
@@ -620,6 +637,8 @@ export class AttemptsService {
 
     const scored: ScoredQuestion[] = [];
     for (const entry of attempt.questions) {
+      // Speaking and writing tasks are reviewed by the learner, never auto-scored.
+      if (entry.question.kind !== "MCQ") continue;
       const correctOption =
         entry.question.options.find((option) => option.id === entry.question.correctOptionId) ??
         entry.question.options.find((option) => option.isCorrect);
@@ -686,6 +705,7 @@ export class AttemptsService {
       });
 
       for (const entry of attempt.questions) {
+        if (entry.question.kind !== "MCQ") continue;
         if (!entry.answer || entry.answer.selectedOptionId === null) {
           await tx.question.update({
             where: { id: entry.questionId },
@@ -707,6 +727,7 @@ export class AttemptsService {
         { correct: boolean; difficulty: (typeof scored)[number]["difficulty"] }[]
       >();
       for (const entry of attempt.questions) {
+        if (entry.question.kind !== "MCQ") continue;
         if (!entry.answer || entry.answer.selectedOptionId === null) continue;
         const correct = entry.answer.selectedOptionId === entry.question.correctOptionId;
         const list = byTopic.get(entry.question.topicId) ?? [];
@@ -749,6 +770,7 @@ export class AttemptsService {
       }
 
       for (const entry of attempt.questions) {
+        if (entry.question.kind !== "MCQ") continue;
         if (!entry.answer) continue;
         const correct = entry.answer.selectedOptionId === entry.question.correctOptionId;
         const existing = await tx.reviewSchedule.findUnique({
@@ -905,9 +927,12 @@ export class AttemptsService {
                   topic: entry.question.topic,
                   subtopic: entry.question.subtopic?.name ?? null,
                   difficulty: entry.question.difficulty,
+                  kind: entry.question.kind,
                   selectedOptionId: selected,
+                  responseText: entry.answer?.responseText ?? null,
+                  recordingSeconds: entry.answer?.recordingSeconds ?? null,
                   correctOptionId: correct,
-                  isCorrect: selected !== null && selected === correct,
+                  isCorrect: entry.question.kind === "MCQ" && selected !== null && selected === correct,
                   markedForReview: entry.answer?.markedForReview ?? false,
                   options: entry.question.options.map((option) => ({
                     id: option.id,

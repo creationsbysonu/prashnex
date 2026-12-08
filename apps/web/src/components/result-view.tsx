@@ -60,10 +60,12 @@ export function ResultView({
   const review = useMemo(() => {
     if (!result) return [];
     if (filter === "incorrect") {
-      return result.review.filter((item) => item.selectedOptionId !== null && !item.isCorrect);
+      return result.review.filter(
+        (item) => item.kind === "MCQ" && item.selectedOptionId !== null && !item.isCorrect,
+      );
     }
     if (filter === "skipped") {
-      return result.review.filter((item) => item.selectedOptionId === null);
+      return result.review.filter((item) => item.kind === "MCQ" && item.selectedOptionId === null);
     }
     return result.review;
   }, [filter, result]);
@@ -117,7 +119,7 @@ export function ResultView({
 
   const { score } = result;
   const incorrectCount = result.review.filter(
-    (item) => item.selectedOptionId !== null && !item.isCorrect,
+    (item) => item.kind === "MCQ" && item.selectedOptionId !== null && !item.isCorrect,
   ).length;
 
   return (
@@ -246,7 +248,9 @@ export function ResultView({
                 {
                   id: "skipped",
                   label: dict.results.skippedOnly,
-                  count: result.review.filter((item) => item.selectedOptionId === null).length,
+                  count: result.review.filter(
+                    (item) => item.kind === "MCQ" && item.selectedOptionId === null,
+                  ).length,
                 },
               ] as const
             ).map((tab) => (
@@ -293,18 +297,22 @@ export function ResultView({
                 </div>
                 <Badge
                   tone={
-                    item.selectedOptionId === null
-                      ? "neutral"
-                      : item.isCorrect
-                        ? "success"
-                        : "danger"
+                    item.kind !== "MCQ"
+                      ? "accent"
+                      : item.selectedOptionId === null
+                        ? "neutral"
+                        : item.isCorrect
+                          ? "success"
+                          : "danger"
                   }
                 >
-                  {item.selectedOptionId === null
-                    ? dict.results.skipped
-                    : item.isCorrect
-                      ? dict.results.correct
-                      : dict.results.incorrect}
+                  {item.kind !== "MCQ"
+                    ? dict.results.notScored
+                    : item.selectedOptionId === null
+                      ? dict.results.skipped
+                      : item.isCorrect
+                        ? dict.results.correct
+                        : dict.results.incorrect}
                 </Badge>
               </div>
 
@@ -333,6 +341,19 @@ export function ResultView({
                   </div>
                 ) : null}
 
+                {item.kind !== "MCQ" ? (
+                  <div className="mt-3 rounded-2xl border border-white/50 bg-white/25 px-4 py-3.5 dark:border-white/10 dark:bg-white/5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-800 dark:text-brand-200">
+                      {dict.results.yourResponse}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-ink">
+                      {item.responseText?.trim() || dict.results.notAnswered}
+                    </p>
+                    {item.recordingSeconds !== null ? (
+                      <p className="mt-2 text-xs text-ink-muted">{dict.results.audioNote}</p>
+                    ) : null}
+                  </div>
+                ) : (
                 <ul className="mt-3 space-y-2">
                   {item.options.map((option, optionIndex) => {
                     const selected = option.id === item.selectedOptionId;
@@ -359,8 +380,9 @@ export function ResultView({
                     );
                   })}
                 </ul>
+                )}
 
-                {item.selectedOptionId === null ? (
+                {item.kind === "MCQ" && item.selectedOptionId === null ? (
                   <p className="mt-2 text-xs text-ink-muted">{dict.results.notAnswered}</p>
                 ) : null}
 

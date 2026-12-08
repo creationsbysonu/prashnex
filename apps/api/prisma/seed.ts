@@ -4,9 +4,13 @@
  * refuses to run when NODE_ENV=production unless ALLOW_PROD_SEED is explicitly set.
  */
 import "../src/config/env";
-import { PrismaClient, type Difficulty, type Locale } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
 import { ROLE_PERMISSIONS, ROLE_LABELS, ROLES } from "@prashnex/types";
 import { TOEFL_QUESTIONS, TOEFL_SETS, TOEFL_SUBJECTS } from "./toefl-content";
+import { GRE_MOCKS, GRE_QUESTIONS, GRE_SUBJECTS } from "./gre-content";
+import { TOEFL_MOCKS, TOEFL_OPEN_QUESTIONS } from "./toefl-mocks";
+import { VOCAB } from "./vocab-content";
+import type { ContentQuestion } from "./content-types";
 
 const prisma = new PrismaClient();
 
@@ -16,19 +20,7 @@ if (process.env.NODE_ENV === "production" && process.env.ALLOW_PROD_SEED !== "tr
   );
 }
 
-interface DemoQuestion {
-  publicId: string;
-  topicKey: string;
-  difficulty: Difficulty;
-  stem: string;
-  explanation: string;
-  options: string[];
-  correctIndex: number;
-  translation?: { locale: Locale; stem: string; explanation: string };
-  source?: { title: string; url?: string; publisher?: string; year?: number };
-  tags?: string[];
-  estimatedSeconds?: number;
-}
+type DemoQuestion = ContentQuestion;
 
 interface TopicSeed {
   slug: string;
@@ -201,36 +193,9 @@ const EXAMS: ExamSeed[] = [
     nameNe: "जीआरई",
     tagline: "Graduate Record Examinations",
     description:
-      "Quantitative and verbal reasoning practice with timed sections and detailed explanations.",
+      "Full ETS-format GRE mocks with analytical writing, verbal reasoning and quantitative reasoning, plus topic practice and vocabulary flashcards.",
     version: "2026",
-    subjects: [
-      {
-        slug: "quantitative-reasoning",
-        name: "Quantitative Reasoning",
-        nameNe: "मात्रात्मक तर्क",
-        sections: [
-          {
-            slug: "algebra",
-            name: "Algebra",
-            nameNe: "बीजगणित",
-            topics: [{ slug: "equations", name: "Equations", nameNe: "समीकरण" }],
-          },
-        ],
-      },
-      {
-        slug: "verbal-reasoning",
-        name: "Verbal Reasoning",
-        nameNe: "शाब्दिक तर्क",
-        sections: [
-          {
-            slug: "vocabulary",
-            name: "Vocabulary",
-            nameNe: "शब्दावली",
-            topics: [{ slug: "context-clues", name: "Context Clues", nameNe: "सन्दर्भ संकेत" }],
-          },
-        ],
-      },
-    ],
+    subjects: GRE_SUBJECTS,
   },
   {
     slug: "toefl",
@@ -238,7 +203,7 @@ const EXAMS: ExamSeed[] = [
     nameNe: "टोफेल",
     tagline: "Test of English as a Foreign Language",
     description:
-      "Ten fixed practice sets aligned to the ETS TOEFL iBT® 2026 blueprint: Complete the Words, Read in Daily Life, Read an Academic Passage, all four listening task types, and Build a Sentence. Listening items are delivered as transcripts and the open speaking and writing tasks are not auto-scored on this platform.",
+      "Ten fixed practice sets plus five full ETS-format mocks covering reading, listening, writing (sentence building, email and academic discussion) and speaking (listen and repeat, interview) with microphone practice. Listening items are delivered as transcripts; open speaking and writing responses are saved but not auto-scored.",
     version: "2026",
     subjects: TOEFL_SUBJECTS,
   },
@@ -521,8 +486,12 @@ const QUESTIONS: DemoQuestion[] = [
     options: ["lucid", "tedious", "tentative", "obscure"],
     correctIndex: 0,
   },
+  // GRE verbal, quantitative and analytical writing content lives in ./gre-content.ts.
+  ...GRE_QUESTIONS,
   // Ten ETS-aligned TOEFL sets (100 items) live in ./toefl-content.ts.
   ...TOEFL_QUESTIONS,
+  // Open speaking/writing tasks used by the five full TOEFL mocks live in ./toefl-mocks.ts.
+  ...TOEFL_OPEN_QUESTIONS,
 ];
 
 const TEMPLATES: TemplateSeed[] = [
@@ -631,6 +600,108 @@ const TEMPLATES: TemplateSeed[] = [
         negativeMarksPerWrong: 0,
         topicKeys: ["toefl:build-a-sentence"],
         questionPublicIds: set.writing,
+      },
+    ],
+  })),
+  // Five full-length GRE mocks: analytical writing, verbal reasoning and quantitative reasoning.
+  ...GRE_MOCKS.map((mock) => ({
+    slug: mock.slug,
+    examSlug: "gre",
+    name: mock.name,
+    description: mock.description,
+    durationMinutes: 100,
+    sections: [
+      {
+        name: "Analytical Writing",
+        instructions:
+          "Write an Analyze an Issue response and an Analyze an Argument response. Responses are stored for your own review and are not auto-scored.",
+        questionCount: mock.awa.length,
+        marksPerQuestion: 1,
+        negativeMarksPerWrong: 0,
+        topicKeys: ["gre:issue-task", "gre:argument-task"],
+        questionPublicIds: mock.awa,
+        durationMinutes: 60,
+      },
+      {
+        name: "Verbal Reasoning",
+        instructions:
+          "Text completion, sentence equivalence and reading comprehension. Choose the best answer for each item.",
+        questionCount: mock.verbal.length,
+        marksPerQuestion: 1,
+        negativeMarksPerWrong: 0,
+        topicKeys: ["gre:text-completion", "gre:sentence-equivalence", "gre:reading-comprehension"],
+        questionPublicIds: mock.verbal,
+        durationMinutes: 20,
+      },
+      {
+        name: "Quantitative Reasoning",
+        instructions:
+          "Arithmetic, algebra, geometry and data analysis. Choose the best answer for each item.",
+        questionCount: mock.quant.length,
+        marksPerQuestion: 1,
+        negativeMarksPerWrong: 0,
+        topicKeys: ["gre:arithmetic", "gre:equations", "gre:geometry", "gre:data-analysis"],
+        questionPublicIds: mock.quant,
+        durationMinutes: 20,
+      },
+    ],
+  })),
+  // Five full-length TOEFL iBT mocks covering every ETS section, including speaking and writing.
+  ...TOEFL_MOCKS.map((mock) => ({
+    slug: mock.slug,
+    examSlug: "toefl",
+    name: mock.name,
+    description: mock.description,
+    durationMinutes: mock.durationMinutes,
+    sections: [
+      {
+        name: "Reading",
+        instructions:
+          "Complete the Words, Read in Daily Life and Read an Academic Passage. Choose the best answer for each item.",
+        questionCount: mock.reading.length,
+        marksPerQuestion: 1,
+        negativeMarksPerWrong: 0,
+        topicKeys: ["toefl:complete-the-words", "toefl:read-in-daily-life", "toefl:academic-passage"],
+        questionPublicIds: mock.reading,
+      },
+      {
+        name: "Listening",
+        instructions:
+          "All four listening task types. Transcripts are provided in place of audio.",
+        questionCount: mock.listening.length,
+        marksPerQuestion: 1,
+        negativeMarksPerWrong: 0,
+        topicKeys: [
+          "toefl:choose-a-response",
+          "toefl:listen-to-a-conversation",
+          "toefl:listen-to-an-announcement",
+          "toefl:listen-to-an-academic-talk",
+        ],
+        questionPublicIds: mock.listening,
+      },
+      {
+        name: "Writing",
+        instructions:
+          "Build a Sentence, Write an Email and Write for an Academic Discussion. The two open tasks are saved for review and are not auto-scored.",
+        questionCount: mock.writingMcq.length + 2,
+        marksPerQuestion: 1,
+        negativeMarksPerWrong: 0,
+        topicKeys: [
+          "toefl:build-a-sentence",
+          "toefl:write-an-email",
+          "toefl:write-for-an-academic-discussion",
+        ],
+        questionPublicIds: [...mock.writingMcq, mock.email, mock.discussion],
+      },
+      {
+        name: "Speaking",
+        instructions:
+          "Listen and Repeat and Take an Interview. You will be asked for microphone access; recordings stay on your device and are not auto-scored.",
+        questionCount: mock.speaking.length,
+        marksPerQuestion: 1,
+        negativeMarksPerWrong: 0,
+        topicKeys: ["toefl:listen-and-repeat", "toefl:take-an-interview"],
+        questionPublicIds: mock.speaking,
       },
     ],
   })),
@@ -882,6 +953,10 @@ async function seedQuestions() {
         topicId: topic.id,
         authorId: contributor.id,
         status: "PUBLISHED",
+        kind: demo.kind ?? "MCQ",
+        prepSeconds: demo.prepSeconds ?? null,
+        responseSeconds: demo.responseSeconds ?? null,
+        wordLimit: demo.wordLimit ?? null,
         difficulty: demo.difficulty,
         stem: demo.stem,
         explanation: demo.explanation,
@@ -897,6 +972,10 @@ async function seedQuestions() {
         topicId: topic.id,
         authorId: contributor.id,
         status: "PUBLISHED",
+        kind: demo.kind ?? "MCQ",
+        prepSeconds: demo.prepSeconds ?? null,
+        responseSeconds: demo.responseSeconds ?? null,
+        wordLimit: demo.wordLimit ?? null,
         difficulty: demo.difficulty,
         stem: demo.stem,
         explanation: demo.explanation,
@@ -909,20 +988,25 @@ async function seedQuestions() {
     });
 
     await prisma.questionOption.deleteMany({ where: { questionId: question.id } });
-    await prisma.questionOption.createMany({
-      data: demo.options.map((text, index) => ({
-        questionId: question.id,
-        text,
-        isCorrect: index === demo.correctIndex,
-        sortOrder: index,
-      })),
-    });
-    const correct = await prisma.questionOption.findFirst({
-      where: { questionId: question.id, isCorrect: true },
-    });
+    if (demo.options?.length) {
+      await prisma.questionOption.createMany({
+        data: demo.options.map((text, index) => ({
+          questionId: question.id,
+          text,
+          isCorrect: index === demo.correctIndex,
+          sortOrder: index,
+        })),
+      });
+    }
+    const correct =
+      demo.options?.length && demo.correctIndex !== undefined
+        ? await prisma.questionOption.findFirst({
+            where: { questionId: question.id, isCorrect: true },
+          })
+        : null;
     await prisma.question.update({
       where: { id: question.id },
-      data: { correctOptionId: correct?.id },
+      data: { correctOptionId: correct?.id ?? null },
     });
 
     await prisma.questionTranslation.deleteMany({ where: { questionId: question.id } });
@@ -1048,6 +1132,37 @@ async function seedTemplates() {
   }
 }
 
+async function seedVocab() {
+  for (const [index, entry] of VOCAB.entries()) {
+    const exam = await prisma.exam.findUnique({
+      where: { slug: entry.examSlug },
+      select: { id: true },
+    });
+    if (!exam) throw new Error(`exam missing for vocabulary: ${entry.examSlug}`);
+    await prisma.vocabEntry.upsert({
+      where: { examId_word: { examId: exam.id, word: entry.word } },
+      update: {
+        partOfSpeech: entry.partOfSpeech,
+        definition: entry.definition,
+        example: entry.example,
+        tip: entry.tip,
+        topic: entry.topic,
+        sortOrder: index,
+      },
+      create: {
+        examId: exam.id,
+        word: entry.word,
+        partOfSpeech: entry.partOfSpeech,
+        definition: entry.definition,
+        example: entry.example,
+        tip: entry.tip,
+        topic: entry.topic,
+        sortOrder: index,
+      },
+    });
+  }
+}
+
 async function seedFlagsAndPlans() {
   const flags = [
     {
@@ -1107,6 +1222,7 @@ async function main() {
   await seedUsers();
   await seedQuestions();
   await seedTemplates();
+  await seedVocab();
   await seedFlagsAndPlans();
 
   const counts = {
@@ -1114,6 +1230,7 @@ async function main() {
     topics: await prisma.topic.count(),
     questions: await prisma.question.count({ where: { status: "PUBLISHED" } }),
     templates: await prisma.testTemplate.count(),
+    vocab: await prisma.vocabEntry.count(),
     roles: await prisma.role.count(),
   };
   console.log("Seed complete", counts);

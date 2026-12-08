@@ -6,6 +6,7 @@ import { apiGet, getSessionUser } from "@/lib/api";
 import type { DashboardDto, RecommendationDto } from "@/lib/types";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { GoalCard } from "@/components/dashboard/goal-card";
+import { VocabCard } from "@/components/dashboard/vocab-card";
 
 export const dynamic = "force-dynamic";
 
@@ -91,6 +92,22 @@ export default async function DashboardPage({
           <Button>{dict.common.startPractice}</Button>
         </Link>
       </header>
+
+      {data.streak.days === 0 ? (
+        <div className="mt-6" data-reveal>
+          <Alert tone="info" title={dict.dashboard.streakNudge}>
+            <span className="flex flex-wrap items-center gap-3">
+              {dict.dashboard.streakNudgeBody}
+              <Link
+                href={`/${locale}/practice?exam=${examSlug}&mode=quick`}
+                className="font-semibold underline"
+              >
+                {dict.common.startPractice}
+              </Link>
+            </span>
+          </Alert>
+        </div>
+      ) : null}
 
       <section aria-label={dict.dashboard.quickTitle} className="mt-6" data-reveal>
         <h2 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
@@ -223,6 +240,47 @@ export default async function DashboardPage({
             </div>
           </section>
 
+          <section aria-labelledby="performance-heading">
+            <h2
+              id="performance-heading"
+              className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted"
+            >
+              {dict.dashboard.performanceTitle}
+            </h2>
+            <Card className="mt-3 p-5">
+              {data.recentAttempts.length === 0 ? (
+                <p className="text-sm text-ink-muted">{dict.dashboard.noRecent}</p>
+              ) : (
+                <>
+                  <div className="flex h-28 items-end gap-2">
+                    {[...data.recentAttempts]
+                      .reverse()
+                      .slice(-8)
+                      .map((attempt) => (
+                        <div key={attempt.id} className="flex flex-1 flex-col items-center gap-1.5">
+                          <span className="text-[10px] tabular-nums text-ink-muted">
+                            {attempt.percentage === null ? "—" : `${attempt.percentage}%`}
+                          </span>
+                          <div
+                            aria-hidden="true"
+                            className="w-full rounded-t-md bg-brand-600/70"
+                            style={{ height: `${Math.max(6, (attempt.percentage ?? 0) * 0.85)}px` }}
+                          />
+                        </div>
+                      ))}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line/50 pt-3 text-xs text-ink-muted">
+                    <span>{dict.dashboard.trendNote}</span>
+                    <span>
+                      {dict.dashboard.bestScore}:{" "}
+                      {Math.max(...data.recentAttempts.map((attempt) => attempt.percentage ?? 0))}%
+                    </span>
+                  </div>
+                </>
+              )}
+            </Card>
+          </section>
+
           <section aria-labelledby="recent-heading">
             <h2 id="recent-heading" className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
               {dict.dashboard.recentTitle}
@@ -307,6 +365,28 @@ export default async function DashboardPage({
               className="mt-3 inline-flex text-xs font-semibold text-brand-700 hover:text-brand-900"
             >
               {dict.dashboard.readinessMethod} →
+            </Link>
+          </Card>
+
+          <VocabCard
+            locale={locale}
+            examSlug={examSlug}
+            title={dict.dashboard.vocabTitle}
+            body={dict.dashboard.vocabBody}
+            cta={dict.dashboard.vocabCta}
+            masteredLabel={dict.vocab.mastered}
+          />
+
+          <Card className="p-6">
+            <h2 className="text-sm font-semibold text-ink">{dict.dashboard.topicPractice}</h2>
+            <p className="mt-1 text-xs leading-5 text-ink-muted">
+              {dict.dashboard.topicPracticeBody}
+            </p>
+            <Link
+              href={examSlug ? `/${locale}/exams/${examSlug}` : `/${locale}/exams`}
+              className="mt-3 inline-flex text-xs font-semibold text-brand-700 hover:text-brand-900"
+            >
+              {dict.dashboard.browseTopics} →
             </Link>
           </Card>
 

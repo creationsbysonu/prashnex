@@ -99,25 +99,39 @@ npm run smoke          # end-to-end API: auth → onboarding → practice → su
 The smoke test needs a running, seeded API and the dev auth flag enabled. It asserts that attempt
 payloads never contain explanations before submission and that results do.
 
-## TOEFL practice sets
+## Full mocks, open tasks and vocabulary
 
-The TOEFL catalogue follows the ETS TOEFL iBT® blueprint that took effect in January 2026 and
-ships ten fixed practice sets (`toefl-set-1` … `toefl-set-10`), each a ten-item form of five
-reading, four listening and one writing item. Sections pin their exact questions, so a set is the
-same form every time rather than a random draw. Covered task types: Complete the Words, Read in
-Daily Life, Read an Academic Passage, Listen and Choose a Response, Listen to a Conversation,
-Listen to an Announcement, Listen to an Academic Talk, and Build a Sentence. The open-response
-tasks (Write an Email, Academic Discussion, Listen and Repeat, Take an Interview) appear in the
-syllabus but are not auto-scored on this MCQ-only platform, and listening items are delivered as
-transcripts rather than audio.
+The TOEFL catalogue follows the ETS TOEFL iBT® blueprint of January 2026. It ships ten fixed
+practice sets (`toefl-set-1` … `toefl-set-10`), each a ten-item form of five reading, four
+listening and one writing item, **plus five full mocks** (`toefl-mock-1` … `toefl-mock-5`) that
+cover every section in order:
+
+- **Reading** — Complete the Words, Read in Daily Life, Read an Academic Passage
+- **Listening** — Choose a Response, Conversation, Announcement, Academic Talk
+- **Writing** — Build a Sentence, Write an Email, Write for an Academic Discussion
+- **Speaking** — Listen and Repeat, Take an Interview
+
+GRE ships **five full mocks** (`gre-mock-1` … `gre-mock-5`) with Analytical Writing (Analyze an
+Issue and Analyze an Argument), Verbal Reasoning (text completion, sentence equivalence, reading
+comprehension) and Quantitative Reasoning (arithmetic, algebra, geometry, data analysis).
+
+Every section pins its exact questions, so a mock is the same form for every learner. Listening
+items are delivered as transcripts rather than audio. Speaking tasks ask for microphone access and
+record locally in the browser (optional camera check included); writing tasks are typed. Open
+responses are saved on the attempt, shown in results and **never auto-scored**. Microphone use
+requires HTTPS or localhost, so it works on the Vercel deployment and in local development.
+
+Vocabulary flashcards live at `/vocab`, seeded per exam with definitions, examples and
+exam-specific tips. Deck progress is stored in the browser; the dashboard surfaces deck progress,
+recent performance and a streak nudge.
 
 ## Status
 
 Implemented and verified in this increment:
 
 - Monorepo, strict TypeScript, lint, CI, Docker Compose for Postgres/Redis/MinIO
-- Full v1 Prisma data model and initial migrations, seeded with 4 exams, 23 topics and 126
-  human-authored demo questions (Loksewa, Computer Engineering, GRE, TOEFL)
+- Full v1 Prisma data model and migrations, seeded with 4 exams, 31 topics, 246 questions,
+  23 mock templates and 48 vocabulary cards (Loksewa, Computer Engineering, GRE, TOEFL)
 - Google OIDC + PKCE sign-in, opaque hashed sessions, session listing/revocation, safe account
   linking, dev-only sign-in
 - Server-enforced RBAC; content lifecycle (draft → review → approved → published), self-review

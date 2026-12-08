@@ -194,7 +194,9 @@ export const startAttemptSchema = z
 export type StartAttemptInput = z.infer<typeof startAttemptSchema>;
 
 export const answerSubmissionSchema = z.object({
-  selectedOptionId: uuidSchema.nullable(),
+  selectedOptionId: uuidSchema.nullable().default(null),
+  responseText: z.string().max(20_000).nullable().optional(),
+  recordingSeconds: z.number().int().min(0).max(3_600).nullable().optional(),
   markedForReview: z.boolean().default(false),
   confidence: z.number().int().min(1).max(5).nullable().optional(),
   revision: z.number().int().min(0).default(0),

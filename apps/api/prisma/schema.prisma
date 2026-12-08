@@ -91,6 +91,12 @@ enum CopyrightStatus {
   PERMISSION_GRANTED
 }
 
+enum QuestionKind {
+  MCQ
+  SPEAKING
+  WRITING
+}
+
 enum AttemptMode {
   TOPIC
   QUICK
@@ -350,6 +356,7 @@ model Exam {
   userExams   UserExam[]
   templates   TestTemplate[]
   imports     ContentImportJob[]
+  vocabEntries VocabEntry[]
 
   @@index([isActive, sortOrder])
   @@map("exams")
@@ -488,6 +495,11 @@ model Question {
   authorId         String          @db.Uuid
   reviewerId       String?         @db.Uuid
   status           QuestionStatus  @default(DRAFT)
+  // Open-response tasks (speaking/writing) are practised and reviewed but never auto-scored.
+  kind             QuestionKind    @default(MCQ)
+  prepSeconds      Int?
+  responseSeconds  Int?
+  wordLimit        Int?
   difficulty       Difficulty
   stem             String          @db.Text
   explanation      String          @db.Text
@@ -760,6 +772,9 @@ model AttemptAnswer {
   id               String   @id @default(uuid()) @db.Uuid
   attemptQuestionId String  @unique @db.Uuid
   selectedOptionId String?  @db.Uuid
+  // Written response for writing tasks and a short note for recorded speaking tasks.
+  responseText     String?  @db.Text
+  recordingSeconds Int?
   markedForReview  Boolean  @default(false)
   confidence       Int?
   revision         Int      @default(0)
@@ -803,6 +818,25 @@ model TestResult {
 
   @@index([createdAt])
   @@map("test_results")
+}
+
+/* ───────────────────────────── Vocabulary ───────────────────────────── */
+
+model VocabEntry {
+  id           String @id @default(uuid()) @db.Uuid
+  examId       String @db.Uuid
+  word         String @db.VarChar(80)
+  partOfSpeech String @db.VarChar(24)
+  definition   String @db.Text
+  example      String @db.Text
+  tip          String? @db.Text
+  topic        String? @db.VarChar(80)
+  sortOrder    Int    @default(0)
+  exam         Exam   @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@unique([examId, word])
+  @@index([examId, sortOrder])
+  @@map("vocab_entries")
 }
 
 /* ───────────────────────────── Learning ───────────────────────────── */

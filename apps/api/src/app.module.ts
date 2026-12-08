@@ -10,6 +10,7 @@ import { AttemptsModule } from "./modules/attempts/attempts.module";
 import { LearningModule } from "./modules/learning/learning.module";
 import { AdminModule } from "./modules/admin/admin.module";
 import { HealthModule } from "./modules/health/health.module";
+import { VocabModule } from "./modules/vocab/vocab.module";
 import { AuditService } from "./common/audit.service";
 import {
   OriginGuard,
@@ -30,6 +31,7 @@ import {
     LearningModule,
     AdminModule,
     HealthModule,
+    VocabModule,
   ],
   providers: [
     AuditService,

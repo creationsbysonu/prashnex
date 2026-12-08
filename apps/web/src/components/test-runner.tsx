@@ -12,9 +12,12 @@ import { cn } from "@prashnex/ui";
 import { ApiError, apiFetch } from "@/lib/client";
 import { t, type Dictionary, type Locale } from "@/i18n";
 import type { AttemptDto } from "@/lib/types";
+import { SpeakingTask, WritingTask } from "@/components/open-task";
 
 interface AnswerState {
   selectedOptionId: string | null;
+  responseText: string | null;
+  recordingSeconds: number | null;
   markedForReview: boolean;
   revision: number;
 }
@@ -84,6 +87,8 @@ export function TestRunner({
         for (const question of data.questions) {
           serverAnswers[question.attemptQuestionId] = {
             selectedOptionId: question.selectedOptionId,
+            responseText: question.responseText,
+            recordingSeconds: question.recordingSeconds,
             markedForReview: question.markedForReview,
             revision: question.revision,
           };
@@ -140,7 +145,12 @@ export function TestRunner({
 
   const counts = useMemo(() => {
     const values = Object.values(answers);
-    const answered = values.filter((answer) => answer.selectedOptionId !== null).length;
+    const answered = values.filter(
+      (answer) =>
+        answer.selectedOptionId !== null ||
+        Boolean(answer.responseText?.trim()) ||
+        answer.recordingSeconds !== null,
+    ).length;
     const marked = values.filter((answer) => answer.markedForReview).length;
     const total = attempt?.questions.length ?? 0;
     return { answered, marked, unanswered: total - answered, total };
@@ -163,6 +173,8 @@ export function TestRunner({
           method: "PUT",
           body: JSON.stringify({
             selectedOptionId: answer.selectedOptionId,
+            responseText: answer.responseText,
+            recordingSeconds: answer.recordingSeconds,
             markedForReview: answer.markedForReview,
             revision,
             confidence: null,
@@ -198,11 +210,18 @@ export function TestRunner({
 
   function updateAnswer(
     attemptQuestionId: string,
-    update: Partial<Pick<AnswerState, "selectedOptionId" | "markedForReview">>,
+    update: Partial<
+      Pick<
+        AnswerState,
+        "selectedOptionId" | "markedForReview" | "responseText" | "recordingSeconds"
+      >
+    >,
   ) {
     setAnswers((current) => {
       const previous = current[attemptQuestionId] ?? {
         selectedOptionId: null,
+        responseText: null,
+        recordingSeconds: null,
         markedForReview: false,
         revision: 0,
       };
@@ -381,6 +400,8 @@ export function TestRunner({
 
   const currentAnswer = answers[question.attemptQuestionId] ?? {
     selectedOptionId: null,
+    responseText: null,
+    recordingSeconds: null,
     markedForReview: false,
     revision: 0,
   };
@@ -391,7 +412,10 @@ export function TestRunner({
       <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 lg:grid-cols-5">
         {attempt.questions.map((item, itemIndex) => {
           const answer = answers[item.attemptQuestionId];
-          const answered = answer?.selectedOptionId !== null && answer?.selectedOptionId !== undefined;
+          const answered =
+            (answer?.selectedOptionId !== null && answer?.selectedOptionId !== undefined) ||
+            Boolean(answer?.responseText?.trim()) ||
+            (answer?.recordingSeconds !== null && answer?.recordingSeconds !== undefined);
           const marked = answer?.markedForReview ?? false;
           return (
             <button
@@ -537,6 +561,29 @@ export function TestRunner({
               </div>
             ) : null}
 
+            {question.kind === "SPEAKING" ? (
+              <SpeakingTask
+                key={question.attemptQuestionId}
+                question={question}
+                dict={dict}
+                value={{
+                  responseText: currentAnswer.responseText,
+                  recordingSeconds: currentAnswer.recordingSeconds,
+                }}
+                onChange={(update) => updateAnswer(question.attemptQuestionId, update)}
+              />
+            ) : question.kind === "WRITING" ? (
+              <WritingTask
+                key={question.attemptQuestionId}
+                question={question}
+                dict={dict}
+                value={{
+                  responseText: currentAnswer.responseText,
+                  recordingSeconds: currentAnswer.recordingSeconds,
+                }}
+                onChange={(update) => updateAnswer(question.attemptQuestionId, update)}
+              />
+            ) : (
             <div
               role="radiogroup"
               aria-label={t(dict.runner.questionOf, { current: index + 1, total: counts.total })}
@@ -577,6 +624,11 @@ export function TestRunner({
                 );
               })}
             </div>
+            )}
+
+            {question.kind === "MCQ" ? (
+              <p className="mt-3 text-xs text-ink-muted">{dict.runner.keyboardHint}</p>
+            ) : null}
 
             <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-line/55 pt-5">
               <Button
@@ -619,7 +671,6 @@ export function TestRunner({
             </div>
           </article>
 
-          <p className="mt-3 text-xs text-ink-muted">{dict.runner.keyboardHint}</p>
         </div>
 
         <aside className="hidden w-60 shrink-0 lg:block">

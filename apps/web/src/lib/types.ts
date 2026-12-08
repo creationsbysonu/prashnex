@@ -177,10 +177,16 @@ export interface RunnerQuestion {
   stem: string;
   language: "en" | "ne";
   difficulty: string;
+  kind: "MCQ" | "SPEAKING" | "WRITING";
+  prepSeconds: number | null;
+  responseSeconds: number | null;
+  wordLimit: number | null;
   topic: { id: string; name: string; nameNe: string | null };
   options: RunnerOption[];
   assets: QuestionAssetDto[];
   selectedOptionId: string | null;
+  responseText: string | null;
+  recordingSeconds: number | null;
   markedForReview: boolean;
   confidence: number | null;
   revision: number;
@@ -242,7 +248,10 @@ export interface ResultDto {
     topic: { id: string; name: string; nameNe: string | null };
     subtopic: string | null;
     difficulty: string;
+    kind: "MCQ" | "SPEAKING" | "WRITING";
     selectedOptionId: string | null;
+    responseText: string | null;
+    recordingSeconds: number | null;
     correctOptionId: string | null;
     isCorrect: boolean;
     markedForReview: boolean;
@@ -255,6 +264,23 @@ export interface ResultDto {
       year: number | null;
     } | null;
   }>;
+}
+
+export interface VocabWordDto {
+  id: string;
+  word: string;
+  partOfSpeech: string;
+  definition: string;
+  example: string;
+  tip: string | null;
+  topic: string | null;
+}
+
+export interface VocabExamDto {
+  slug: string;
+  name: string;
+  nameNe: string | null;
+  wordCount: number;
 }
 
 export interface SessionDto {
