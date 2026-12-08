@@ -36,7 +36,10 @@ export function LocaleSwitcher({ locale, label }: { locale: Locale | string; lab
       aria-label={label}
       lang={other}
     >
-      {other === "ne" ? "नेपाली" : "English"}
+      <span className="sm:hidden" aria-hidden="true">
+        {other === "ne" ? "ने" : "EN"}
+      </span>
+      <span className="hidden sm:inline">{other === "ne" ? "नेपाली" : "English"}</span>
     </button>
   );
 }

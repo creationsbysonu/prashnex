@@ -84,7 +84,7 @@ export function AccountMenu({
         >
           {name.slice(0, 1)}
         </span>
-        <span className="hidden max-w-[9rem] truncate sm:block">{name}</span>
+        <span className="hidden max-w-[9rem] truncate lg:block">{name}</span>
         <svg viewBox="0 0 16 16" className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true">
           <path fill="currentColor" d="M4 6l4 4 4-4z" />
         </svg>
@@ -94,7 +94,7 @@ export function AccountMenu({
         <div
           role="menu"
           aria-label={labels.menu}
-          className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-line/70 bg-page/95 p-1.5 shadow-[0_24px_60px_-30px_rgb(23_42_32/0.55)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0f1a14]/95"
+          className="absolute right-0 z-50 mt-2 w-[13rem] overflow-hidden rounded-2xl sm:w-60 border border-line/70 bg-page/95 p-1.5 shadow-[0_24px_60px_-30px_rgb(23_42_32/0.55)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0f1a14]/95"
         >
           <div className="border-b border-line/60 px-3 pb-2 pt-1.5">
             <p className="truncate text-sm font-semibold text-ink">{name}</p>

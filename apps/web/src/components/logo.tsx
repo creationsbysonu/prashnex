@@ -14,7 +14,7 @@ export function Logo({ locale }: { locale: string }) {
           aria-hidden="true"
         />
       </span>
-      <span className="flex items-baseline gap-2">
+      <span className="flex items-baseline gap-2 max-[399px]:hidden">
         <span className="font-display text-[1.35rem] leading-none tracking-[-0.03em] text-ink">
           Prashnex
         </span>

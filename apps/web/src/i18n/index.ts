@@ -8,6 +8,7 @@ export function isLocale(value: string): value is Locale {
 const en = {
   nav: {
     exams: "Exams",
+    vocab: "Vocabulary",
     features: "Features",
     pricing: "Pricing",
     help: "Help",
@@ -392,6 +393,7 @@ type DictionaryShape = {
 const ne: DictionaryShape = {
   nav: {
     exams: "परीक्षाहरू",
+    vocab: "शब्दावली",
     features: "विशेषताहरू",
     pricing: "मूल्य",
     help: "सहयोग",
