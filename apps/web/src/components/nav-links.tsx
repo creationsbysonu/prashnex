@@ -28,12 +28,12 @@ export function NavLinks({ links, variant }: { links: NavLink[]; variant: "deskt
             href={link.href}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "rounded-full font-medium text-ink-muted transition-colors hover:bg-white/45 hover:text-ink dark:hover:bg-white/5",
+              "rounded-full font-medium transition-colors hover:bg-white/45 hover:text-ink dark:hover:bg-white/5",
               variant === "desktop"
                 ? "px-3.5 py-2 text-[13px]"
                 : "whitespace-nowrap px-3 py-1.5 text-xs",
               variant === "compact" && link.compactHidden && "hidden sm:inline-flex",
-              current && "bg-white/60 text-ink dark:bg-white/10",
+              current ? "bg-white/60 text-ink dark:bg-white/10" : "text-ink-muted",
             )}
           >
             {link.label}
