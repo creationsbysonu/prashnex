@@ -5,7 +5,6 @@ import { getDictionary, isLocale, t } from "@/i18n";
 import { apiGet, demoExams } from "@/lib/api";
 import type { ExamSummaryDto } from "@/lib/types";
 import { ExamCard } from "@/components/exam-card";
-import { SampleQuestion } from "@/components/sample-question";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -28,8 +27,8 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   return (
     <>
       <section className="hero-glow relative overflow-hidden">
-        <div className="page-container grid gap-14 py-16 sm:py-20 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-16 lg:py-28">
-          <div>
+        <div className="page-container py-16 sm:py-20 lg:py-28">
+          <div className="mx-auto max-w-3xl text-center">
             <p className="eyebrow" data-hero>
               {dict.landing.eyebrow}
             </p>
@@ -43,11 +42,11 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               <span className="block text-accent-700">{dict.landing.titleC}</span>
             </h1>
 
-            <p className="mt-7 max-w-xl text-base leading-8 text-ink-muted sm:text-lg" data-hero>
+            <p className="mx-auto mt-7 max-w-2xl text-base leading-8 text-ink-muted sm:text-lg" data-hero>
               {dict.landing.subtitle}
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row" data-hero>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center" data-hero>
               <Link href={`/${locale}/exams`}>
                 <Button size="lg" fullWidth>
                   {dict.landing.ctaPrimary}
@@ -61,7 +60,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </div>
 
             <dl
-              className="mt-10 grid gap-4 border-t border-line/60 pt-6 text-[13px] text-ink-muted sm:grid-cols-3"
+              className="mx-auto mt-10 grid max-w-2xl gap-4 border-t border-line/60 pt-6 text-left text-[13px] text-ink-muted sm:grid-cols-3"
               data-hero
             >
               {[
@@ -80,10 +79,6 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                 </div>
               ))}
             </dl>
-          </div>
-
-          <div className="relative mx-auto w-full max-w-xl lg:max-w-none" data-hero>
-            <SampleQuestion dict={dict} locale={locale} />
           </div>
         </div>
       </section>

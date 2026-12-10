@@ -103,17 +103,10 @@
   font-family: var(--font-display);
 }
 
-/* Opaque study surface for content that must never let decorative artwork bleed through. */
-.study-card {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-glass-border);
-  box-shadow: var(--shadow-lift);
-}
-
 /*
  * The floating header sits above scrolling content. A translucent pill let section text read
- * through it (the sample-question card appeared to overlap the header), so the bar is opaque and
- * a page-coloured scrim covers the gutter around it, fading out just below.
+ * through it (content appeared to overlap the header), so the bar is opaque and a page-coloured
+ * scrim covers the gutter around it, fading out just below.
  */
 .site-header-surface {
   background-color: var(--color-surface);

@@ -157,7 +157,7 @@ actions limited to same exam and confirmed twice.
 
 Hero: "Practice. Perform. Progress." Supporting line: exam names, trust markers (reviewed content,
 source references), one primary CTA "Start practising free". Below: how it works (3 steps), exam
-cards, sample question interaction (non-gated), results preview, mobile-first proof points, FAQ.
+cards, results preview, mobile-first proof points, FAQ.
 Nepal-aware but restrained: Devanagari-safe typography, a warm paper palette of forest and clay,
 frosted glass study surfaces, editorial serif display headings, no flags or mountains as decoration.
 
