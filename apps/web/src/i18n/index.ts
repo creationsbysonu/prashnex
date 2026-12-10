@@ -61,14 +61,21 @@ const en = {
     trustReviewed: "Reviewed content with sources",
     trustBilingual: "English and नेपाली",
     trustOffline: "Works on weak networks",
-    howTitle: "A calmer way to prepare",
-    howBody: "Three steps, no noise. Built around how exams are actually taken.",
-    how1Title: "Diagnose",
-    how1Body: "A short optional diagnostic estimates where you stand by topic.",
+    howTitle: "Crack the exam, step by step",
+    howBody:
+      "Four moves, no noise. Follow the line from where you stand today to an honest estimate of how ready you are.",
+    how1Title: "Diagnose where you stand",
+    how1Body:
+      "A short optional diagnostic scores you by topic, so the plan starts from evidence instead of guesswork.",
     how2Title: "Practise deliberately",
-    how2Body: "Topic sets, mistakes, and full mocks with explanations and references.",
-    how3Title: "See progress honestly",
-    how3Body: "Accuracy, timing, and readiness presented as an estimate, never a promise.",
+    how2Body:
+      "Topic sets with explanations and sources. Every wrong answer is queued for review, not buried.",
+    how3Title: "Sit a timed mock",
+    how3Body:
+      "Full-length papers under the real clock, with the same sections, marks and negative marking as exam day.",
+    how4Title: "Read progress honestly",
+    how4Body:
+      "Accuracy, timing and coverage turn into an estimated readiness level, presented as an estimate, never a promise.",
     examsTitle: "Prepare for your exam",
     examsBody: "Syllabus-aligned banks, reviewed by subject experts.",
     readinessLabel: "Estimated preparation level",
@@ -485,14 +492,21 @@ const ne: DictionaryShape = {
     trustReviewed: "स्रोतसहित समीक्षा गरिएको सामग्री",
     trustBilingual: "अंग्रेजी र नेपाली",
     trustOffline: "कमजोर नेटवर्कमा पनि चल्ने",
-    howTitle: "तयारीको शान्त तरिका",
-    howBody: "तीन चरण, अनावश्यक भीडभाड बिना। परीक्षा कसरी दिइन्छ भन्ने वास्तविकतामा आधारित।",
+    howTitle: "परीक्षा कसरी फोड्ने, चरणबद्ध रूपमा",
+    howBody:
+      "चार चरण, अनावश्यक भीडभाड बिना। आजको स्तरबाट सुरु गरेर तयारीको इमानदार अनुमानसम्मको रेखा पछ्याउनुहोस्।",
     how1Title: "आफ्नो स्तर थाहा पाउनुहोस्",
-    how1Body: "छोटो वैकल्पिक डायग्नोस्टिकले विषयगत स्तर अनुमान गर्छ।",
+    how1Body:
+      "छोटो वैकल्पिक डायग्नोस्टिकले विषयगत अंक दिन्छ, जसले योजना अनुमानमा होइन प्रमाणमा आधारित हुन्छ।",
     how2Title: "योजनाबद्ध अभ्यास",
-    how2Body: "विषयगत सेट, गल्ती समीक्षा र व्याख्यासहित पूर्ण मोक परीक्षा।",
-    how3Title: "इमानदार प्रगति",
-    how3Body: "शुद्धता, समय र तयारी स्तर अनुमानका रूपमा—ग्यारेन्टी होइन।",
+    how2Body:
+      "व्याख्या र स्रोतसहितका विषयगत सेट। गल्ती भएका प्रश्न समीक्षाका लागि छुट्याइन्छ, हराउँदैन।",
+    how3Title: "समयबद्ध मोक दिनुहोस्",
+    how3Body:
+      "परीक्षाकै जस्तो खण्ड, अंक र नेगेटिभ मार्किङसहित वास्तविक समयमा पूर्ण लम्बाइको मोक।",
+    how4Title: "इमानदार प्रगति",
+    how4Body:
+      "शुद्धता, समय र समेटिएका विषयबाट तयारी स्तरको अनुमान—अनुमान नै, ग्यारेन्टी होइन।",
     examsTitle: "आफ्नो परीक्षाको तयारी गर्नुहोस्",
     examsBody: "विषय विशेषज्ञद्वारा समीक्षित, पाठ्यक्रमअनुसारको प्रश्न संग्रह।",
     readinessLabel: "अनुमानित तयारी स्तर",

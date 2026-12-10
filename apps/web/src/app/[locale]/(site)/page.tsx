@@ -23,6 +23,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     { title: dict.landing.how1Title, body: dict.landing.how1Body },
     { title: dict.landing.how2Title, body: dict.landing.how2Body },
     { title: dict.landing.how3Title, body: dict.landing.how3Body },
+    { title: dict.landing.how4Title, body: dict.landing.how4Body },
   ];
 
   return (
@@ -88,40 +89,78 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
-      <section className="page-container relative py-20 sm:py-24">
+      <section
+        className="relative overflow-hidden border-y border-line/40 bg-white/25 py-20 sm:py-28 dark:bg-white/[0.02]"
+        data-draw-scope
+      >
         <div
-          className="pointer-events-none absolute right-0 top-6 -z-10 hidden h-64 w-64 rounded-full bg-accent-200/25 blur-3xl lg:block dark:bg-accent-700/10"
-          data-parallax="30"
+          className="pointer-events-none absolute -right-16 top-10 -z-10 h-72 w-72 rounded-full bg-brand-200/30 blur-3xl dark:bg-brand-700/15"
+          data-parallax="36"
           aria-hidden="true"
         />
-        <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-end" data-reveal>
-          <div>
-            <p className="eyebrow">{dict.common.tagline}</p>
-            <h2 className="mt-4 font-display text-3xl leading-[1.08] tracking-[-0.03em] text-ink sm:text-[2.6rem]">
+
+        <div className="page-container">
+          <div className="grid gap-5 lg:grid-cols-[0.95fr_1.05fr] lg:items-end" data-reveal>
+            <h2 className="max-w-xl font-display text-3xl leading-[1.06] tracking-[-0.035em] text-ink sm:text-[2.8rem]">
               {dict.landing.howTitle}
             </h2>
+            <p className="max-w-xl text-base leading-7 text-ink-muted lg:justify-self-end">
+              {dict.landing.howBody}
+            </p>
           </div>
-          <p className="max-w-xl text-base leading-7 text-ink-muted lg:justify-self-end">
-            {dict.landing.howBody}
-          </p>
-        </div>
 
-        <Card className="mt-9 overflow-hidden p-0" data-reveal>
-          <ol className="grid md:grid-cols-3">
-            {steps.map((step, index) => (
-              <li
-                key={step.title}
-                className="border-b border-line/55 px-7 py-8 last:border-b-0 md:border-b-0 md:border-r md:last:border-r-0"
-              >
-                <span className="font-display text-3xl italic text-accent-600" aria-hidden="true">
-                  0{index + 1}
-                </span>
-                <h3 className="mt-6 text-base font-semibold text-ink">{step.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-ink-muted">{step.body}</p>
-              </li>
-            ))}
-          </ol>
-        </Card>
+          <div className="relative mt-14 sm:mt-20 lg:mt-24">
+            <svg
+              viewBox="0 0 32 1000"
+              preserveAspectRatio="none"
+              fill="none"
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-6 left-0 h-[calc(100%+3rem)] w-8 text-brand-600/55 lg:left-1/2 lg:-translate-x-1/2 dark:text-brand-300/40"
+            >
+              <path
+                d="M16 6C26 96 6 196 16 296S26 396 16 496 6 696 16 796L16 996"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                data-draw
+                data-draw-track
+              />
+            </svg>
+
+            <ol className="relative space-y-24 sm:space-y-32 lg:space-y-40">
+              {steps.map((step, index) => (
+                <li
+                  key={step.title}
+                  data-draw-node
+                  data-drawn="true"
+                  className="group relative pl-14 sm:pl-24 lg:grid lg:grid-cols-2 lg:items-start lg:gap-20 lg:pl-0"
+                >
+                  <span
+                    className="absolute left-0 top-0 grid size-8 place-items-center rounded-full border border-line/80 bg-page text-[11px] font-semibold text-ink-muted shadow-[0_2px_10px_-6px_rgb(18_36_28/0.5)] transition-all duration-500 group-data-[drawn=true]:border-brand-700 group-data-[drawn=true]:bg-brand-700 group-data-[drawn=true]:text-[#f8f5ec] group-data-[drawn=true]:shadow-[0_10px_24px_-14px_rgb(18_36_28/0.9)] lg:left-1/2 lg:-translate-x-1/2"
+                    aria-hidden="true"
+                  >
+                    0{index + 1}
+                  </span>
+                  <div
+                    className={
+                      index % 2 === 0
+                        ? "lg:col-start-1 lg:pr-14 lg:text-right"
+                        : "lg:col-start-2 lg:pl-14"
+                    }
+                  >
+                    <h3 className="font-display text-xl leading-snug tracking-[-0.02em] text-ink sm:text-2xl">
+                      {step.title}
+                    </h3>
+                    <p className="mt-2 max-w-md text-sm leading-7 text-ink-muted lg:inline-block">
+                      {step.body}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
       </section>
 
       <section className="page-container py-12 sm:py-16">

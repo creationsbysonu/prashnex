@@ -30,6 +30,9 @@ illustration and animation layer is part of the product design system, not an op
 - SVG strokes tagged `[data-draw]` are inked in with `stroke-dashoffset`, scrubbed against their
   nearest `[data-draw-scope]`. The dash state is applied on the client only, so the strokes render
   complete without JavaScript and stay complete under `prefers-reduced-motion`.
+- A `[data-draw-track]` is the longer journey line on the landing page. One scroll trigger draws it
+  down the whole section and lights each `[data-draw-node]` as it passes the 62% viewport band, so
+  the four steps unlock in order with scrolling. Nodes ship marked drawn for the no-JS case.
 - `components/motion/animated-number.tsx` counts up scores and readiness values. The animated value
   is `aria-hidden`; a screen-reader copy carries the final value.
 - `ResultView` staggers result cards and the score. `TestRunner` performs a short, non-blocking

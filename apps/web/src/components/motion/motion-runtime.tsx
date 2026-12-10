@@ -65,7 +65,10 @@ export function MotionRuntime() {
         }
 
         // Scroll-driven ink: hand-drawn SVG strokes draw in as their scope moves through the viewport.
-        const drawPaths = gsap.utils.toArray<SVGPathElement>("main [data-draw]");
+        // A `[data-draw-track]` is a longer journey line: it draws across a full section and lights up
+        // each `[data-draw-node]` as the ink reaches that node's position, so scrolling is what unlocks
+        // the steps. Nodes ship marked drawn, so the journey reads complete without JS or motion.
+        const drawPaths = gsap.utils.toArray<SVGPathElement>("main [data-draw]:not([data-draw-track])");
         for (const path of drawPaths) {
           const length = path.getTotalLength();
           if (!Number.isFinite(length) || length === 0) continue;
@@ -83,6 +86,52 @@ export function MotionRuntime() {
               },
             },
           );
+        }
+
+        const drawTracks = gsap.utils.toArray<SVGPathElement>("main [data-draw-track]");
+        for (const track of drawTracks) {
+          const length = track.getTotalLength();
+          if (!Number.isFinite(length) || length === 0) continue;
+          const scope = track.closest("[data-draw-scope]") ?? track;
+          const nodes = gsap.utils.toArray<HTMLElement>("[data-draw-node]", scope);
+
+          // A node lights up as it climbs past the same band where the ink is being drawn (~62% of
+          // the viewport), so the line visually arrives at each step instead of unlocking ahead of it.
+          let thresholds: number[] = [];
+          const measure = () => {
+            const { scrollY: pageY, innerHeight } = window;
+            thresholds = nodes.map((node) => {
+              const rect = node.getBoundingClientRect();
+              return rect.top + pageY + rect.height / 2 - innerHeight * 0.62;
+            });
+          };
+          const paintNodes = (scrollPosition: number) => {
+            nodes.forEach((node, index) => {
+              node.dataset.drawn = String(scrollPosition >= (thresholds[index] ?? Infinity));
+            });
+          };
+
+          measure();
+          const tween = gsap.fromTo(
+            track,
+            { strokeDasharray: length, strokeDashoffset: length },
+            {
+              strokeDashoffset: 0,
+              ease: "none",
+              scrollTrigger: {
+                trigger: scope,
+                start: "top 80%",
+                end: "bottom 55%",
+                scrub: 0.5,
+                onRefresh: (self) => {
+                  measure();
+                  paintNodes(self.scroll());
+                },
+                onUpdate: (self) => paintNodes(self.scroll()),
+              },
+            },
+          );
+          if (tween.scrollTrigger) paintNodes(tween.scrollTrigger.scroll());
         }
 
         const groups = gsap.utils.toArray<HTMLElement>("main [data-reveal-group]");
