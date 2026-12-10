@@ -29,6 +29,12 @@ export class AttemptsController {
     return this.attempts.history(user);
   }
 
+  @Post("daily")
+  @RateLimit({ limit: 10, windowMs: 60_000, scope: "user" })
+  daily(@CurrentUser() user: SessionUser) {
+    return this.attempts.startDaily(user);
+  }
+
   @Get(":id")
   get(@CurrentUser() user: SessionUser, @Param("id") id: string) {
     return this.attempts.getAttempt(user, id);

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createQuestionSchema, onboardingSchema, startAttemptSchema } from "@prashnex/types";
+import {
+  createQuestionSchema,
+  onboardingSchema,
+  personalNoteSchema,
+  startAttemptSchema,
+} from "@prashnex/types";
 
 const topicId = "9f8b4f7e-3c2a-4d1e-8b6a-1f2e3d4c5b6a";
 
@@ -67,5 +72,12 @@ describe("shared validation schemas", () => {
       onboardingSchema.safeParse({ displayName: "Sita", locale: "fr" }).success,
       false,
     );
+  });
+
+  it("requires a non-empty personal note and trims it", () => {
+    assert.equal(personalNoteSchema.safeParse({ body: "   " }).success, false);
+    const parsed = personalNoteSchema.safeParse({ body: "  Watch the negation.  " });
+    assert.equal(parsed.success, true);
+    if (parsed.success) assert.equal(parsed.data.body, "Watch the negation.");
   });
 });

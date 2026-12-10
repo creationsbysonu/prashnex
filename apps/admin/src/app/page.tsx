@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AdminApiError, adminFetch } from "@/lib/api";
+import { ImportWizard } from "@/components/import-wizard";
 
 interface Me {
   id: string;
@@ -57,6 +58,43 @@ interface QuestionDetail {
   assets: QuestionAsset[];
 }
 
+interface FeatureFlag {
+  key: string;
+  description: string | null;
+  enabled: boolean;
+  rolloutPercentage: number;
+  updatedAt: string;
+}
+
+interface AuditLog {
+  id: string;
+  action: string;
+  actor: string;
+  targetType: string;
+  targetId: string | null;
+  createdAt: string;
+  requestId: string | null;
+}
+
+interface AdminUser {
+  id: string;
+  email: string;
+  displayName: string | null;
+  status: string;
+  roles: string[];
+  onboarded: boolean;
+  attempts: number;
+  authoredQuestions: number;
+  createdAt: string;
+  lastLoginAt: string | null;
+}
+
+function formatDate(value: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
 const LEARNER_URL = process.env.NEXT_PUBLIC_LEARNER_URL ?? "http://localhost:3000";
 const ADMIN_ROLES = new Set(["REVIEWER", "SUPPORT", "ADMIN", "SUPER_ADMIN"]);
 
@@ -80,6 +118,12 @@ export default function AdminPage() {
   const [assetAlt, setAssetAlt] = useState("");
   const [assetBusy, setAssetBusy] = useState(false);
   const [assetError, setAssetError] = useState<string | null>(null);
+  const [flags, setFlags] = useState<FeatureFlag[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
+  const [userSearch, setUserSearch] = useState("");
+  const [opsBusy, setOpsBusy] = useState<string | null>(null);
+  const [opsLoaded, setOpsLoaded] = useState(false);
 
   const loadData = useCallback(async () => {
     setError(null);
@@ -103,6 +147,28 @@ export default function AdminPage() {
     }
   }, []);
 
+  const loadOps = useCallback(async (roles: string[]) => {
+    const canFlags = roles.some((role) => role === "ADMIN" || role === "SUPER_ADMIN");
+    const canAudit = canFlags;
+    const canUsers = roles.some(
+      (role) => role === "SUPPORT" || role === "ADMIN" || role === "SUPER_ADMIN",
+    );
+    const results = await Promise.allSettled([
+      canFlags ? adminFetch<{ flags: FeatureFlag[] }>("/admin/flags") : Promise.resolve(null),
+      canAudit ? adminFetch<{ logs: AuditLog[] }>("/admin/audit?limit=25") : Promise.resolve(null),
+      canUsers
+        ? adminFetch<{ users: AdminUser[] }>("/admin/users?limit=10")
+        : Promise.resolve(null),
+    ]);
+    const [flagResult, auditResult, userResult] = results;
+    if (flagResult.status === "fulfilled" && flagResult.value) setFlags(flagResult.value.flags);
+    if (auditResult.status === "fulfilled" && auditResult.value)
+      setAuditLogs(auditResult.value.logs);
+    if (userResult.status === "fulfilled" && userResult.value)
+      setAdminUsers(userResult.value.users);
+    setOpsLoaded(true);
+  }, []);
+
   useEffect(() => {
     let active = true;
     async function check() {
@@ -115,7 +181,7 @@ export default function AdminPage() {
           return;
         }
         setMe(meData);
-        await loadData();
+        await Promise.all([loadData(), loadOps(meData.roles)]);
       } catch {
         if (active) setMe(null);
       } finally {
@@ -126,7 +192,7 @@ export default function AdminPage() {
     return () => {
       active = false;
     };
-  }, [loadData]);
+  }, [loadData, loadOps]);
 
   async function devSignIn(event: React.FormEvent) {
     event.preventDefault();
@@ -142,7 +208,7 @@ export default function AdminPage() {
         return;
       }
       setMe(meData);
-      await loadData();
+      await Promise.all([loadData(), loadOps(meData.roles)]);
     } catch (caught) {
       setError(caught instanceof AdminApiError ? caught.message : "Sign-in failed.");
     }
@@ -200,7 +266,9 @@ export default function AdminPage() {
       const detail = await adminFetch<QuestionDetail>(`/questions/${question.id}`);
       setAssetQuestion(detail);
     } catch (caught) {
-      setError(caught instanceof AdminApiError ? caught.message : "Could not load question images.");
+      setError(
+        caught instanceof AdminApiError ? caught.message : "Could not load question images.",
+      );
     }
   }
 
@@ -248,6 +316,44 @@ export default function AdminPage() {
       setAssetError(caught instanceof AdminApiError ? caught.message : "Could not remove image.");
     } finally {
       setAssetBusy(false);
+    }
+  }
+
+  async function toggleFlag(flag: FeatureFlag) {
+    setOpsBusy(`flag:${flag.key}`);
+    setError(null);
+    try {
+      const updated = await adminFetch<{ key: string; enabled: boolean }>(
+        `/admin/flags/${flag.key}`,
+        { method: "PATCH", body: JSON.stringify({ enabled: !flag.enabled }) },
+      );
+      setFlags((current) =>
+        current.map((entry) =>
+          entry.key === updated.key ? { ...entry, enabled: updated.enabled } : entry,
+        ),
+      );
+      setNotice(`${flag.key}: ${updated.enabled ? "enabled" : "disabled"}.`);
+    } catch (caught) {
+      setError(caught instanceof AdminApiError ? caught.message : "Could not update the flag.");
+    } finally {
+      setOpsBusy(null);
+    }
+  }
+
+  async function searchUsers(event: React.FormEvent) {
+    event.preventDefault();
+    setOpsBusy("users");
+    setError(null);
+    try {
+      const query = userSearch.trim();
+      const data = await adminFetch<{ users: AdminUser[] }>(
+        `/admin/users?limit=20${query ? `&search=${encodeURIComponent(query)}` : ""}`,
+      );
+      setAdminUsers(data.users);
+    } catch (caught) {
+      setError(caught instanceof AdminApiError ? caught.message : "Could not load users.");
+    } finally {
+      setOpsBusy(null);
     }
   }
 
@@ -316,6 +422,14 @@ export default function AdminPage() {
       </div>
     );
   }
+
+  const canManageFlags = me.roles.some((role) => role === "ADMIN" || role === "SUPER_ADMIN");
+  const canReadUsers = me.roles.some(
+    (role) => role === "SUPPORT" || role === "ADMIN" || role === "SUPER_ADMIN",
+  );
+  const canImport = me.roles.some((role) =>
+    ["CONTRIBUTOR", "REVIEWER", "ADMIN", "SUPER_ADMIN"].includes(role),
+  );
 
   return (
     <>
@@ -517,6 +631,173 @@ export default function AdminPage() {
             )}
           </section>
         </div>
+
+        {opsLoaded && canManageFlags ? (
+          <section className="card" style={{ marginTop: "1rem" }}>
+            <div className="stack" style={{ justifyContent: "space-between" }}>
+              <h2>Feature flags</h2>
+              <span className="badge">{flags.filter((flag) => flag.enabled).length} enabled</span>
+            </div>
+            <p className="muted">
+              Toggles apply to new sessions immediately. Every change is written to the audit log.
+            </p>
+            {flags.length === 0 ? (
+              <p className="muted">No feature flags are configured.</p>
+            ) : (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Flag</th>
+                    <th>Description</th>
+                    <th>Rollout</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {flags.map((flag) => (
+                    <tr key={flag.key}>
+                      <td>
+                        <strong>{flag.key}</strong>
+                      </td>
+                      <td className="muted">{flag.description ?? "—"}</td>
+                      <td>{flag.rolloutPercentage}%</td>
+                      <td>
+                        <span className={`badge ${flag.enabled ? "success" : ""}`}>
+                          {flag.enabled ? "Enabled" : "Disabled"}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          className="btn"
+                          type="button"
+                          disabled={opsBusy === `flag:${flag.key}`}
+                          onClick={() => void toggleFlag(flag)}
+                        >
+                          {flag.enabled ? "Disable" : "Enable"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        ) : null}
+
+        {canImport ? <ImportWizard /> : null}
+
+        {opsLoaded && canManageFlags ? (
+          <section className="card" style={{ marginTop: "1rem" }}>
+            <div className="stack" style={{ justifyContent: "space-between" }}>
+              <h2>Recent audit log</h2>
+              <span className="badge">{auditLogs.length} entries</span>
+            </div>
+            <p className="muted">
+              Privileged actions with actor, target, and request ID. Newest first.
+            </p>
+            {auditLogs.length === 0 ? (
+              <p className="muted">No audit entries yet.</p>
+            ) : (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th>Action</th>
+                    <th>Actor</th>
+                    <th>Target</th>
+                    <th>Request</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {auditLogs.map((log) => (
+                    <tr key={log.id}>
+                      <td className="muted">{formatDate(log.createdAt)}</td>
+                      <td>
+                        <strong>{log.action}</strong>
+                      </td>
+                      <td>{log.actor}</td>
+                      <td className="muted">
+                        {log.targetType}
+                        {log.targetId ? ` · ${log.targetId.slice(0, 12)}` : ""}
+                      </td>
+                      <td className="muted">{log.requestId?.slice(0, 8) ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        ) : null}
+
+        {opsLoaded && canReadUsers ? (
+          <section className="card" style={{ marginTop: "1rem" }}>
+            <div className="stack" style={{ justifyContent: "space-between" }}>
+              <h2>Users</h2>
+              <span className="badge">{adminUsers.length} shown</span>
+            </div>
+            <p className="muted">
+              Emails are masked. Search by email or display name to find an account.
+            </p>
+            <form onSubmit={searchUsers} className="stack" style={{ marginBottom: "1rem" }}>
+              <input
+                className="input"
+                type="search"
+                aria-label="Search users"
+                placeholder="Search users"
+                value={userSearch}
+                onChange={(event) => setUserSearch(event.target.value)}
+                maxLength={120}
+              />
+              <button className="btn" type="submit" disabled={opsBusy === "users"}>
+                {opsBusy === "users" ? "Searching…" : "Search"}
+              </button>
+            </form>
+            {adminUsers.length === 0 ? (
+              <p className="muted">No matching users.</p>
+            ) : (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>Roles</th>
+                    <th>Status</th>
+                    <th>Attempts</th>
+                    <th>Last sign-in</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {adminUsers.map((user) => (
+                    <tr key={user.id}>
+                      <td>
+                        <strong>{user.displayName ?? "Unnamed"}</strong>
+                        <div className="muted">{user.email}</div>
+                      </td>
+                      <td>
+                        <span className="stack">
+                          {user.roles.map((role) => (
+                            <span key={role} className="badge">
+                              {role.replace(/_/g, " ")}
+                            </span>
+                          ))}
+                        </span>
+                      </td>
+                      <td>
+                        {user.status}
+                        {!user.onboarded ? <div className="muted">Not onboarded</div> : null}
+                      </td>
+                      <td>
+                        {user.attempts}
+                        <div className="muted">{user.authoredQuestions} authored</div>
+                      </td>
+                      <td className="muted">{formatDate(user.lastLoginAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        ) : null}
 
         <p className="muted" style={{ marginTop: "1.5rem" }}>
           Role enforcement is server-side. Approving your own authored question is blocked by the

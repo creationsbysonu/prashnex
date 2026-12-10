@@ -104,6 +104,7 @@ enum AttemptMode {
   MOCK
   DIAGNOSTIC
   MISTAKE_REVIEW
+  DAILY
 }
 
 enum AttemptStatus {
@@ -672,6 +673,8 @@ model TestTemplate {
   mode             AttemptMode         @default(MOCK)
   durationMinutes  Int
   releasePolicy    AnswerReleasePolicy @default(AFTER_SUBMIT)
+  // Used by the DELAYED policy: explanations open this many minutes after submission.
+  releaseDelayMinutes Int             @default(1440)
   proctoringSignals Boolean            @default(false)
   rankingEnabled   Boolean             @default(false)
   allowResume      Boolean             @default(true)

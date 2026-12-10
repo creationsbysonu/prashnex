@@ -11,6 +11,8 @@ import { LearningModule } from "./modules/learning/learning.module";
 import { AdminModule } from "./modules/admin/admin.module";
 import { HealthModule } from "./modules/health/health.module";
 import { VocabModule } from "./modules/vocab/vocab.module";
+import { LibraryModule } from "./modules/library/library.module";
+import { ImportsModule } from "./modules/imports/imports.module";
 import { AuditService } from "./common/audit.service";
 import {
   OriginGuard,
@@ -32,6 +34,8 @@ import {
     AdminModule,
     HealthModule,
     VocabModule,
+    LibraryModule,
+    ImportsModule,
   ],
   providers: [
     AuditService,

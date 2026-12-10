@@ -140,6 +140,16 @@ export interface DashboardDto {
     startedAt: string;
     expiresAt: string | null;
   } | null;
+  dailyChallenge: {
+    enabled: boolean;
+    date: string;
+    targetQuestions: number;
+    attemptId: string | null;
+    status: string;
+    completed: boolean;
+    totalQuestions: number;
+    percentage: number | null;
+  };
   recommendations: RecommendationDto[];
   dueReviews: number;
   unreviewedMistakes: number;
@@ -190,6 +200,8 @@ export interface RunnerQuestion {
   markedForReview: boolean;
   confidence: number | null;
   revision: number;
+  bookmarked: boolean;
+  note: string | null;
 }
 
 export interface AttemptDto {
@@ -237,9 +249,11 @@ export interface ResultDto {
     }>;
   };
   reviewAvailable: boolean;
+  releasesAt: string | null;
   explanationWithheld: boolean;
   review: Array<{
     attemptQuestionId: string;
+    questionId: string;
     position: number;
     publicId: string;
     stem: string;
@@ -255,6 +269,8 @@ export interface ResultDto {
     correctOptionId: string | null;
     isCorrect: boolean;
     markedForReview: boolean;
+    bookmarked: boolean;
+    note: string | null;
     options: Array<{ id: string; text: string; isCorrect: boolean }>;
     assets: QuestionAssetDto[];
     source: {
@@ -264,6 +280,24 @@ export interface ResultDto {
       year: number | null;
     } | null;
   }>;
+}
+
+export interface SavedQuestionDto {
+  id: string;
+  publicId: string;
+  stem: string;
+  language: "en" | "ne";
+  difficulty: string;
+  kind: string;
+  topic: { id: string; name: string; nameNe: string | null };
+  bookmarkedAt: string | null;
+  note: { body: string; updatedAt: string } | null;
+}
+
+export interface SavedQuestionsDto {
+  questions: SavedQuestionDto[];
+  bookmarkedCount: number;
+  noteCount: number;
 }
 
 export interface VocabWordDto {

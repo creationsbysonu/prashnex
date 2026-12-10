@@ -51,8 +51,8 @@ Learner (signed in)
 │       └── /tests/attempt/[id]/result
 │           └── /review/[attemptId]
 ├── /progress                Trends, mastery, readiness methodology
-├── /bookmarks
-├── /notes
+├── /saved                   Bookmarks and personal notes
+├── /vocab                   Vocabulary flashcards per exam
 └── /settings
     ├── profile, language, theme, motion
     ├── study goals, target exam date

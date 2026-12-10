@@ -10,6 +10,7 @@ interface AccountLabels {
   menu: string;
   dashboard: string;
   progress: string;
+  saved: string;
   settings: string;
   signOut: string;
 }
@@ -117,6 +118,14 @@ export function AccountMenu({
               onClick={() => setOpen(false)}
             >
               {labels.progress}
+            </Link>
+            <Link
+              role="menuitem"
+              href={`/${locale}/saved`}
+              className={itemClass}
+              onClick={() => setOpen(false)}
+            >
+              {labels.saved}
             </Link>
             <Link
               role="menuitem"

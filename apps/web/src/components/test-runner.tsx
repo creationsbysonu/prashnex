@@ -13,6 +13,7 @@ import { ApiError, apiFetch } from "@/lib/client";
 import { t, type Dictionary, type Locale } from "@/i18n";
 import type { AttemptDto } from "@/lib/types";
 import { SpeakingTask, WritingTask } from "@/components/open-task";
+import { SavedQuestionActions } from "@/components/saved-question-actions";
 
 interface AnswerState {
   selectedOptionId: string | null;
@@ -629,6 +630,16 @@ export function TestRunner({
             {question.kind === "MCQ" ? (
               <p className="mt-3 text-xs text-ink-muted">{dict.runner.keyboardHint}</p>
             ) : null}
+
+            <div className="mt-6 rounded-2xl border border-line/50 bg-white/25 px-4 py-3 dark:border-white/10 dark:bg-white/5">
+              <SavedQuestionActions
+                key={question.attemptQuestionId}
+                questionId={question.questionId}
+                initialBookmarked={question.bookmarked}
+                initialNote={question.note}
+                labels={dict.saved}
+              />
+            </div>
 
             <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-line/55 pt-5">
               <Button

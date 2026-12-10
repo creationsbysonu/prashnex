@@ -121,29 +121,34 @@ record locally in the browser (optional camera check included); writing tasks ar
 responses are saved on the attempt, shown in results and **never auto-scored**. Microphone use
 requires HTTPS or localhost, so it works on the Vercel deployment and in local development.
 
-Vocabulary flashcards live at `/vocab`, seeded per exam with definitions, examples and
-exam-specific tips. Deck progress is stored in the browser; the dashboard surfaces deck progress,
-recent performance and a streak nudge.
+Vocabulary flashcards live at `/vocab` for the two English admissions exams: **270 GRE** words
+(GRE Verbal) and **265 TOEFL** academic words drawn from ETS reading and lecture language. Each
+card carries a definition, example, exam-specific tip and topic tag. Deck progress is stored in the
+browser; the dashboard surfaces deck progress, recent performance and a streak nudge. Re-seeding
+removes decks for exams that no longer ship vocabulary.
 
 ## Status
 
 Implemented and verified in this increment:
 
 - Monorepo, strict TypeScript, lint, CI, Docker Compose for Postgres/Redis/MinIO
-- Full v1 Prisma data model and migrations, seeded with 4 exams, 31 topics, 246 questions,
-  23 mock templates and 48 vocabulary cards (Loksewa, Computer Engineering, GRE, TOEFL)
+- Full v1 Prisma data model and migrations, seeded with 4 exams, 32 topics, 248 questions,
+  24 mock templates and 535 vocabulary cards (270 GRE, 265 TOEFL)
 - Google OIDC + PKCE sign-in, opaque hashed sessions, session listing/revocation, safe account
   linking, dev-only sign-in
 - Server-enforced RBAC; content lifecycle (draft → review → approved → published), self-review
   prevention, audit logs, learner question reports
-- Practice, quick, diagnostic, mistake-review and mock attempt creation; server-side assembly and
-  scoring with section rules and negative marking; idempotent answer sync; server-authoritative
-  expiry; delayed-release-aware results
+- Practice, quick, diagnostic, mistake-review, daily-challenge and mock attempt creation;
+  server-side assembly and scoring with section rules and negative marking; idempotent answer
+  sync; server-authoritative expiry; results with immediate, on-submit and configurable delayed
+  explanation release
 - Learner web: landing, catalog, exam detail/syllabus, bilingual onboarding, dashboard,
   practice launcher, test runner (palette, timer, local + server autosave, resume, integrity
-  signals, auto-submit), results/review, progress, settings, consent, legal drafts, support form
+  signals, auto-submit), in-runner bookmark/note controls, results/review, saved questions
+  (bookmarks and personal notes), progress, settings, consent, legal drafts, support form
 - Admin web: authenticated review queue, approve/request-changes/publish, report triage, overview,
-  and question-image management backed by private Supabase Storage
+  question-image management backed by private Supabase Storage, feature-flag toggles, CSV import
+  with dry-run validation and draft creation, audit trail and masked user lookup
 - Production deployment prep: Supabase Postgres + private Storage bucket, Vercel configs for all
   three apps (API included, as a Node.js function), RBAC/admin bootstrap and cross-subdomain Google
   sessions (`docs/13-cloud-deployment.md`)
@@ -152,7 +157,7 @@ Implemented and verified in this increment:
   runners and result review
 - PWA manifest + service worker; responsive, keyboard-accessible runner; reduced-motion support
 - Glass study design system with bespoke study-atlas artwork, exam emblem suite, GSAP entrances/
-  parallax/count-ups, and custom Lottie focus, success and loading animations
+  scroll parallax/progress, count-ups, and custom Lottie focus, success and loading animations
 - Pure domain engine with 32 tests; API unit tests; end-to-end API smoke test
 - PRD, architecture/ERD, UX flows, delivery plan, ADRs, threat model, test strategy, ops runbooks,
   developer and reviewer guides, launch checklist
@@ -160,10 +165,8 @@ Implemented and verified in this increment:
 Not yet implemented (next increments):
 
 - Automated browser E2E (Playwright), axe CI integration, load tests, external penetration test
-- CSV/XLSX import pipeline with preview, duplicate/similarity detection job, question version
-  rollback UI
-- Bookmark/personal-note UI, daily challenge flag surface, delayed explanation scheduling policy,
-  percentile/rank UI beyond the API guard
+- XLSX import, fuzzy duplicate/similarity detection, question version rollback UI
+- Percentile/rank UI beyond the API guard
 - Redis-backed rate limiting and BullMQ workers (analytics rollups, notifications, imports)
 - Admin MFA step-up enforcement, exam/taxonomy management UI, role management UI
 - Subscription/payment placeholders are schema-only; notifications are schema-only

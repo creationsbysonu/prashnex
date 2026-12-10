@@ -1,6 +1,11 @@
 import { Injectable } from "@nestjs/common";
-import { buildRecommendations, estimateReadiness, summariseMastery } from "@prashnex/content-engine";
+import {
+  buildRecommendations,
+  estimateReadiness,
+  summariseMastery,
+} from "@prashnex/content-engine";
 import { PrismaService } from "../../infra/prisma.service";
+import { DAILY_CHALLENGE_FLAG, FeatureFlagsService } from "../../common/feature-flags.service";
 import type { SessionUser } from "../../common/request-types";
 
 interface BreakdownEntry {
@@ -21,63 +26,95 @@ function startOfWeekUtc(now: Date): Date {
 
 @Injectable()
 export class LearningService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly flags: FeatureFlagsService,
+  ) {}
 
   async dashboard(user: SessionUser) {
     const now = new Date();
     const weekStart = startOfWeekUtc(now);
+    const todayStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
     const since28 = new Date(now.getTime() - 28 * 86_400_000);
     const since30 = new Date(now.getTime() - 30 * 86_400_000);
 
-    const [attempts, mastery, dueReviews, inProgress, userExams, preference, diagnostic] =
-      await Promise.all([
-        this.prisma.testAttempt.findMany({
-          where: { userId: user.id, status: "SUBMITTED" },
-          orderBy: { submittedAt: "desc" },
-          take: 100,
-          include: {
-            result: true,
-            template: { select: { name: true, slug: true } },
-          },
-        }),
-        this.prisma.masteryEstimate.findMany({
-          where: { userId: user.id, sampleSize: { gt: 0 } },
-          include: {
-            topic: {
-              include: {
-                section: {
-                  include: {
-                    subject: {
-                      include: { syllabusVersion: { include: { exam: true } } },
-                    },
+    const [
+      attempts,
+      mastery,
+      dueReviews,
+      inProgress,
+      userExams,
+      preference,
+      diagnostic,
+      dailyEnabled,
+      dailyAttempt,
+    ] = await Promise.all([
+      this.prisma.testAttempt.findMany({
+        where: { userId: user.id, status: "SUBMITTED" },
+        orderBy: { submittedAt: "desc" },
+        take: 100,
+        include: {
+          result: true,
+          template: { select: { name: true, slug: true } },
+        },
+      }),
+      this.prisma.masteryEstimate.findMany({
+        where: { userId: user.id, sampleSize: { gt: 0 } },
+        include: {
+          topic: {
+            include: {
+              section: {
+                include: {
+                  subject: {
+                    include: { syllabusVersion: { include: { exam: true } } },
                   },
                 },
               },
             },
           },
-        }),
-        this.prisma.reviewSchedule.count({ where: { userId: user.id, dueAt: { lte: now } } }),
-        this.prisma.testAttempt.findFirst({
-          where: { userId: user.id, status: "IN_PROGRESS" },
-          orderBy: { startedAt: "desc" },
-          select: { id: true, mode: true, totalQuestions: true, startedAt: true, expiresAt: true },
-        }),
-        this.prisma.userExam.findMany({
-          where: { userId: user.id },
-          include: { exam: { select: { slug: true, name: true, nameNe: true } } },
-          orderBy: { isPrimary: "desc" },
-        }),
-        this.prisma.userPreference.findUnique({ where: { userId: user.id } }),
-        this.prisma.testAttempt.findFirst({
-          where: { userId: user.id, mode: "DIAGNOSTIC", status: "SUBMITTED" },
-          select: { id: true },
-        }),
-      ]);
+        },
+      }),
+      this.prisma.reviewSchedule.count({ where: { userId: user.id, dueAt: { lte: now } } }),
+      this.prisma.testAttempt.findFirst({
+        where: { userId: user.id, status: "IN_PROGRESS" },
+        orderBy: { startedAt: "desc" },
+        select: { id: true, mode: true, totalQuestions: true, startedAt: true, expiresAt: true },
+      }),
+      this.prisma.userExam.findMany({
+        where: { userId: user.id },
+        include: { exam: { select: { slug: true, name: true, nameNe: true } } },
+        orderBy: { isPrimary: "desc" },
+      }),
+      this.prisma.userPreference.findUnique({ where: { userId: user.id } }),
+      this.prisma.testAttempt.findFirst({
+        where: { userId: user.id, mode: "DIAGNOSTIC", status: "SUBMITTED" },
+        select: { id: true },
+      }),
+      this.flags.isEnabled(DAILY_CHALLENGE_FLAG, user),
+      this.prisma.testAttempt.findFirst({
+        where: { userId: user.id, mode: "DAILY", startedAt: { gte: todayStart } },
+        orderBy: { startedAt: "desc" },
+        select: {
+          id: true,
+          status: true,
+          totalQuestions: true,
+          result: { select: { percentage: true } },
+        },
+      }),
+    ]);
 
     const totalCorrect = attempts.reduce((sum, attempt) => sum + (attempt.result?.correct ?? 0), 0);
-    const totalIncorrect = attempts.reduce((sum, attempt) => sum + (attempt.result?.incorrect ?? 0), 0);
+    const totalIncorrect = attempts.reduce(
+      (sum, attempt) => sum + (attempt.result?.incorrect ?? 0),
+      0,
+    );
     const totalSkipped = attempts.reduce((sum, attempt) => sum + (attempt.result?.skipped ?? 0), 0);
-    const totalSeconds = attempts.reduce((sum, attempt) => sum + (attempt.result?.timeSpentSeconds ?? 0), 0);
+    const totalSeconds = attempts.reduce(
+      (sum, attempt) => sum + (attempt.result?.timeSpentSeconds ?? 0),
+      0,
+    );
     const attempted = totalCorrect + totalIncorrect;
 
     const weeklySeconds = attempts
@@ -213,10 +250,7 @@ export class LearningService {
         isPrimary: entry.isPrimary,
         targetExamDate: entry.targetExamDate?.toISOString().slice(0, 10) ?? null,
         daysUntilTarget: entry.targetExamDate
-          ? Math.max(
-              0,
-              Math.ceil((entry.targetExamDate.getTime() - now.getTime()) / 86_400_000),
-            )
+          ? Math.max(0, Math.ceil((entry.targetExamDate.getTime() - now.getTime()) / 86_400_000))
           : null,
       })),
       streak: {
@@ -226,7 +260,10 @@ export class LearningService {
       weeklyGoal: {
         targetMinutes: weeklyGoalMinutes,
         completedMinutes: weeklyMinutes,
-        percentage: weeklyGoalMinutes === 0 ? 0 : Math.min(100, Math.round((weeklyMinutes / weeklyGoalMinutes) * 100)),
+        percentage:
+          weeklyGoalMinutes === 0
+            ? 0
+            : Math.min(100, Math.round((weeklyMinutes / weeklyGoalMinutes) * 100)),
       },
       totals: {
         attempts: attempts.length,
@@ -241,7 +278,10 @@ export class LearningService {
       weakTopics: sortedTopics
         .filter((topic) => topic.attempts >= 3 && topic.accuracy < 65)
         .slice(0, 3),
-      strongTopics: [...sortedTopics].reverse().filter((topic) => topic.accuracy >= 75).slice(0, 3),
+      strongTopics: [...sortedTopics]
+        .reverse()
+        .filter((topic) => topic.accuracy >= 75)
+        .slice(0, 3),
       recentAttempts: attempts.slice(0, 5).map((attempt) => ({
         id: attempt.id,
         mode: attempt.mode,
@@ -252,6 +292,16 @@ export class LearningService {
         questions: attempt.totalQuestions,
       })),
       continueAttempt: inProgress,
+      dailyChallenge: {
+        enabled: dailyEnabled,
+        date: now.toISOString().slice(0, 10),
+        targetQuestions: 10,
+        attemptId: dailyAttempt?.id ?? null,
+        status: dailyAttempt?.status ?? "NOT_STARTED",
+        completed: dailyAttempt?.status === "SUBMITTED",
+        totalQuestions: dailyAttempt?.totalQuestions ?? 0,
+        percentage: dailyAttempt?.result?.percentage ?? null,
+      },
       recommendations,
       dueReviews,
       unreviewedMistakes,

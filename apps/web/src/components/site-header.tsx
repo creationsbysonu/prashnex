@@ -19,6 +19,7 @@ export function SiteHeader({
   const links: NavLink[] = [
     { href: `/${locale}/exams`, label: dict.nav.exams },
     { href: `/${locale}/vocab`, label: dict.nav.vocab },
+    { href: `/${locale}/saved`, label: dict.nav.saved },
     { href: `/${locale}/features`, label: dict.nav.features, compactHidden: true },
     { href: `/${locale}/pricing`, label: dict.nav.pricing },
     { href: `/${locale}/help`, label: dict.nav.help },
@@ -26,7 +27,8 @@ export function SiteHeader({
 
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="glass-panel-strong mx-auto w-full max-w-[80rem] rounded-[1.65rem]">
+      <div className="site-header-scrim" aria-hidden="true" />
+      <div className="site-header-surface relative mx-auto w-full max-w-[80rem] rounded-[1.65rem]">
         <div className="flex h-14 items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5">
           <Logo locale={locale} />
 
@@ -45,6 +47,7 @@ export function SiteHeader({
                   menu: dict.account.menu,
                   dashboard: dict.account.dashboard,
                   progress: dict.account.progress,
+                  saved: dict.account.saved,
                   settings: dict.account.settings,
                   signOut: dict.account.signOut,
                 }}

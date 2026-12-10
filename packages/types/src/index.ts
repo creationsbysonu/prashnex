@@ -150,6 +150,7 @@ export const practiceModeSchema = z.enum([
   "MOCK",
   "DIAGNOSTIC",
   "MISTAKE_REVIEW",
+  "DAILY",
 ]);
 export type PracticeMode = z.infer<typeof practiceModeSchema>;
 
@@ -215,6 +216,13 @@ export const submitAttemptSchema = z.object({
   clientCompletedAt: z.string().datetime().optional(),
 });
 export type SubmitAttemptInput = z.infer<typeof submitAttemptSchema>;
+
+/* ─────────────────────────── Saved questions ───────────────────────────── */
+
+export const personalNoteSchema = z.object({
+  body: z.string().trim().min(1, "Write a note first.").max(4000),
+});
+export type PersonalNoteInput = z.infer<typeof personalNoteSchema>;
 
 /* ─────────────────────────── Support ───────────────────────────────────── */
 

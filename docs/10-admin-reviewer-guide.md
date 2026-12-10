@@ -76,18 +76,32 @@ Production requires MFA step-up for these mutations; it is tracked as a pre-laun
 - Record the decision in the report resolution and in the audit trail.
 - If a learner may have been affected, notify product so results/communication can be assessed.
 
-## 6. Bulk imports (next increment)
+## 6. Bulk imports (CSV)
 
-CSV/XLSX imports must pass strict schema validation and a dry-run preview before writing. Invalid
-rows produce a downloadable error report; nothing is published by import. Importers are contributors;
-publishing still requires reviewer action. Duplicate detection compares stem trigrams and exact
-option sets, and flags likely duplicates for human review.
+CSV imports run through `POST /api/v1/admin/imports/preview` (dry run) and
+`POST /api/v1/admin/imports` (create drafts); the admin portal's **Bulk import** card wraps both.
+Invalid rows return row/field/message errors and block nothing else; valid rows are created as
+**DRAFT** questions and still need the normal review and publication steps. Up to 2,000 rows per
+file. Rows that repeat an earlier row in the file, or a question already stored in the same topic
+(case/punctuation-insensitive stem match), are skipped and listed as duplicates. Every job is
+recorded with counts and an error report, and the import is audited.
+
+Required columns: `topic`, `stem`, `option_a`–`option_d`, `correct` (A–D), `explanation`,
+`difficulty` (EASY/MEDIUM/HARD). Optional: `subtopic`, `language` (en/ne), `translation_stem` and
+`translation_explanation` (together), `estimated_seconds`, `source_title`, `source_url`,
+`source_publisher`, `source_year`, `tags` (semicolon-separated). `topic` is a topic slug, or
+`examSlug:topicSlug` when the slug exists in more than one exam.
+
+XLSX, fuzzy duplicate detection (stem trigrams and exact option sets) and question-version rollback
+UI are still pending.
 
 ## 7. Feature flags
 
-Flags are managed through `GET/PATCH /api/v1/admin/flags` (admin portal UI next). Changes are
-audited with before/after values. Use flags for daily challenge, email notifications, AI explanations
-(later) and any risky rollout. Flags must default off for non-launch features.
+Flags are managed through `GET/PATCH /api/v1/admin/flags` and the admin portal's **Feature flags**
+card. Changes are audited with before/after values. `daily_challenge` gates the dashboard daily
+challenge; rollout percentages are bucketed by user id, and per-user/per-role overrides win over
+the global toggle. Use flags for email notifications, AI explanations (later) and any risky
+rollout. Flags must default off for non-launch features.
 
 ## 8. User and support data
 

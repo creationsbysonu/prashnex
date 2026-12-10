@@ -37,6 +37,8 @@ export function configureApp(app: NestExpressApplication): void {
     }),
   );
   app.use(cookieParser());
+  // CSV imports arrive as JSON text; raise the default 100kb JSON ceiling for that payload only.
+  app.useBodyParser("json", { limit: "2mb" });
 
   app.enableCors({
     origin: allowedOrigins,

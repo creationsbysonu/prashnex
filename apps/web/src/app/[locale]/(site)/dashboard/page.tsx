@@ -7,6 +7,7 @@ import type { DashboardDto, RecommendationDto } from "@/lib/types";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { GoalCard } from "@/components/dashboard/goal-card";
 import { VocabCard } from "@/components/dashboard/vocab-card";
+import { DailyChallengeCard } from "@/components/dashboard/daily-challenge-card";
 
 export const dynamic = "force-dynamic";
 
@@ -30,11 +31,7 @@ function recommendationHref(
   }
 }
 
-export default async function DashboardPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function DashboardPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
@@ -81,7 +78,9 @@ export default async function DashboardPage({
             {primaryExam?.targetExamDate ? (
               <span className="text-ink-muted">
                 {dict.dashboard.targetDate}:{" "}
-                {target !== null ? t(dict.dashboard.daysLeft, { days: target }) : primaryExam.targetExamDate}
+                {target !== null
+                  ? t(dict.dashboard.daysLeft, { days: target })
+                  : primaryExam.targetExamDate}
               </span>
             ) : (
               <span className="text-ink-muted">{dict.dashboard.noTarget}</span>
@@ -131,6 +130,26 @@ export default async function DashboardPage({
         </div>
       </section>
 
+      {data.dailyChallenge.enabled ? (
+        <div className="mt-6" data-reveal>
+          <DailyChallengeCard
+            locale={locale}
+            challenge={data.dailyChallenge}
+            questionsLabel={dict.common.questions}
+            errorLabel={dict.common.error}
+            labels={{
+              title: dict.dashboard.dailyTitle,
+              body: dict.dashboard.dailyBody,
+              start: dict.dashboard.dailyStart,
+              resume: dict.dashboard.dailyResume,
+              completed: dict.dashboard.dailyCompleted,
+              score: dict.dashboard.dailyScore,
+              meta: dict.dashboard.dailyMeta,
+            }}
+          />
+        </div>
+      ) : null}
+
       {data.continueAttempt ? (
         <Card
           className="mt-8 overflow-hidden border-accent-300/50 p-6 before:absolute before:inset-y-6 before:left-0 before:w-px before:bg-accent-500/60 before:content-['']"
@@ -167,12 +186,13 @@ export default async function DashboardPage({
               </h2>
               <div className="mt-3 space-y-3">
                 {data.recommendations.slice(0, 2).map((recommendation) => (
-                  <Card key={`${recommendation.code}-${recommendation.topicId ?? ""}`} className="p-6">
+                  <Card
+                    key={`${recommendation.code}-${recommendation.topicId ?? ""}`}
+                    className="p-6"
+                  >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="max-w-lg">
-                        <h3 className="text-base font-semibold text-ink">
-                          {recommendation.title}
-                        </h3>
+                        <h3 className="text-base font-semibold text-ink">{recommendation.title}</h3>
                         <p className="mt-1 text-sm leading-6 text-ink-muted">
                           {recommendation.description}
                         </p>
@@ -203,7 +223,10 @@ export default async function DashboardPage({
 
           <section aria-labelledby="weak-heading">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="weak-heading" className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+              <h2
+                id="weak-heading"
+                className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted"
+              >
                 {dict.dashboard.weakTitle}
               </h2>
               <Link href={`/${locale}/progress`} className="text-xs font-semibold text-brand-700">
@@ -282,7 +305,10 @@ export default async function DashboardPage({
           </section>
 
           <section aria-labelledby="recent-heading">
-            <h2 id="recent-heading" className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted">
+            <h2
+              id="recent-heading"
+              className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-muted"
+            >
               {dict.dashboard.recentTitle}
             </h2>
             <Card className="mt-3 divide-y divide-line/55">
@@ -290,7 +316,10 @@ export default async function DashboardPage({
                 <p className="p-5 text-sm text-ink-muted">{dict.dashboard.noRecent}</p>
               ) : (
                 data.recentAttempts.map((attempt) => (
-                  <div key={attempt.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <div
+                    key={attempt.id}
+                    className="flex flex-wrap items-center justify-between gap-3 p-4"
+                  >
                     <div>
                       <p className="text-sm font-medium text-ink">
                         {attempt.template?.name ?? attempt.mode.toLowerCase().replace("_", " ")}
@@ -333,7 +362,9 @@ export default async function DashboardPage({
           />
 
           <Card className="p-6">
-            <p className="text-xs uppercase tracking-wide text-ink-muted">{dict.dashboard.streak}</p>
+            <p className="text-xs uppercase tracking-wide text-ink-muted">
+              {dict.dashboard.streak}
+            </p>
             <p className="mt-1 text-sm font-medium text-ink">
               {data.streak.days > 0
                 ? t(dict.dashboard.streakDays, { count: data.streak.days })
@@ -354,7 +385,12 @@ export default async function DashboardPage({
               </p>
               <p className="pb-1.5 text-xs text-ink-muted">{dict.dashboard.readinessScale}</p>
             </div>
-            <Progress value={data.readiness.score} label={dict.dashboard.readiness} className="mt-3" tone="accent" />
+            <Progress
+              value={data.readiness.score}
+              label={dict.dashboard.readiness}
+              className="mt-3"
+              tone="accent"
+            />
             <ul className="mt-3 space-y-1.5 text-xs leading-5 text-ink-muted">
               {data.readiness.caveats.slice(0, 2).map((caveat) => (
                 <li key={caveat}>· {caveat}</li>
@@ -404,7 +440,10 @@ export default async function DashboardPage({
                 label={dict.dashboard.studyTime}
                 value={`${formatNumber(data.totals.studyMinutes, locale)} ${dict.common.minutes}`}
               />
-              <Stat label={dict.dashboard.totalAttempts} value={formatNumber(data.totals.attempts, locale)} />
+              <Stat
+                label={dict.dashboard.totalAttempts}
+                value={formatNumber(data.totals.attempts, locale)}
+              />
             </dl>
           </Card>
         </aside>

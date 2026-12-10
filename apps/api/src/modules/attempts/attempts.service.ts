@@ -23,6 +23,7 @@ import type {
 } from "@prashnex/types";
 import type { AttemptMode } from "@prisma/client";
 import { PrismaService } from "../../infra/prisma.service";
+import { DAILY_CHALLENGE_FLAG, FeatureFlagsService } from "../../common/feature-flags.service";
 import {
   QUESTION_ASSET_DELIVERY_TTL_SECONDS,
   SupabaseStorageService,
@@ -54,11 +55,43 @@ export class AttemptsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: SupabaseStorageService,
+    private readonly flags: FeatureFlagsService,
   ) {}
 
   /* ───────────────────────────── Start ───────────────────────────── */
 
+  private startOfUtcDay(now = new Date()): Date {
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  }
+
+  /** Today's daily challenge for this learner, creating it on first request. */
+  async startDaily(user: SessionUser) {
+    return this.start(user, {
+      mode: "DAILY",
+      subtopicIds: [],
+      count: 10,
+      mistakesOnly: false,
+    });
+  }
+
+  private async existingDailyAttempt(userId: string): Promise<string | null> {
+    const attempt = await this.prisma.testAttempt.findFirst({
+      where: { userId, mode: "DAILY", startedAt: { gte: this.startOfUtcDay() } },
+      orderBy: { startedAt: "desc" },
+      select: { id: true },
+    });
+    return attempt?.id ?? null;
+  }
+
   async start(user: SessionUser, input: StartAttemptInput) {
+    if (input.mode === "DAILY") {
+      if (!(await this.flags.isEnabled(DAILY_CHALLENGE_FLAG, user))) {
+        throw new NotFoundException("The daily challenge is not available yet.");
+      }
+      const existing = await this.existingDailyAttempt(user.id);
+      if (existing) return this.getAttempt(user, existing);
+    }
+
     const template = input.mode === "MOCK" ? await this.loadTemplate(input.templateSlug) : null;
 
     let selected: SelectedQuestion[] = [];
@@ -294,6 +327,20 @@ export class AttemptsService {
 
     const pool = await this.poolForTopics(topicIds, seen);
 
+    if (input.mode === "DAILY") {
+      // Same date, same questions for everyone on the same exam. Sorting keeps the
+      // pool order stable so the seeded draw is reproducible across requests.
+      const date = new Date().toISOString().slice(0, 10);
+      const seed = [...date].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 100_000, 7);
+      const stablePool = [...pool].sort((a, b) => a.id.localeCompare(b.id));
+      const assembled = assembleQuestions(stablePool, {
+        count: input.count,
+        seed,
+        preferUnseen: false,
+      });
+      return this.toSelected(assembled.questions, pool);
+    }
+
     if (input.mode === "DIAGNOSTIC") {
       const quotas: Record<string, number> = {};
       const uniqueTopics = [...new Set(pool.map((question) => question.topicId))];
@@ -397,6 +444,19 @@ export class AttemptsService {
       attempt.questions.flatMap((entry) => entry.question.assets.map((asset) => asset.storageKey)),
       QUESTION_ASSET_DELIVERY_TTL_SECONDS,
     );
+    const questionIds = attempt.questions.map((entry) => entry.question.id);
+    const [bookmarkRows, noteRows] = await Promise.all([
+      this.prisma.bookmark.findMany({
+        where: { userId: user.id, questionId: { in: questionIds } },
+        select: { questionId: true },
+      }),
+      this.prisma.personalNote.findMany({
+        where: { userId: user.id, questionId: { in: questionIds } },
+        select: { questionId: true, body: true },
+      }),
+    ]);
+    const bookmarked = new Set(bookmarkRows.map((row) => row.questionId));
+    const notes = new Map(noteRows.map((row) => [row.questionId, row.body]));
 
     return {
       id: attempt.id,
@@ -457,6 +517,8 @@ export class AttemptsService {
           markedForReview: entry.answer?.markedForReview ?? false,
           confidence: entry.answer?.confidence ?? null,
           revision: entry.answer?.revision ?? 0,
+          bookmarked: bookmarked.has(entry.question.id),
+          note: notes.get(entry.question.id) ?? null,
         };
       }),
     };
@@ -855,10 +917,17 @@ export class AttemptsService {
       throw new ConflictException("This attempt has not been submitted yet.");
     }
 
+    const releaseAt =
+      attempt.template?.releasePolicy === "DELAYED" && attempt.submittedAt
+        ? new Date(attempt.submittedAt.getTime() + attempt.template.releaseDelayMinutes * 60_000)
+        : null;
     const releaseAllowed =
       !attempt.template ||
       attempt.template.releasePolicy === "IMMEDIATE" ||
-      attempt.template.releasePolicy === "AFTER_SUBMIT";
+      attempt.template.releasePolicy === "AFTER_SUBMIT" ||
+      (attempt.template.releasePolicy === "DELAYED" &&
+        releaseAt !== null &&
+        releaseAt.getTime() <= Date.now());
 
     const preference = await this.prisma.userPreference.findUnique({
       where: { userId: user.id },
@@ -869,6 +938,19 @@ export class AttemptsService {
       attempt.questions.flatMap((entry) => entry.question.assets.map((asset) => asset.storageKey)),
       QUESTION_ASSET_DELIVERY_TTL_SECONDS,
     );
+    const questionIds = attempt.questions.map((entry) => entry.question.id);
+    const [bookmarkRows, noteRows] = await Promise.all([
+      this.prisma.bookmark.findMany({
+        where: { userId: user.id, questionId: { in: questionIds } },
+        select: { questionId: true },
+      }),
+      this.prisma.personalNote.findMany({
+        where: { userId: user.id, questionId: { in: questionIds } },
+        select: { questionId: true, body: true },
+      }),
+    ]);
+    const bookmarked = new Set(bookmarkRows.map((row) => row.questionId));
+    const notes = new Map(noteRows.map((row) => [row.questionId, row.body]));
 
     let percentile: number | null = null;
     if (attempt.template) {
@@ -907,58 +989,59 @@ export class AttemptsService {
         topics: attempt.result.topicBreakdown as unknown as TopicBreakdownEntry[],
       },
       reviewAvailable: releaseAllowed,
-      review:
-        releaseAllowed && attempt.template?.releasePolicy === "DELAYED"
-          ? []
-          : releaseAllowed
-            ? attempt.questions.map((entry) => {
-                const translation =
-                  entry.question.translations.find((item) => item.locale === locale) ??
-                  entry.question.translations.find((item) => item.locale === "en");
-                const selected = entry.answer?.selectedOptionId ?? null;
-                const correct = entry.question.correctOptionId;
-                return {
-                  attemptQuestionId: entry.id,
-                  position: entry.position,
-                  publicId: entry.question.publicId,
-                  stem: translation?.stem ?? entry.question.stem,
-                  explanation: translation?.explanation ?? entry.question.explanation,
-                  language: translation?.locale ?? "en",
-                  topic: entry.question.topic,
-                  subtopic: entry.question.subtopic?.name ?? null,
-                  difficulty: entry.question.difficulty,
-                  kind: entry.question.kind,
-                  selectedOptionId: selected,
-                  responseText: entry.answer?.responseText ?? null,
-                  recordingSeconds: entry.answer?.recordingSeconds ?? null,
-                  correctOptionId: correct,
-                  isCorrect: entry.question.kind === "MCQ" && selected !== null && selected === correct,
-                  markedForReview: entry.answer?.markedForReview ?? false,
-                  options: entry.question.options.map((option) => ({
-                    id: option.id,
-                    text: option.text,
-                    isCorrect: option.id === correct,
-                  })),
-                  assets: entry.question.assets
-                    .map((asset) => ({
-                      id: asset.id,
-                      url: assetUrls.get(asset.storageKey) ?? null,
-                      altText: asset.altText,
-                      width: asset.width,
-                      height: asset.height,
-                    }))
-                    .filter((asset) => asset.url !== null),
-                  source: entry.question.source
-                    ? {
-                        title: entry.question.source.title,
-                        url: entry.question.source.url,
-                        publisher: entry.question.source.publisher,
-                        year: entry.question.source.year,
-                      }
-                    : null,
-                };
-              })
-            : [],
+      releasesAt: releaseAt?.toISOString() ?? null,
+      review: releaseAllowed
+        ? attempt.questions.map((entry) => {
+            const translation =
+              entry.question.translations.find((item) => item.locale === locale) ??
+              entry.question.translations.find((item) => item.locale === "en");
+            const selected = entry.answer?.selectedOptionId ?? null;
+            const correct = entry.question.correctOptionId;
+            return {
+              attemptQuestionId: entry.id,
+              questionId: entry.question.id,
+              position: entry.position,
+              publicId: entry.question.publicId,
+              stem: translation?.stem ?? entry.question.stem,
+              explanation: translation?.explanation ?? entry.question.explanation,
+              language: translation?.locale ?? "en",
+              topic: entry.question.topic,
+              subtopic: entry.question.subtopic?.name ?? null,
+              difficulty: entry.question.difficulty,
+              kind: entry.question.kind,
+              selectedOptionId: selected,
+              responseText: entry.answer?.responseText ?? null,
+              recordingSeconds: entry.answer?.recordingSeconds ?? null,
+              correctOptionId: correct,
+              isCorrect: entry.question.kind === "MCQ" && selected !== null && selected === correct,
+              markedForReview: entry.answer?.markedForReview ?? false,
+              bookmarked: bookmarked.has(entry.question.id),
+              note: notes.get(entry.question.id) ?? null,
+              options: entry.question.options.map((option) => ({
+                id: option.id,
+                text: option.text,
+                isCorrect: option.id === correct,
+              })),
+              assets: entry.question.assets
+                .map((asset) => ({
+                  id: asset.id,
+                  url: assetUrls.get(asset.storageKey) ?? null,
+                  altText: asset.altText,
+                  width: asset.width,
+                  height: asset.height,
+                }))
+                .filter((asset) => asset.url !== null),
+              source: entry.question.source
+                ? {
+                    title: entry.question.source.title,
+                    url: entry.question.source.url,
+                    publisher: entry.question.source.publisher,
+                    year: entry.question.source.year,
+                  }
+                : null,
+            };
+          })
+        : [],
       explanationWithheld: !releaseAllowed,
     };
   }

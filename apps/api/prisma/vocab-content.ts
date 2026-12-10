@@ -1,68 +1,15 @@
-export interface VocabSeed {
-  examSlug: string;
-  word: string;
-  partOfSpeech: string;
-  definition: string;
-  example: string;
-  tip: string;
-  topic: string;
-}
+import { GRE_VOCAB } from "./vocab/gre";
+import { TOEFL_VOCAB } from "./vocab/toefl";
+import type { VocabSeed } from "./vocab/types";
 
-/** Vocabulary flashcards with exam-specific tips. Seeded per exam and reviewed from the dashboard. */
+export type { VocabSeed };
+
+/**
+ * Vocabulary flashcards with exam-specific tips. Only the two English admissions exams carry
+ * decks, because the words are chosen for ETS Verbal and academic reading rather than for
+ * subject knowledge.
+ */
 export const VOCAB: VocabSeed[] = [
-  /* ── TOEFL ── */
-  { examSlug: "toefl", word: "abundant", partOfSpeech: "adjective", definition: "existing in large quantities; plentiful", example: "The region has abundant rainfall, which supports rice farming.", tip: "TOEFL Listening often pairs 'abundant' with a contrast such as 'scarce'. Note which one the speaker supports.", topic: "Academic vocabulary" },
-  { examSlug: "toefl", word: "accumulate", partOfSpeech: "verb", definition: "to gather or build up gradually over time", example: "Sediment accumulates at the river mouth over centuries.", tip: "In Reading, watch for cause-and-effect verbs like 'accumulate' that explain a process.", topic: "Academic vocabulary" },
-  { examSlug: "toefl", word: "contradict", partOfSpeech: "verb", definition: "to state the opposite of; to be inconsistent with", example: "The new evidence contradicts the earlier theory.", tip: "Listening questions often ask why a student disagrees; 'contradicts' signals the reason.", topic: "Academic vocabulary" },
-  { examSlug: "toefl", word: "derive", partOfSpeech: "verb", definition: "to obtain something from a source", example: "The word 'algebra' derives from Arabic.", tip: "Learn 'derive from' as a fixed phrase; it appears in both reading and lectures.", topic: "Academic vocabulary" },
-  { examSlug: "toefl", word: "diminish", partOfSpeech: "verb", definition: "to make or become smaller or less important", example: "The lake's size diminished as the climate dried.", tip: "Pair 'diminish' with 'decline' and 'decrease' so you recognise paraphrases in answer choices.", topic: "Academic vocabulary" },
-  { examSlug: "toefl", word: "elaborate", partOfSpeech: "verb", definition: "to explain in more detail", example: "The professor elaborated on the theory with two examples.", tip: "In speaking, use 'to elaborate' when you need a follow-up sentence: 'Let me elaborate with an example.'", topic: "Academic vocabulary" },
-  { examSlug: "toefl", word: "infer", partOfSpeech: "verb", definition: "to conclude from evidence rather than direct statement", example: "From the author's tone we can infer disapproval.", tip: "Inference questions never repeat the passage word for word; eliminate options that are directly stated.", topic: "Academic vocabulary" },
-  { examSlug: "toefl", word: "inevitable", partOfSpeech: "adjective", definition: "certain to happen; unavoidable", example: "Some conflict was inevitable once the rules changed.", tip: "Contrast with 'avoidable'. TOEFL speakers often propose a way to avoid an 'inevitable' outcome.", topic: "Academic vocabulary" },
-  { examSlug: "toefl", word: "reinforce", partOfSpeech: "verb", definition: "to strengthen or support", example: "The second study reinforced the first study's findings.", tip: "Listen for 'reinforce' as a signal that the speaker agrees with an earlier point.", topic: "Academic vocabulary" },
-  { examSlug: "toefl", word: "sustain", partOfSpeech: "verb", definition: "to keep something going over time", example: "The soil cannot sustain intensive farming indefinitely.", tip: "Learn 'sustainable' alongside it; the noun form is common in environment lectures.", topic: "Academic vocabulary" },
-  { examSlug: "toefl", word: "subtle", partOfSpeech: "adjective", definition: "not obvious; delicate or precise", example: "There is a subtle difference between the two graphs.", tip: "Academic discussion tasks reward precision: use 'subtle' to qualify a difference you then explain.", topic: "Academic vocabulary" },
-  { examSlug: "toefl", word: "widespread", partOfSpeech: "adjective", definition: "found or happening over a large area", example: "The practice became widespread in the nineteenth century.", tip: "Reading summary questions often test scope: 'widespread' vs 'limited' changes the answer.", topic: "Academic vocabulary" },
-
-  /* ── GRE ── */
-  { examSlug: "gre", word: "abate", partOfSpeech: "verb", definition: "to become less intense or widespread", example: "The storm abated before dawn.", tip: "GRE antonym pairs: abate / intensify. Memorise in pairs rather than alone.", topic: "High-frequency GRE" },
-  { examSlug: "gre", word: "candid", partOfSpeech: "adjective", definition: "truthful and straightforward", example: "She gave a candid assessment of the proposal.", tip: "Signal words 'frank', 'forthright' and 'blunt' cluster here; 'guarded' is the opposite.", topic: "High-frequency GRE" },
-  { examSlug: "gre", word: "capricious", partOfSpeech: "adjective", definition: "given to sudden changes of mood or behaviour", example: "The capricious weather forced them to cancel twice.", tip: "Think 'capri = unpredictable'. Its synonyms are 'mercurial' and 'fickle'.", topic: "High-frequency GRE" },
-  { examSlug: "gre", word: "cogent", partOfSpeech: "adjective", definition: "clear, logical and convincing", example: "The lawyer made a cogent argument for dismissal.", tip: "Cogent describes arguments, not people; 'a cogent case' is a common collocation.", topic: "High-frequency GRE" },
-  { examSlug: "gre", word: "dearth", partOfSpeech: "noun", definition: "a scarcity or lack of something", example: "There is a dearth of reliable data on the topic.", tip: "Do not confuse with 'death'. 'Dearth of' = shortage of.", topic: "High-frequency GRE" },
-  { examSlug: "gre", word: "eclectic", partOfSpeech: "adjective", definition: "drawing ideas from a broad range of sources", example: "Her reading list was eclectic, mixing poetry and economics.", tip: "Positive connotation: diverse and selective, not chaotic.", topic: "High-frequency GRE" },
-  { examSlug: "gre", word: "equivocal", partOfSpeech: "adjective", definition: "open to more than one interpretation; ambiguous", example: "The results were equivocal and required replication.", tip: "Opposite is 'unequivocal'. GRE loves to test this precise contrast.", topic: "High-frequency GRE" },
-  { examSlug: "gre", word: "laconic", partOfSpeech: "adjective", definition: "using very few words", example: "His laconic reply ended the discussion.", tip: "Laconic is terse but not rude; pair with 'brusque' only when rudeness is implied.", topic: "High-frequency GRE" },
-  { examSlug: "gre", word: "placate", partOfSpeech: "verb", definition: "to make someone less angry; to appease", example: "The company placated customers with refunds.", tip: "Synonym cluster: appease, mollify, pacify. Antonym: provoke.", topic: "High-frequency GRE" },
-  { examSlug: "gre", word: "prosaic", partOfSpeech: "adjective", definition: "ordinary and uninspired", example: "The report was accurate but prosaic.", tip: "Contrasts with 'poetic' and 'imaginative'. Do not read it as 'prose-like' only.", topic: "High-frequency GRE" },
-  { examSlug: "gre", word: "soporific", partOfSpeech: "adjective", definition: "tending to induce sleep", example: "The soporific lecture ended with half the room yawning.", tip: "If a sentence says the audience fell asleep, 'soporific' or 'tedious' is usually right.", topic: "High-frequency GRE" },
-  { examSlug: "gre", word: "zealous", partOfSpeech: "adjective", definition: "showing great energy or enthusiasm for a cause", example: "A zealous volunteer recruited thirty participants.", tip: "Positive intensity; 'fanatical' is the negative extreme. GRE tests connotation shifts.", topic: "High-frequency GRE" },
-
-  /* ── Loksewa ── */
-  { examSlug: "loksewa", word: "federalism", partOfSpeech: "noun", definition: "a system in which power is shared between central and regional governments", example: "Nepal's constitution establishes federalism with three levels of government.", tip: "In Loksewa, distinguish 'federalism' (structure) from 'devolution' (transfer of powers).", topic: "Governance" },
-  { examSlug: "loksewa", word: "accountability", partOfSpeech: "noun", definition: "the obligation to explain and accept responsibility for actions", example: "Public accountability requires transparent budgets.", tip: "Pair with 'transparency' and 'rule of law' in governance essays and interviews.", topic: "Governance" },
-  { examSlug: "loksewa", word: "constituency", partOfSpeech: "noun", definition: "a body of voters represented by an elected official", example: "Each constituency elects one member to the House of Representatives.", tip: "Do not confuse with 'constitution'. Both appear in the same questions.", topic: "Governance" },
-  { examSlug: "loksewa", word: "judiciary", partOfSpeech: "noun", definition: "the branch of government that interprets and applies the law", example: "An independent judiciary protects fundamental rights.", tip: "Learn the three branches: legislature, executive, judiciary.", topic: "Governance" },
-  { examSlug: "loksewa", word: "quorum", partOfSpeech: "noun", definition: "the minimum number of members needed to conduct a meeting", example: "The bill could not be discussed because there was no quorum.", tip: "Distinguish quorum (minimum attendance) from majority (votes needed).", topic: "Governance" },
-  { examSlug: "loksewa", word: "ordinance", partOfSpeech: "noun", definition: "a local law made by a municipality or authority", example: "The municipality passed an ordinance on waste collection.", tip: "Hierarchy: constitution > act > regulation > ordinance.", topic: "Governance" },
-  { examSlug: "loksewa", word: "subsidy", partOfSpeech: "noun", definition: "money paid by government to reduce the cost of a service or product", example: "Fertiliser subsidies support smallholder farmers.", tip: "Know the difference from 'allowance' (paid to individuals) and 'grant' (project funding).", topic: "Public finance" },
-  { examSlug: "loksewa", word: "remittance", partOfSpeech: "noun", definition: "money sent by workers abroad to their home country", example: "Remittances remain a major share of Nepal's GDP.", tip: "Remittance is a flow, not a stock. Questions often test this distinction.", topic: "Public finance" },
-  { examSlug: "loksewa", word: "bureaucracy", partOfSpeech: "noun", definition: "the system of officials and procedures that run government", example: "Reform aimed to make the bureaucracy more responsive.", tip: "Use 'civil service' when referring to the people, 'bureaucracy' to the system.", topic: "Public administration" },
-  { examSlug: "loksewa", word: "devolution", partOfSpeech: "noun", definition: "the transfer of powers from central to local government", example: "Devolution gives local governments control over health budgets.", tip: "Contrast with 'decentralisation' (broader) and 'delegation' (temporary).", topic: "Public administration" },
-  { examSlug: "loksewa", word: "statute", partOfSpeech: "noun", definition: "a written law passed by a legislature", example: "The statute defines the powers of the commission.", tip: "Statute = act. Memorise the legal ladder to answer 'which is supreme' questions.", topic: "Law" },
-  { examSlug: "loksewa", word: "mandate", partOfSpeech: "noun", definition: "authority given to an official or body to act", example: "The commission has a clear mandate to investigate corruption.", tip: "Also a verb: 'the constitution mandates'. Watch the part of speech in options.", topic: "Law" },
-
-  /* ── Computer Engineering ── */
-  { examSlug: "computer-engineering", word: "idempotent", partOfSpeech: "adjective", definition: "producing the same result whether applied once or many times", example: "An idempotent HTTP PUT can safely be retried.", tip: "Pair with 'safe' (no side effects) and 'repeatable' when designing APIs.", topic: "Distributed systems" },
-  { examSlug: "computer-engineering", word: "latency", partOfSpeech: "noun", definition: "the delay before data begins to transfer", example: "Caching reduced latency from 200 ms to 20 ms.", tip: "Latency is delay, throughput is volume; exam questions often swap them.", topic: "Networking" },
-  { examSlug: "computer-engineering", word: "throughput", partOfSpeech: "noun", definition: "the amount of work completed per unit of time", example: "The new pipeline doubled throughput.", tip: "Know the pipe analogy: wider pipe = more throughput, shorter pipe = less latency.", topic: "Networking" },
-  { examSlug: "computer-engineering", word: "deadlock", partOfSpeech: "noun", definition: "a state where processes wait on each other indefinitely", example: "Acquiring locks in a fixed order prevents deadlock.", tip: "Four conditions: mutual exclusion, hold and wait, no preemption, circular wait.", topic: "Operating systems" },
-  { examSlug: "computer-engineering", word: "normalisation", partOfSpeech: "noun", definition: "organising a database to reduce redundancy", example: "Third normal form removed transitive dependencies.", tip: "1NF atomic values, 2NF no partial dependency, 3NF no transitive dependency.", topic: "Databases" },
-  { examSlug: "computer-engineering", word: "polymorphism", partOfSpeech: "noun", definition: "the ability of one interface to represent different underlying types", example: "Subclasses override the draw method through polymorphism.", tip: "Compile-time (overloading) vs runtime (overriding) is a common exam distinction.", topic: "Programming" },
-  { examSlug: "computer-engineering", word: "encapsulation", partOfSpeech: "noun", definition: "hiding internal state behind a controlled interface", example: "Encapsulation keeps the stack's array private.", tip: "Do not equate encapsulation with inheritance; they solve different problems.", topic: "Programming" },
-  { examSlug: "computer-engineering", word: "asymptotic", partOfSpeech: "adjective", definition: "describing growth as input size approaches infinity", example: "Merge sort has asymptotic complexity O(n log n).", tip: "Be ready to rank O(1) < O(log n) < O(n) < O(n log n) < O(n²).", topic: "Algorithms" },
-  { examSlug: "computer-engineering", word: "hash collision", partOfSpeech: "noun phrase", definition: "when two keys map to the same hash bucket", example: "Chaining resolves a hash collision by storing a list.", tip: "Contrast open addressing with chaining; both appear in MCQs.", topic: "Data structures" },
-  { examSlug: "computer-engineering", word: "consistency", partOfSpeech: "noun", definition: "the guarantee that reads see the latest committed write", example: "Strong consistency costs availability during partitions.", tip: "Recall CAP: consistency, availability, partition tolerance — pick two.", topic: "Distributed systems" },
-  { examSlug: "computer-engineering", word: "virtual memory", partOfSpeech: "noun phrase", definition: "a memory abstraction that maps virtual to physical addresses", example: "Virtual memory lets processes exceed physical RAM.", tip: "Know page faults, paging and the TLB for OS questions.", topic: "Operating systems" },
-  { examSlug: "computer-engineering", word: "subnet", partOfSpeech: "noun", definition: "a logically divided portion of an IP network", example: "The /24 subnet holds 254 usable addresses.", tip: "Revise CIDR: /24 = 256 addresses, /25 = 128, and subtract two for network and broadcast.", topic: "Networking" },
+  ...GRE_VOCAB.map((entry) => ({ ...entry, examSlug: "gre" })),
+  ...TOEFL_VOCAB.map((entry) => ({ ...entry, examSlug: "toefl" })),
 ];

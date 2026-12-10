@@ -1133,12 +1133,19 @@ async function seedTemplates() {
 }
 
 async function seedVocab() {
-  for (const [index, entry] of VOCAB.entries()) {
-    const exam = await prisma.exam.findUnique({
-      where: { slug: entry.examSlug },
-      select: { id: true },
-    });
+  const examSlugs = [...new Set(VOCAB.map((entry) => entry.examSlug))];
+  const exams = await prisma.exam.findMany({
+    where: { slug: { in: examSlugs } },
+    select: { id: true, slug: true },
+  });
+  const bySlug = new Map(exams.map((exam) => [exam.slug, exam]));
+  const nextOrder = new Map<string, number>();
+
+  for (const entry of VOCAB) {
+    const exam = bySlug.get(entry.examSlug);
     if (!exam) throw new Error(`exam missing for vocabulary: ${entry.examSlug}`);
+    const sortOrder = nextOrder.get(entry.examSlug) ?? 0;
+    nextOrder.set(entry.examSlug, sortOrder + 1);
     await prisma.vocabEntry.upsert({
       where: { examId_word: { examId: exam.id, word: entry.word } },
       update: {
@@ -1147,7 +1154,7 @@ async function seedVocab() {
         example: entry.example,
         tip: entry.tip,
         topic: entry.topic,
-        sortOrder: index,
+        sortOrder,
       },
       create: {
         examId: exam.id,
@@ -1157,10 +1164,16 @@ async function seedVocab() {
         example: entry.example,
         tip: entry.tip,
         topic: entry.topic,
-        sortOrder: index,
+        sortOrder,
       },
     });
   }
+
+  // Decks belong only to the two English admissions exams; drop any older per-exam decks so the
+  // catalogue matches the seed instead of keeping stale words from previous releases.
+  await prisma.vocabEntry.deleteMany({
+    where: { exam: { slug: { notIn: examSlugs } } },
+  });
 }
 
 async function seedFlagsAndPlans() {

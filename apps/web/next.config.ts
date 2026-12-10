@@ -5,6 +5,12 @@ import type { NextConfig } from "next";
 // so `next dev` can talk to a locally running API.
 const apiInternalUrl = process.env.API_INTERNAL_URL;
 
+// Next's development runtime evaluates code with `eval` for fast refresh, so the strict CSP is
+// relaxed there only. The production policy keeps `unsafe-eval` out.
+const scriptSrc = `script-src 'self' 'unsafe-inline'${
+  process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"
+}`;
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -15,7 +21,7 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       "img-src 'self' data: https:",
-      "script-src 'self' 'unsafe-inline'",
+      scriptSrc,
       "style-src 'self' 'unsafe-inline'",
       "font-src 'self' data:",
       "connect-src 'self' https:",

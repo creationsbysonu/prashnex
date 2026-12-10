@@ -103,6 +103,38 @@
   font-family: var(--font-display);
 }
 
+/* Opaque study surface for content that must never let decorative artwork bleed through. */
+.study-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-glass-border);
+  box-shadow: var(--shadow-lift);
+}
+
+/*
+ * The floating header sits above scrolling content. A translucent pill let section text read
+ * through it (the sample-question card appeared to overlap the header), so the bar is opaque and
+ * a page-coloured scrim covers the gutter around it, fading out just below.
+ */
+.site-header-surface {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-glass-border);
+  box-shadow: var(--shadow-lift);
+}
+
+.site-header-scrim {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: calc(100% + 0.85rem);
+  background: linear-gradient(
+    to bottom,
+    var(--color-page) 0,
+    var(--color-page) calc(100% - 0.85rem),
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
 .hero-glow {
   background:
     radial-gradient(34rem 24rem at 78% 18%, rgb(255 252 244 / 0.72), transparent 70%),
@@ -113,6 +145,12 @@
   background:
     radial-gradient(34rem 24rem at 78% 18%, rgb(39 67 55 / 0.3), transparent 70%),
     radial-gradient(26rem 20rem at 6% 8%, rgb(47 82 67 / 0.22), transparent 72%);
+}
+
+/* Fades the decorative atlas toward its edges so its chips never compete with the card. */
+.atlas-mask {
+  -webkit-mask-image: radial-gradient(closest-side, black 58%, transparent 100%);
+  mask-image: radial-gradient(closest-side, black 58%, transparent 100%);
 }
 
 /* Bespoke study-atlas SVG. Kept in CSS so the illustration adapts to dark mode. */

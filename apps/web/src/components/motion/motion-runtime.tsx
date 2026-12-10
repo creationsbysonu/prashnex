@@ -43,6 +43,27 @@ export function MotionRuntime() {
           });
         }
 
+        // Gentle scroll parallax for decorative layers. The value is the travel distance in px.
+        const parallaxItems = gsap.utils.toArray<HTMLElement>("main [data-parallax]");
+        for (const item of parallaxItems) {
+          const distance = Number(item.dataset.parallax ?? "40");
+          if (!Number.isFinite(distance) || distance === 0) continue;
+          gsap.fromTo(
+            item,
+            { y: -distance },
+            {
+              y: distance,
+              ease: "none",
+              scrollTrigger: {
+                trigger: item.closest("section") ?? item,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 0.7,
+              },
+            },
+          );
+        }
+
         const groups = gsap.utils.toArray<HTMLElement>("main [data-reveal-group]");
         for (const group of groups) {
           const items = gsap.utils.toArray<HTMLElement>("[data-reveal-item]", group);

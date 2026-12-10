@@ -6,6 +6,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { Alert, Badge, Button, Card, Progress } from "@prashnex/ui";
 import { AnimatedNumber } from "@/components/motion/animated-number";
+import { SavedQuestionActions } from "@/components/saved-question-actions";
 import { LottiePlayer } from "@/components/motion/lottie-player";
 import successBloom from "@/components/motion/animations/success-bloom.json";
 import studyLoader from "@/components/motion/animations/study-loader.json";
@@ -412,6 +413,15 @@ export function ResultView({
                       {item.source.year ? ` (${item.source.year})` : ""}
                     </p>
                   ) : null}
+                </div>
+
+                <div className="mt-4 border-t border-line/50 pt-3">
+                  <SavedQuestionActions
+                    questionId={item.questionId}
+                    initialBookmarked={item.bookmarked}
+                    initialNote={item.note}
+                    labels={dict.saved}
+                  />
                 </div>
               </div>
             </Card>

@@ -6,14 +6,9 @@ import { apiGet, demoExams } from "@/lib/api";
 import type { ExamSummaryDto } from "@/lib/types";
 import { ExamCard } from "@/components/exam-card";
 import { SampleQuestion } from "@/components/sample-question";
-import { StudyAtlas } from "@/components/graphics/study-atlas";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 
-export default async function LandingPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
@@ -88,20 +83,17 @@ export default async function LandingPage({
           </div>
 
           <div className="relative mx-auto w-full max-w-xl lg:max-w-none" data-hero>
-            <div
-              className="absolute left-1/2 top-1/2 w-[138%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-70 sm:w-[124%] sm:opacity-80"
-              aria-hidden="true"
-            >
-              <StudyAtlas />
-            </div>
-            <div className="relative">
-              <SampleQuestion dict={dict} locale={locale} />
-            </div>
+            <SampleQuestion dict={dict} locale={locale} />
           </div>
         </div>
       </section>
 
-      <section className="page-container py-20 sm:py-24">
+      <section className="page-container relative py-20 sm:py-24">
+        <div
+          className="pointer-events-none absolute right-0 top-6 -z-10 hidden h-64 w-64 rounded-full bg-accent-200/25 blur-3xl lg:block dark:bg-accent-700/10"
+          data-parallax="30"
+          aria-hidden="true"
+        />
         <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-end" data-reveal>
           <div>
             <p className="eyebrow">{dict.common.tagline}</p>
@@ -176,7 +168,10 @@ export default async function LandingPage({
               ["Coverage", "9/12"],
               ["Consistency", "4 wks"],
             ].map(([label, value]) => (
-              <div key={label} className="rounded-2xl border border-white/55 bg-white/30 px-3 py-3 dark:border-white/10 dark:bg-white/5">
+              <div
+                key={label}
+                className="rounded-2xl border border-white/55 bg-white/30 px-3 py-3 dark:border-white/10 dark:bg-white/5"
+              >
                 <dt className="text-ink-muted">{label}</dt>
                 <dd className="mt-1 font-display text-lg text-ink">{value}</dd>
               </div>

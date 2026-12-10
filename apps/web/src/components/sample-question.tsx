@@ -22,7 +22,7 @@ export function SampleQuestion({ dict, locale }: { dict: Dictionary; locale: Loc
         className="absolute -inset-5 -z-10 rounded-[2.5rem] bg-gradient-to-br from-brand-200/50 via-accent-200/35 to-transparent blur-2xl"
         aria-hidden="true"
       />
-      <div className="glass-panel-strong rounded-[2rem] p-5 sm:p-7">
+      <div className="study-card rounded-[2rem] p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Badge tone="brand">{dict.landing.sampleLabel}</Badge>
           <span className="text-[11px] font-medium tracking-wide text-ink-muted">
