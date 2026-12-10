@@ -20,12 +20,16 @@ illustration and animation layer is part of the product design system, not an op
 | Component | Purpose |
 |---|---|
 | `apps/web/src/components/graphics/exam-glyph.tsx` | Distinct line emblems for Loksewa, Computer Engineering, GRE and TOEFL, with an orbit fallback for new exams. |
+| `apps/web/src/components/graphics/hero-flourish.tsx` | Hand-drawn double underline under the landing headline; ink is revealed by scroll position. |
 | `apps/web/src/components/motion/animations/*.json` | Hand-authored Lottie files for focus, success and loading states. |
 
 ## GSAP
 
 - `components/motion/motion-runtime.tsx` registers `ScrollTrigger` and animates `[data-hero]`
   entrance items, `[data-reveal]` sections and `[data-reveal-group]` card groups.
+- SVG strokes tagged `[data-draw]` are inked in with `stroke-dashoffset`, scrubbed against their
+  nearest `[data-draw-scope]`. The dash state is applied on the client only, so the strokes render
+  complete without JavaScript and stay complete under `prefers-reduced-motion`.
 - `components/motion/animated-number.tsx` counts up scores and readiness values. The animated value
   is `aria-hidden`; a screen-reader copy carries the final value.
 - `ResultView` staggers result cards and the score. `TestRunner` performs a short, non-blocking

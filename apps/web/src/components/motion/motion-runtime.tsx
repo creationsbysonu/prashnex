@@ -64,6 +64,27 @@ export function MotionRuntime() {
           );
         }
 
+        // Scroll-driven ink: hand-drawn SVG strokes draw in as their scope moves through the viewport.
+        const drawPaths = gsap.utils.toArray<SVGPathElement>("main [data-draw]");
+        for (const path of drawPaths) {
+          const length = path.getTotalLength();
+          if (!Number.isFinite(length) || length === 0) continue;
+          gsap.fromTo(
+            path,
+            { strokeDasharray: length, strokeDashoffset: length },
+            {
+              strokeDashoffset: 0,
+              ease: "none",
+              scrollTrigger: {
+                trigger: path.closest("[data-draw-scope]") ?? path,
+                start: "top 85%",
+                end: "bottom 50%",
+                scrub: 0.6,
+              },
+            },
+          );
+        }
+
         const groups = gsap.utils.toArray<HTMLElement>("main [data-reveal-group]");
         for (const group of groups) {
           const items = gsap.utils.toArray<HTMLElement>("[data-reveal-item]", group);

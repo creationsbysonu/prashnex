@@ -5,6 +5,7 @@ import { getDictionary, isLocale, t } from "@/i18n";
 import { apiGet, demoExams } from "@/lib/api";
 import type { ExamSummaryDto } from "@/lib/types";
 import { ExamCard } from "@/components/exam-card";
+import { HeroFlourish } from "@/components/graphics/hero-flourish";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -26,7 +27,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
   return (
     <>
-      <section className="hero-glow relative overflow-hidden">
+      <section className="hero-glow relative overflow-hidden" data-draw-scope>
         <div className="page-container py-16 sm:py-20 lg:py-28">
           <div className="mx-auto max-w-3xl text-center">
             <p className="eyebrow" data-hero>
@@ -42,7 +43,11 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               <span className="block text-accent-700">{dict.landing.titleC}</span>
             </h1>
 
-            <p className="mx-auto mt-7 max-w-2xl text-base leading-8 text-ink-muted sm:text-lg" data-hero>
+            <div data-hero>
+              <HeroFlourish />
+            </div>
+
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-ink-muted sm:text-lg" data-hero>
               {dict.landing.subtitle}
             </p>
 
