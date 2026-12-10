@@ -21,6 +21,7 @@ illustration and animation layer is part of the product design system, not an op
 |---|---|
 | `apps/web/src/components/graphics/exam-glyph.tsx` | Distinct line emblems for Loksewa, Computer Engineering, GRE and TOEFL, with an orbit fallback for new exams. |
 | `apps/web/src/components/graphics/hero-flourish.tsx` | Hand-drawn double underline under the landing headline; ink is revealed by scroll position. |
+| `apps/web/src/components/graphics/footstep-trail.tsx` | Footprints alternating down the landing journey, stamped in walking order as the page scrolls. |
 | `apps/web/src/components/motion/animations/*.json` | Hand-authored Lottie files for focus, success and loading states. |
 
 ## GSAP
@@ -30,9 +31,11 @@ illustration and animation layer is part of the product design system, not an op
 - SVG strokes tagged `[data-draw]` are inked in with `stroke-dashoffset`, scrubbed against their
   nearest `[data-draw-scope]`. The dash state is applied on the client only, so the strokes render
   complete without JavaScript and stay complete under `prefers-reduced-motion`.
-- A `[data-draw-track]` is the longer journey line on the landing page. One scroll trigger draws it
-  down the whole section and lights each `[data-draw-node]` as it passes the 62% viewport band, so
-  the four steps unlock in order with scrolling. Nodes ship marked drawn for the no-JS case.
+- A `[data-draw-track]` is the longer journey route on the landing page. One scrubbed timeline
+  stamps its `[data-footprint]` elements in walking order; `[data-draw-static]` marks a route that
+  is only a trigger and is never inked. A `[data-draw-node]` lights up when the stamped trail has
+  passed it, so the four steps unlock in step with the footprints rather than ahead of them. Nodes
+  ship marked drawn for the no-JS and reduced-motion cases.
 - `components/motion/animated-number.tsx` counts up scores and readiness values. The animated value
   is `aria-hidden`; a screen-reader copy carries the final value.
 - `ResultView` staggers result cards and the score. `TestRunner` performs a short, non-blocking

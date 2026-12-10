@@ -90,48 +90,85 @@ export function MotionRuntime() {
 
         const drawTracks = gsap.utils.toArray<SVGPathElement>("main [data-draw-track]");
         for (const track of drawTracks) {
-          const length = track.getTotalLength();
-          if (!Number.isFinite(length) || length === 0) continue;
           const scope = track.closest("[data-draw-scope]") ?? track;
           const nodes = gsap.utils.toArray<HTMLElement>("[data-draw-node]", scope);
+          const prints = gsap.utils.toArray<HTMLElement>("[data-footprint]", scope);
 
-          // A node lights up as it climbs past the same band where the ink is being drawn (~62% of
-          // the viewport), so the line visually arrives at each step instead of unlocking ahead of it.
+          // Each node sits at a fraction of the trigger range, and lights only once the stamped
+          // trail has travelled that far, so a step is never "achieved" ahead of its footprints.
           let thresholds: number[] = [];
-          const measure = () => {
-            const { scrollY: pageY, innerHeight } = window;
+          const centerOf = (element: HTMLElement) => {
+            const rect = element.getBoundingClientRect();
+            return rect.top + window.scrollY + rect.height / 2;
+          };
+          const measure = (trigger: ScrollTrigger) => {
+            const printCenters = prints.map(centerOf);
+            const span = trigger.end - trigger.start || 1;
             thresholds = nodes.map((node) => {
-              const rect = node.getBoundingClientRect();
-              return rect.top + pageY + rect.height / 2 - innerHeight * 0.62;
+              const center = centerOf(node);
+              // With footprints present, a step unlocks on the print that has just passed it, so ink
+              // and node stay in lockstep. Without prints, fall back to position in the trigger span.
+              if (printCenters.length > 1) {
+                const walked = printCenters.filter((printCenter) => printCenter < center).length;
+                return gsap.utils.clamp(0, 1, walked / (printCenters.length - 1));
+              }
+              return gsap.utils.clamp(0, 1, (center - trigger.start) / span);
             });
           };
-          const paintNodes = (scrollPosition: number) => {
+          const paintNodes = (progress: number) => {
             nodes.forEach((node, index) => {
-              node.dataset.drawn = String(scrollPosition >= (thresholds[index] ?? Infinity));
+              node.dataset.drawn = String(progress >= (thresholds[index] ?? 1));
             });
           };
 
-          measure();
-          const tween = gsap.fromTo(
-            track,
-            { strokeDasharray: length, strokeDashoffset: length },
-            {
-              strokeDashoffset: 0,
-              ease: "none",
-              scrollTrigger: {
-                trigger: scope,
-                start: "top 80%",
-                end: "bottom 55%",
-                scrub: 0.5,
-                onRefresh: (self) => {
-                  measure();
-                  paintNodes(self.scroll());
-                },
-                onUpdate: (self) => paintNodes(self.scroll()),
+          const journey = gsap.timeline({
+            scrollTrigger: {
+              trigger: scope,
+              start: "top 80%",
+              end: "bottom 55%",
+              scrub: 0.5,
+              onRefresh: (self) => {
+                measure(self);
+                paintNodes(self.progress);
               },
+              onUpdate: (self) => paintNodes(self.progress),
             },
-          );
-          if (tween.scrollTrigger) paintNodes(tween.scrollTrigger.scroll());
+          });
+
+          if (journey.scrollTrigger) {
+            measure(journey.scrollTrigger);
+            paintNodes(journey.scrollTrigger.progress);
+          }
+
+          // Footprints are stamped one after another down the trail, in walking order.
+          if (prints.length > 0) {
+            journey.from(
+              prints,
+              {
+                autoAlpha: 0,
+                y: -7,
+                scale: 0.86,
+                transformOrigin: "50% 60%",
+                ease: "back.out(1.6)",
+                duration: 1,
+                stagger: 1,
+              },
+              0,
+            );
+          }
+
+          // A static route (the trail's invisible trigger path) is never inked; plain strokes are.
+          if (!track.hasAttribute("data-draw-static")) {
+            const length = track.getTotalLength();
+            if (Number.isFinite(length) && length > 0) {
+              journey.fromTo(
+                track,
+                { strokeDasharray: length, strokeDashoffset: length },
+                { strokeDashoffset: 0, ease: "none", duration: Math.max(prints.length, 1) },
+                0,
+              );
+            }
+          }
         }
 
         const groups = gsap.utils.toArray<HTMLElement>("main [data-reveal-group]");

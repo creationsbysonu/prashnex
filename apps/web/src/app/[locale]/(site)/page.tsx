@@ -6,6 +6,7 @@ import { apiGet, demoExams } from "@/lib/api";
 import type { ExamSummaryDto } from "@/lib/types";
 import { ExamCard } from "@/components/exam-card";
 import { HeroFlourish } from "@/components/graphics/hero-flourish";
+import { FootstepTrail } from "@/components/graphics/footstep-trail";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -20,10 +21,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       : demoExams.map((exam) => ({ ...exam, languages: [...exam.languages] }));
 
   const steps = [
-    { title: dict.landing.how1Title, body: dict.landing.how1Body },
-    { title: dict.landing.how2Title, body: dict.landing.how2Body },
-    { title: dict.landing.how3Title, body: dict.landing.how3Body },
-    { title: dict.landing.how4Title, body: dict.landing.how4Body },
+    { meta: dict.landing.how1Meta, title: dict.landing.how1Title, body: dict.landing.how1Body },
+    { meta: dict.landing.how2Meta, title: dict.landing.how2Title, body: dict.landing.how2Body },
+    { meta: dict.landing.how3Meta, title: dict.landing.how3Title, body: dict.landing.how3Body },
+    { meta: dict.landing.how4Meta, title: dict.landing.how4Title, body: dict.landing.how4Body },
   ];
 
   return (
@@ -110,23 +111,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           </div>
 
           <div className="relative mt-14 sm:mt-20 lg:mt-24">
-            <svg
-              viewBox="0 0 32 1000"
-              preserveAspectRatio="none"
-              fill="none"
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-6 left-0 h-[calc(100%+3rem)] w-8 text-brand-600/55 lg:left-1/2 lg:-translate-x-1/2 dark:text-brand-300/40"
-            >
-              <path
-                d="M16 6C26 96 6 196 16 296S26 396 16 496 6 696 16 796L16 996"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-                data-draw
-                data-draw-track
-              />
-            </svg>
+            <FootstepTrail />
 
             <ol className="relative space-y-24 sm:space-y-32 lg:space-y-40">
               {steps.map((step, index) => (
@@ -137,7 +122,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                   className="group relative pl-14 sm:pl-24 lg:grid lg:grid-cols-2 lg:items-start lg:gap-20 lg:pl-0"
                 >
                   <span
-                    className="absolute left-0 top-0 grid size-8 place-items-center rounded-full border border-line/80 bg-page text-[11px] font-semibold text-ink-muted shadow-[0_2px_10px_-6px_rgb(18_36_28/0.5)] transition-all duration-500 group-data-[drawn=true]:border-brand-700 group-data-[drawn=true]:bg-brand-700 group-data-[drawn=true]:text-[#f8f5ec] group-data-[drawn=true]:shadow-[0_10px_24px_-14px_rgb(18_36_28/0.9)] lg:left-1/2 lg:-translate-x-1/2"
+                    className="absolute left-0 top-0 z-10 grid size-8 place-items-center rounded-full border border-line/80 bg-page text-[11px] font-semibold text-ink-muted shadow-[0_0_0_7px_var(--color-page),0_2px_10px_-6px_rgb(18_36_28/0.5)] transition-all duration-500 group-data-[drawn=true]:border-brand-700 group-data-[drawn=true]:bg-brand-700 group-data-[drawn=true]:text-[#f8f5ec] group-data-[drawn=true]:shadow-[0_0_0_7px_var(--color-page),0_10px_24px_-14px_rgb(18_36_28/0.9)] lg:left-1/2 lg:-translate-x-1/2"
                     aria-hidden="true"
                   >
                     0{index + 1}
@@ -149,7 +134,18 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                         : "lg:col-start-2 lg:pl-14"
                     }
                   >
-                    <h3 className="font-display text-xl leading-snug tracking-[-0.02em] text-ink sm:text-2xl">
+                    <p
+                      className={`flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-600 group-data-[drawn=true]:text-accent-700 dark:text-accent-300 dark:group-data-[drawn=true]:text-accent-200 ${
+                        index % 2 === 0 ? "lg:justify-end" : ""
+                      }`}
+                    >
+                      <span
+                        className="h-px w-6 bg-current opacity-50 transition-[width] duration-500 group-data-[drawn=true]:w-10"
+                        aria-hidden="true"
+                      />
+                      {step.meta}
+                    </p>
+                    <h3 className="mt-3 font-display text-xl leading-snug tracking-[-0.02em] text-ink sm:text-2xl">
                       {step.title}
                     </h3>
                     <p className="mt-2 max-w-md text-sm leading-7 text-ink-muted lg:inline-block">
