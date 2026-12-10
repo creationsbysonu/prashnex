@@ -50,6 +50,21 @@ const catalog = await request("/exams");
 assert.ok(Array.isArray(catalog.exams) && catalog.exams.length >= 4);
 log(`catalog lists ${catalog.exams.length} exams`);
 
+const vocabDecks = await request("/vocab");
+const deckSlugs = vocabDecks.exams.map((exam) => exam.slug).sort();
+assert.deepEqual(deckSlugs, ["gre", "toefl"], "the vocab bank is GRE and TOEFL only");
+assert.ok(vocabDecks.exams.every((exam) => exam.wordCount > 0));
+const vocabTotal = vocabDecks.exams.reduce((sum, exam) => sum + exam.wordCount, 0);
+assert.ok(vocabTotal >= 500, `expected at least 500 words, found ${vocabTotal}`);
+log(`vocab exposes ${deckSlugs.join(" + ")} with ${vocabTotal} words`);
+
+for (const deck of vocabDecks.exams) {
+  const deckWords = await request(`/vocab/${deck.slug}`);
+  assert.equal(deckWords.words.length, deck.wordCount);
+  assert.equal(new Set(deckWords.words.map((entry) => entry.word.toLowerCase())).size, deck.wordCount);
+}
+log("each vocab deck returns unique words and matches its word count");
+
 const detail = await request("/exams/loksewa");
 assert.ok(detail.subjects.length > 0 && detail.totalQuestions > 0);
 log(`exam detail has ${detail.totalQuestions} published questions`);

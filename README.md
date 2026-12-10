@@ -156,8 +156,8 @@ Implemented and verified in this increment:
   4 MB PNG/JPEG/WebP limits (Vercel's request-body ceiling), and signed-URL delivery in practice
   runners and result review
 - PWA manifest + service worker; responsive, keyboard-accessible runner; reduced-motion support
-- Glass study design system with bespoke study-atlas artwork, exam emblem suite, GSAP entrances/
-  scroll parallax/progress, count-ups, and custom Lottie focus, success and loading animations
+- Glass study design system with a bespoke exam emblem suite, GSAP entrances, scroll parallax/
+  progress, count-ups, and custom Lottie focus, success and loading animations
 - Pure domain engine with 32 tests; API unit tests; end-to-end API smoke test
 - PRD, architecture/ERD, UX flows, delivery plan, ADRs, threat model, test strategy, ops runbooks,
   developer and reviewer guides, launch checklist

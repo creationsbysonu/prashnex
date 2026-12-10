@@ -12,19 +12,15 @@ illustration and animation layer is part of the product design system, not an op
    without JavaScript.
 3. **Progressive enhancement.** The SVG artwork and page content render on the server. GSAP and
    lottie-web are client-only, and the Lottie renderer is dynamically imported when a player mounts.
-4. **No stock-icon language.** Exam emblems, the study atlas and the Lottie files are bespoke
-   vectors drawn on the Prashnex palette.
+4. **No stock-icon language.** Exam emblems and the Lottie files are bespoke vectors drawn on the
+   Prashnex palette.
 
 ## Graphics
 
 | Component | Purpose |
 |---|---|
-| `apps/web/src/components/graphics/study-atlas.tsx` | Hero knowledge constellation: answer chips, progress instrument, orbit guides and pointer parallax. |
 | `apps/web/src/components/graphics/exam-glyph.tsx` | Distinct line emblems for Loksewa, Computer Engineering, GRE and TOEFL, with an orbit fallback for new exams. |
 | `apps/web/src/components/motion/animations/*.json` | Hand-authored Lottie files for focus, success and loading states. |
-
-The study atlas is decorative (`aria-hidden`) and sits behind the interactive sample question. Its
-chips use CSS classes in `apps/web/src/app/globals.css` so they respond to the dark theme.
 
 ## GSAP
 
