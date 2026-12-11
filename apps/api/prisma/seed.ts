@@ -8,7 +8,14 @@ import { PrismaClient } from "@prisma/client";
 import { ROLE_PERMISSIONS, ROLE_LABELS, ROLES } from "@prashnex/types";
 import { TOEFL_QUESTIONS, TOEFL_SETS, TOEFL_SUBJECTS } from "./toefl-content";
 import { GRE_MOCKS, GRE_QUESTIONS, GRE_SUBJECTS } from "./gre-content";
-import { TOEFL_MOCKS, TOEFL_OPEN_QUESTIONS } from "./toefl-mocks";
+import {
+  TOEFL_BUILD_SENTENCE,
+  TOEFL_INTERVIEW,
+  TOEFL_LISTEN_REPEAT,
+  TOEFL_LISTENING_EXTRA,
+  TOEFL_MOCKS,
+  TOEFL_OPEN_QUESTIONS,
+} from "./toefl-mocks";
 import { VOCAB } from "./vocab-content";
 import type { ContentQuestion } from "./content-types";
 
@@ -63,6 +70,8 @@ interface TemplateSectionSeed {
   durationMinutes?: number;
   /** When present the section is a fixed form and uses exactly these questions. */
   questionPublicIds?: string[];
+  /** Official score scale and adaptivity for this section, stored in the template configuration. */
+  scoring?: { scale: string; adaptive: boolean };
 }
 
 interface TemplateSeed {
@@ -492,6 +501,11 @@ const QUESTIONS: DemoQuestion[] = [
   ...TOEFL_QUESTIONS,
   // Open speaking/writing tasks used by the five full TOEFL mocks live in ./toefl-mocks.ts.
   ...TOEFL_OPEN_QUESTIONS,
+  // Official-form building blocks: Build a Sentence, Listen and Repeat and Take an Interview items.
+  ...TOEFL_BUILD_SENTENCE,
+  ...TOEFL_LISTEN_REPEAT,
+  ...TOEFL_LISTENING_EXTRA,
+  ...TOEFL_INTERVIEW,
 ];
 
 const TEMPLATES: TemplateSeed[] = [
@@ -603,50 +617,27 @@ const TEMPLATES: TemplateSeed[] = [
       },
     ],
   })),
-  // Five full-length GRE mocks: analytical writing, verbal reasoning and quantitative reasoning.
+  // Five GRE General Test forms on the official blueprint: 5 sections, 55 items, 1h58m.
   ...GRE_MOCKS.map((mock) => ({
     slug: mock.slug,
     examSlug: "gre",
     name: mock.name,
     description: mock.description,
-    durationMinutes: 100,
-    sections: [
-      {
-        name: "Analytical Writing",
-        instructions:
-          "Write an Analyze an Issue response and an Analyze an Argument response. Responses are stored for your own review and are not auto-scored.",
-        questionCount: mock.awa.length,
-        marksPerQuestion: 1,
-        negativeMarksPerWrong: 0,
-        topicKeys: ["gre:issue-task", "gre:argument-task"],
-        questionPublicIds: mock.awa,
-        durationMinutes: 60,
-      },
-      {
-        name: "Verbal Reasoning",
-        instructions:
-          "Text completion, sentence equivalence and reading comprehension. Choose the best answer for each item.",
-        questionCount: mock.verbal.length,
-        marksPerQuestion: 1,
-        negativeMarksPerWrong: 0,
-        topicKeys: ["gre:text-completion", "gre:sentence-equivalence", "gre:reading-comprehension"],
-        questionPublicIds: mock.verbal,
-        durationMinutes: 20,
-      },
-      {
-        name: "Quantitative Reasoning",
-        instructions:
-          "Arithmetic, algebra, geometry and data analysis. Choose the best answer for each item.",
-        questionCount: mock.quant.length,
-        marksPerQuestion: 1,
-        negativeMarksPerWrong: 0,
-        topicKeys: ["gre:arithmetic", "gre:equations", "gre:geometry", "gre:data-analysis"],
-        questionPublicIds: mock.quant,
-        durationMinutes: 20,
-      },
-    ],
+    durationMinutes: mock.durationMinutes,
+    sections: mock.sections.map((section) => ({
+      name: section.name,
+      instructions: section.instructions,
+      questionCount: section.questionPublicIds.length,
+      marksPerQuestion: 1,
+      negativeMarksPerWrong: 0,
+      topicKeys: section.topicKeys,
+      questionPublicIds: section.questionPublicIds,
+      durationMinutes: section.durationMinutes,
+      scoring: section.scoring,
+    })),
   })),
-  // Five full-length TOEFL iBT mocks covering every ETS section, including speaking and writing.
+  // Five TOEFL iBT 2026 forms on the official blueprint: Reading and Listening in two adaptive
+  // modules each, then Writing and Speaking, 90 minutes total with no scheduled break.
   ...TOEFL_MOCKS.map((mock) => ({
     slug: mock.slug,
     examSlug: "toefl",
@@ -655,20 +646,34 @@ const TEMPLATES: TemplateSeed[] = [
     durationMinutes: mock.durationMinutes,
     sections: [
       {
-        name: "Reading",
+        name: "Reading — Module 1",
         instructions:
-          "Complete the Words, Read in Daily Life and Read an Academic Passage. Choose the best answer for each item.",
-        questionCount: mock.reading.length,
+          "Adaptive module 1. Complete the Words, Read in Daily Life and Read an Academic Passage. 15 minutes; Module 2 adapts to your performance. Scored 1.0–6.0.",
+        questionCount: mock.readingM1.length,
         marksPerQuestion: 1,
         negativeMarksPerWrong: 0,
         topicKeys: ["toefl:complete-the-words", "toefl:read-in-daily-life", "toefl:academic-passage"],
-        questionPublicIds: mock.reading,
+        questionPublicIds: mock.readingM1,
+        durationMinutes: 15,
+        scoring: { scale: "1.0–6.0 (0.5 increments)", adaptive: true },
       },
       {
-        name: "Listening",
+        name: "Reading — Module 2",
         instructions:
-          "All four listening task types. Transcripts are provided in place of audio.",
-        questionCount: mock.listening.length,
+          "Adaptive module 2, matched to Module 1. 15 minutes. Scored 1.0–6.0, averaged with Module 1 into the Reading section band.",
+        questionCount: mock.readingM2.length,
+        marksPerQuestion: 1,
+        negativeMarksPerWrong: 0,
+        topicKeys: ["toefl:complete-the-words", "toefl:read-in-daily-life", "toefl:academic-passage"],
+        questionPublicIds: mock.readingM2,
+        durationMinutes: 15,
+        scoring: { scale: "1.0–6.0 (0.5 increments)", adaptive: true },
+      },
+      {
+        name: "Listening — Module 1",
+        instructions:
+          "Adaptive module 1. Listen and Choose a Response, Listen to a Conversation, Listen to an Announcement and Listen to an Academic Talk. 15 minutes; audio scripts stand in for playback.",
+        questionCount: mock.listeningM1.length,
         marksPerQuestion: 1,
         negativeMarksPerWrong: 0,
         topicKeys: [
@@ -677,13 +682,32 @@ const TEMPLATES: TemplateSeed[] = [
           "toefl:listen-to-an-announcement",
           "toefl:listen-to-an-academic-talk",
         ],
-        questionPublicIds: mock.listening,
+        questionPublicIds: mock.listeningM1,
+        durationMinutes: 15,
+        scoring: { scale: "1.0–6.0 (0.5 increments)", adaptive: true },
+      },
+      {
+        name: "Listening — Module 2",
+        instructions:
+          "Adaptive module 2, matched to Module 1. 14 minutes. Scored 1.0–6.0, averaged with Module 1 into the Listening section band.",
+        questionCount: mock.listeningM2.length,
+        marksPerQuestion: 1,
+        negativeMarksPerWrong: 0,
+        topicKeys: [
+          "toefl:choose-a-response",
+          "toefl:listen-to-a-conversation",
+          "toefl:listen-to-an-announcement",
+          "toefl:listen-to-an-academic-talk",
+        ],
+        questionPublicIds: mock.listeningM2,
+        durationMinutes: 14,
+        scoring: { scale: "1.0–6.0 (0.5 increments)", adaptive: true },
       },
       {
         name: "Writing",
         instructions:
-          "Build a Sentence, Write an Email and Write for an Academic Discussion. The two open tasks are saved for review and are not auto-scored.",
-        questionCount: mock.writingMcq.length + 2,
+          "12 items in 23 minutes: ten Build a Sentence items, one Write an Email (about 120 words) and one Write for an Academic Discussion (at least 100 words). Open responses are saved for review.",
+        questionCount: mock.writing.length,
         marksPerQuestion: 1,
         negativeMarksPerWrong: 0,
         topicKeys: [
@@ -691,17 +715,21 @@ const TEMPLATES: TemplateSeed[] = [
           "toefl:write-an-email",
           "toefl:write-for-an-academic-discussion",
         ],
-        questionPublicIds: [...mock.writingMcq, mock.email, mock.discussion],
+        questionPublicIds: mock.writing,
+        durationMinutes: 23,
+        scoring: { scale: "1.0–6.0 (0.5 increments)", adaptive: false },
       },
       {
         name: "Speaking",
         instructions:
-          "Listen and Repeat and Take an Interview. You will be asked for microphone access; recordings stay on your device and are not auto-scored.",
+          "11 items in 8 minutes: seven Listen and Repeat sentences, then four Take an Interview questions answered in 45 seconds with no preparation. Recordings stay on your device.",
         questionCount: mock.speaking.length,
         marksPerQuestion: 1,
         negativeMarksPerWrong: 0,
         topicKeys: ["toefl:listen-and-repeat", "toefl:take-an-interview"],
         questionPublicIds: mock.speaking,
+        durationMinutes: 8,
+        scoring: { scale: "1.0–6.0 (0.5 increments)", adaptive: false },
       },
     ],
   })),
@@ -1121,13 +1149,24 @@ async function seedTemplates() {
       });
     }
 
+    // Keep the official blueprint (section order, timing, item count and score scale) with the form,
+    // so the exam-standard timing and scoring expectations travel with the template.
+    const config = {
+      negativeMarking: true,
+      releasePolicy: "AFTER_SUBMIT",
+      blueprint: template.sections.map((section, index) => ({
+        order: index + 1,
+        name: section.name,
+        items: section.questionPublicIds?.length ?? section.questionCount,
+        durationMinutes: section.durationMinutes ?? null,
+        scoring: section.scoring ?? null,
+      })),
+    };
+
     await prisma.testConfiguration.upsert({
       where: { templateId: templateRow.id },
-      update: { config: { negativeMarking: true, releasePolicy: "AFTER_SUBMIT" } },
-      create: {
-        templateId: templateRow.id,
-        config: { negativeMarking: true, releasePolicy: "AFTER_SUBMIT" },
-      },
+      update: { config },
+      create: { templateId: templateRow.id, config },
     });
   }
 }
@@ -1229,9 +1268,29 @@ async function seedFlagsAndPlans() {
   });
 }
 
+/**
+ * The GRE retired the Analyze an Argument task. Content no longer ships it, so hide any rows left over
+ * from earlier seeds instead of deleting them (attempt history stays intact).
+ */
+async function retireGreArgumentTask() {
+  const scope = {
+    section: { subject: { syllabusVersion: { exam: { slug: "gre" } } } },
+  } as const;
+  await prisma.topic.updateMany({ where: { slug: "argument-task", ...scope }, data: { isActive: false } });
+  await prisma.syllabusSection.updateMany({
+    where: { slug: "argument-task", subject: { syllabusVersion: { exam: { slug: "gre" } } } },
+    data: { isActive: false },
+  });
+  await prisma.question.updateMany({
+    where: { publicId: { startsWith: "GRE-AWA-ARG" } },
+    data: { status: "ARCHIVED" },
+  });
+}
+
 async function main() {
   await seedRoles();
   await seedCatalog();
+  await retireGreArgumentTask();
   await seedUsers();
   await seedQuestions();
   await seedTemplates();

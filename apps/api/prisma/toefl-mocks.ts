@@ -337,24 +337,379 @@ export const TOEFL_OPEN_QUESTIONS: ContentQuestion[] = [
   ),
 ];
 
+/* ── Official-form pools ────────────────────────────────────────────────────────────────────────
+ * A TOEFL iBT 2026 form carries 12 writing items and 11 speaking items. The pools below supply the
+ * Build a Sentence and speaking items so every full mock matches those official counts.
+ */
+const buildSentence = (
+  id: string,
+  stem: string,
+  explanation: string,
+  options: string[],
+  correctIndex: number,
+): ContentQuestion => ({
+  publicId: id,
+  topicKey: "toefl:build-a-sentence",
+  difficulty: "MEDIUM",
+  kind: "MCQ",
+  estimatedSeconds: 40,
+  stem,
+  explanation,
+  options,
+  correctIndex,
+});
+
+export const TOEFL_BUILD_SENTENCE: ContentQuestion[] = [
+  buildSentence(
+    "TOEFL-W-BS01",
+    "Reply to the question “Do you know where the library is?” Put the words in the best order.",
+    "A reply needs subject + verb + location first, then the polite offer: “Sure — it is next to the science building, and I can walk you there.”",
+    [
+      "Sure, it is next to the science building, and I can walk you there.",
+      "Sure, next to the science building it is, and walk you there I can.",
+      "Sure, and I can walk you there, it is next to the science building.",
+      "Sure, next to is it the science building, and I can there walk you.",
+    ],
+    0,
+  ),
+  buildSentence(
+    "TOEFL-W-BS02",
+    "Reply to the email “Can you send the report by Friday?” Choose the sentence with the words in the best order.",
+    "The reply gives the commitment, the condition, then the reason: “I will send it by Friday, though the final two charts may arrive on Monday.”",
+    [
+      "I will send it by Friday, though the final two charts may arrive on Monday.",
+      "By Friday I will it send, though may arrive the final two charts on Monday.",
+      "I will send it by Friday, though the final two charts on Monday may arrive.",
+      "Though the final two charts may arrive on Monday, by Friday it will send I.",
+    ],
+    0,
+  ),
+  buildSentence(
+    "TOEFL-W-BS03",
+    "A classmate asks, “Was the lecture useful?” Pick the answer whose words are in the correct order.",
+    "The answer states the position, then the evidence, with the comparison kept parallel: “Yes — it explained the method more clearly than the reading did.”",
+    [
+      "Yes, it explained the method more clearly than the reading did.",
+      "Yes, it explained more clearly the method than did the reading.",
+      "Yes, more clearly than the reading did it explained the method.",
+      "Yes, it the method explained more clearly than the reading did.",
+    ],
+    0,
+  ),
+  buildSentence(
+    "TOEFL-W-BS04",
+    "Reply to the message “Are you joining the study group tonight?” Choose the best-ordered sentence.",
+    "A natural reply puts the answer first, then the reason and the alternative time: “I cannot tonight, but I could join you tomorrow after six.”",
+    [
+      "I cannot tonight, but I could join you tomorrow after six.",
+      "Tonight I cannot, but tomorrow after six join you I could.",
+      "I cannot tonight, but join you I could tomorrow after six.",
+      "After six tomorrow, but tonight I cannot join you could.",
+    ],
+    0,
+  ),
+  buildSentence(
+    "TOEFL-W-BS05",
+    "Reply to the professor’s note “Did you finish the lab write-up?” Order the words correctly.",
+    "Report status, then what remains: “I finished the results yesterday, and the discussion is almost done.”",
+    [
+      "I finished the results yesterday, and the discussion is almost done.",
+      "Yesterday the results I finished, and almost done is the discussion.",
+      "I finished yesterday the results, and the discussion almost is done.",
+      "Almost done is the discussion, and the results yesterday finished I.",
+    ],
+    0,
+  ),
+  buildSentence(
+    "TOEFL-W-BS06",
+    "Reply to “Where should we meet before the exam?” Choose the correctly ordered sentence.",
+    "State the place, the time and a hedge in that order: “Let us meet outside the main hall at half past eight, in case the doors open early.”",
+    [
+      "Let us meet outside the main hall at half past eight, in case the doors open early.",
+      "Outside the main hall let us meet, in case early the doors open at half past eight.",
+      "Let us meet at half past eight outside the main hall, in case the early doors open.",
+      "Early the doors open in case, at half past eight let us outside the main hall meet.",
+    ],
+    0,
+  ),
+  buildSentence(
+    "TOEFL-W-BS07",
+    "Reply to the email “Why was your assignment late?” Choose the sentence with the words in the right order.",
+    "Give the cause, the evidence, then the remedy: “The file was corrupted when my laptop restarted, so I have attached an earlier draft.”",
+    [
+      "The file was corrupted when my laptop restarted, so I have attached an earlier draft.",
+      "When my laptop restarted the file corrupted was, so attached an earlier draft I have.",
+      "The file corrupted when my laptop was restarted, so an earlier draft I attached have.",
+      "So attached an earlier draft I have, when my laptop restarted the file was corrupted.",
+    ],
+    0,
+  ),
+  buildSentence(
+    "TOEFL-W-BS08",
+    "A friend asks, “Is the new cafeteria cheaper?” Choose the best-ordered reply.",
+    "Answer with the comparison, then the caveat: “It is cheaper for students, although the portions are smaller than before.”",
+    [
+      "It is cheaper for students, although the portions are smaller than before.",
+      "It is cheaper for students, although smaller the portions are than before.",
+      "Cheaper for students it is, although the portions than before are smaller.",
+      "Although the portions are smaller than before, cheaper for students is it.",
+    ],
+    0,
+  ),
+  buildSentence(
+    "TOEFL-W-BS09",
+    "Reply to the announcement “Sign up for the writing workshop.” Order the words correctly.",
+    "Name the action, the deadline, then the reason: “I signed up this morning because the deadline closes on Friday.”",
+    [
+      "I signed up this morning because the deadline closes on Friday.",
+      "This morning I signed up because on Friday the deadline closes.",
+      "Because the deadline on Friday closes, this morning I up signed.",
+      "I signed up because this morning the deadline on Friday closes.",
+    ],
+    0,
+  ),
+  buildSentence(
+    "TOEFL-W-BS10",
+    "Reply to the question “How long does the bus take?” Choose the correctly ordered sentence.",
+    "Time, route condition, alternative: “About twenty minutes, unless the bridge is busy, in which case allow thirty.”",
+    [
+      "About twenty minutes, unless the bridge is busy, in which case allow thirty.",
+      "About twenty minutes, in which case allow thirty, unless the bridge is busy.",
+      "Unless the bridge busy is, about twenty minutes, in which case allow thirty.",
+      "Allow thirty in which case, unless busy the bridge is, about twenty minutes.",
+    ],
+    0,
+  ),
+];
+
+/** Seven Listen and Repeat sentences, one per official item, graded from a single clause upward. */
+export const TOEFL_LISTEN_REPEAT: ContentQuestion[] = [
+  "The writing centre is on the second floor of the library.",
+  "Please leave your bags at the front desk before you enter the reading room.",
+  "The seminar has been moved to Thursday because the lecture hall is being painted.",
+  "Students who register before the end of the month receive a discount on the laboratory fee.",
+  "Although the first experiment failed, the team repeated it with a larger sample and clearer instructions.",
+  "If the committee approves the proposal, the new tutoring programme will begin in the spring semester.",
+  "What surprised the researchers was not the speed of the change but how consistently it appeared across every region they studied.",
+].map((sentence, index) => ({
+  publicId: `TOEFL-W-RPT${index + 1}`,
+  topicKey: "toefl:listen-and-repeat",
+  difficulty: (index < 2 ? "EASY" : index < 5 ? "MEDIUM" : "HARD") as ContentQuestion["difficulty"],
+  kind: "SPEAKING" as const,
+  stem: `Listen and repeat: "${sentence}" Record the sentence exactly, then compare your recording with the text.`,
+  explanation:
+    "Repeat the sentence in one breath where possible. Keep the sentence stress on the content words and do not add or drop articles.",
+  responseSeconds: 12,
+  estimatedSeconds: 12,
+}));
+
+/** Four Take an Interview questions covering experience, preference, opinion and a hypothetical. */
+export const TOEFL_INTERVIEW: ContentQuestion[] = [
+  {
+    publicId: "TOEFL-W-INT1",
+    topicKey: "toefl:take-an-interview",
+    difficulty: "MEDIUM",
+    kind: "SPEAKING",
+    stem: "Interview question: Describe a course you found difficult and explain how you approached it. Answer in 45 seconds with no preparation.",
+    explanation:
+      "Name the course, one specific difficulty, and the method you used. End with the result so the answer has a clear shape.",
+    responseSeconds: 45,
+    estimatedSeconds: 45,
+  },
+  {
+    publicId: "TOEFL-W-INT2",
+    topicKey: "toefl:take-an-interview",
+    difficulty: "MEDIUM",
+    kind: "SPEAKING",
+    stem: "Interview question: Do you prefer to study in the morning or late at night? Explain your preference in 45 seconds.",
+    explanation:
+      "State the preference first, then give two reasons with a concrete detail such as energy levels, quiet hours or commute.",
+    responseSeconds: 45,
+    estimatedSeconds: 45,
+  },
+  {
+    publicId: "TOEFL-W-INT3",
+    topicKey: "toefl:take-an-interview",
+    difficulty: "HARD",
+    kind: "SPEAKING",
+    stem: "Interview question: Some universities require community service for graduation. Do you agree with this policy? Answer in 45 seconds.",
+    explanation:
+      "Take a position, give one reason grounded in learning or fairness, and briefly answer the strongest objection.",
+    responseSeconds: 45,
+    estimatedSeconds: 45,
+  },
+  {
+    publicId: "TOEFL-W-INT4",
+    topicKey: "toefl:take-an-interview",
+    difficulty: "HARD",
+    kind: "SPEAKING",
+    stem: "Interview question: If you could change one thing about how your school teaches writing, what would it be and why? Answer in 45 seconds.",
+    explanation:
+      "Propose one concrete change, explain the problem it solves, and mention what it would cost to implement.",
+    responseSeconds: 45,
+    estimatedSeconds: 45,
+  },
+];
+
+/**
+ * Seven further listening items, so a full form reaches the official ~47 listening items
+ * (four per practice set × ten sets, plus these). Transcripts stand in for audio.
+ */
+export const TOEFL_LISTENING_EXTRA: ContentQuestion[] = [
+  {
+    publicId: "TOEFL-LX1",
+    topicKey: "toefl:choose-a-response",
+    difficulty: "EASY",
+    kind: "MCQ",
+    estimatedSeconds: 35,
+    stem: "Script — the speaker says: “Would you mind closing the window? The draft is distracting.” Choose the most appropriate reply.",
+    explanation: "“Would you mind” expects a refusal-shaped yes, so “Not at all” means you will happily close it.",
+    options: ["Not at all — I will close it now.", "Yes, I do mind very much.", "I already closed the door.", "The window is on the left."],
+    correctIndex: 0,
+  },
+  {
+    publicId: "TOEFL-LX2",
+    topicKey: "toefl:listen-to-a-conversation",
+    difficulty: "MEDIUM",
+    kind: "MCQ",
+    estimatedSeconds: 45,
+    stem: "Script — Student: “I missed Tuesday's lab because of a dentist appointment.” Advisor: “Bring the form to the office and I'll mark it excused, but you'll still need to complete the practical.” What does the advisor tell the student to do?",
+    explanation: "The advisor names two actions: submit the form for an excused absence, then make up the practical work.",
+    options: [
+      "Submit the form and still complete the practical work.",
+      "Repeat the whole course next semester.",
+      "Ask the dentist to write to the department.",
+      "Attend a different lab session instead.",
+    ],
+    correctIndex: 0,
+  },
+  {
+    publicId: "TOEFL-LX3",
+    topicKey: "toefl:listen-to-an-announcement",
+    difficulty: "MEDIUM",
+    kind: "MCQ",
+    estimatedSeconds: 45,
+    stem: "Script — Announcement: “The east entrance will be closed from Monday for repainting. Please use the north entrance, which opens at seven thirty instead of eight.” What change should students expect?",
+    explanation: "Two details matter: the east entrance closes, and the north entrance opens thirty minutes earlier than before.",
+    options: [
+      "The north entrance opens half an hour earlier than usual.",
+      "All entrances close for the whole week.",
+      "The east entrance opens at seven thirty.",
+      "The library will move to the north building.",
+    ],
+    correctIndex: 0,
+  },
+  {
+    publicId: "TOEFL-LX4",
+    topicKey: "toefl:listen-to-an-academic-talk",
+    difficulty: "HARD",
+    kind: "MCQ",
+    estimatedSeconds: 60,
+    stem: "Script — Professor: “Most histories of the printing press focus on the technology. I want us to consider the paper supply: without cheap rag paper, movable type would have been an expensive curiosity.” What is the professor's main point?",
+    explanation: "The professor reframes the usual technology-first story and argues that cheap paper was the enabling condition.",
+    options: [
+      "A supporting material shaped how quickly printing spread.",
+      "Movable type was never economically viable.",
+      "Historians have ignored the printing press entirely.",
+      "Paper was more expensive than metal type.",
+    ],
+    correctIndex: 0,
+  },
+  {
+    publicId: "TOEFL-LX5",
+    topicKey: "toefl:listen-to-a-conversation",
+    difficulty: "MEDIUM",
+    kind: "MCQ",
+    estimatedSeconds: 45,
+    stem: "Script — Student: “I'd like to switch to the evening section.” Clerk: “That section is full, but there is a waitlist, and two students dropped last week.” What does the clerk imply?",
+    explanation: "The clerk offers a waitlist and notes recent drops, implying the student has a reasonable chance of getting in.",
+    options: [
+      "The student may well get a place if they join the waitlist.",
+      "The evening section has been cancelled.",
+      "The student must wait until next year.",
+      "The daytime section is also full.",
+    ],
+    correctIndex: 0,
+  },
+  {
+    publicId: "TOEFL-LX6",
+    topicKey: "toefl:listen-to-an-academic-talk",
+    difficulty: "MEDIUM",
+    kind: "MCQ",
+    estimatedSeconds: 55,
+    stem: "Script — Lecturer: “Corals look like rock, but they are animals that host algae. When water warms, the algae leave, the coral turns white, and the reef stops growing.” What happens first when water warms?",
+    explanation: "The sequence is explicit: warming water causes the algae to leave, which leads to bleaching and stalled growth.",
+    options: ["The algae leave the coral.", "The reef stops growing.", "The coral turns white.", "The coral becomes rock."],
+    correctIndex: 0,
+  },
+  {
+    publicId: "TOEFL-LX7",
+    topicKey: "toefl:listen-to-an-announcement",
+    difficulty: "EASY",
+    kind: "MCQ",
+    estimatedSeconds: 40,
+    stem: "Script — Announcement: “Because of the forecast, tonight's outdoor film screening moves indoors to the auditorium. Seats are first come, first served.” Why did the screening move?",
+    explanation: "The announcement gives the forecast as the cause and moves the event to the auditorium.",
+    options: [
+      "The weather forecast required an indoor venue.",
+      "The auditorium has better equipment.",
+      "Too few tickets were sold.",
+      "The film was changed at short notice.",
+    ],
+    correctIndex: 0,
+  },
+];
+
+const repeatIds = TOEFL_LISTEN_REPEAT.map((question) => question.publicId);
+const interviewIds = TOEFL_INTERVIEW.map((question) => question.publicId);
+const buildSentenceIds = TOEFL_BUILD_SENTENCE.map((question) => question.publicId);
+
+/**
+ * Five TOEFL iBT 2026 forms: Reading and Listening each split into two adaptive modules, Writing at
+ * the official 12 items (10 Build a Sentence, one email, one academic discussion) and Speaking at the
+ * official 11 items (seven Listen and Repeat, four interview questions). 90 minutes, no break.
+ */
+const readingPool = Array.from({ length: 10 }, (_, set) => set + 1).flatMap((set) =>
+  ["CTW", "DL1", "DL2", "AP1", "AP2"].map((suffix) => `TOEFL-S${set}-${suffix}`),
+);
+const listeningBank = Array.from({ length: 10 }, (_, set) => set + 1).flatMap((set) =>
+  ["LCR", "LCON", "LANN", "LTALK"].map((suffix) => `TOEFL-S${set}-${suffix}`),
+);
+const listeningPool = [...listeningBank, ...TOEFL_LISTENING_EXTRA.map((question) => question.publicId)];
+
+/** Rotate a pool so each form walks the same bank in a different order. */
+const rotated = (pool: string[], offset: number) => [...pool.slice(offset % pool.length), ...pool.slice(0, offset % pool.length)];
+
+/**
+ * Five TOEFL iBT 2026 forms on the official blueprint: 50 reading items in two adaptive modules
+ * (30 min), 47 listening items in two adaptive modules (29 min), 12 writing items (23 min) and
+ * 11 speaking items (8 min) — about 120 items in 90 minutes with no scheduled break.
+ */
 export const TOEFL_MOCKS = [1, 2, 3, 4, 5].map((index) => {
-  const { reading, listening, writingMcq } = mock(index);
+  const { writingMcq } = mock(index);
+  const reading = rotated(readingPool, (index - 1) * 7);
+  const listening = rotated(listeningPool, (index - 1) * 5);
+
   return {
     slug: `toefl-mock-${index}`,
-    name: `TOEFL Full Mock ${index}`,
+    name: `TOEFL iBT — Full Mock ${index}`,
     description:
-      "A complete ETS-format TOEFL iBT mock: reading, listening, writing (sentence building, email and academic discussion) and speaking (listen and repeat, interview) with microphone practice and 30-minute writing tasks.",
-    durationMinutes: 120,
-    reading,
-    listening,
+      "Official 2026 blueprint: 50 reading items in two adaptive modules (30 min), 47 listening items in two adaptive modules (29 min), 12 writing items (23 min) and 11 speaking items (8 min). About 120 items in 90 minutes, no scheduled break.",
+    durationMinutes: 90,
+    readingM1: reading.slice(0, 25),
+    readingM2: reading.slice(25),
+    listeningM1: listening.slice(0, 24),
+    listeningM2: listening.slice(24),
+    writing: [
+      ...buildSentenceIds.slice((index - 1) % buildSentenceIds.length).concat(
+        buildSentenceIds.slice(0, (index - 1) % buildSentenceIds.length),
+      ),
+      `TOEFL-M${index}-WR-EMAIL`,
+      `TOEFL-M${index}-WR-DISC`,
+    ],
+    speaking: [...repeatIds, ...interviewIds],
     writingMcq,
     email: `TOEFL-M${index}-WR-EMAIL`,
     discussion: `TOEFL-M${index}-WR-DISC`,
-    speaking: [
-      `TOEFL-M${index}-SPK1`,
-      `TOEFL-M${index}-SPK2`,
-      `TOEFL-M${index}-SPK3`,
-      `TOEFL-M${index}-SPK4`,
-    ],
   };
 });

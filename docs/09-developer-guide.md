@@ -81,6 +81,28 @@ accounts: `learner@prashnex.dev`, `contributor@prashnex.dev`, `reviewer@prashnex
 - `GET /attempts/:id/result` respects the template's release policy.
 - `GET /learning/dashboard` aggregates results, mastery, due reviews and recommendations.
 
+## 5a. GRE and TOEFL mock blueprints
+
+Full mocks follow the official ETS structures rather than a generic section list. Section order,
+item counts, timing and score scales are pinned in the template definition and mirrored into
+`TestConfiguration.config.blueprint`.
+
+| Form | Sections | Items | Clock | Scores |
+|---|---|---|---|---|
+| GRE General Test | Analytical Writing (1 essay), Verbal 1 (12), Verbal 2 (15), Quant 1 (12), Quant 2 (15) | 55 | 30 + 18 + 23 + 21 + 26 = 118 min | AWA 0–6; Verbal and Quant 130–170 |
+| TOEFL iBT 2026 | Reading modules 1–2, Listening modules 1–2, Writing, Speaking | 25 + 25 + 24 + 23 + 12 + 11 = 120 | 15 + 15 + 15 + 14 + 23 + 8 = 90 min | 1.0–6.0 per skill |
+
+- GRE content lives in `apps/api/prisma/gre-content.ts` (blueprint and mock assembly),
+  `gre-verbal.ts` and `gre-quant.ts` (items). Section 1 of each measure carries the easier half of the
+  items and Section 2 the harder half, standing in for the routing and adaptive modules. The retired
+  Analyze an Argument task is deactivated by the seed.
+- TOEFL content lives in `apps/api/prisma/toefl-content.ts` (ten practice sets),
+  `toefl-mocks.ts` (form assembly plus the Build a Sentence, Listen and Repeat, Take an Interview and
+  extra listening pools). Writing is 10 Build a Sentence items plus one email and one academic
+  discussion; Speaking is seven Listen and Repeat items plus four interview questions.
+- Changing a blueprint means editing the mock assembler and re-running `npm run db:seed`; the seed
+  re-creates sections and pins the resolved question ids.
+
 ## 6. OAuth setup
 
 Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client ID (Web application).
