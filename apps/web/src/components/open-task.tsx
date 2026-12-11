@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Badge, Button } from "@prashnex/ui";
 import { t, type Dictionary } from "@/i18n";
 import type { RunnerQuestion } from "@/lib/types";
 
@@ -13,6 +12,15 @@ interface OpenValue {
 function formatSeconds(total: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
+
+const actionBase =
+  "inline-flex h-9 items-center justify-center border px-3.5 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1e5aa8] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40";
+const actionPrimary =
+  "border-[#1e5aa8] bg-[#1e5aa8] text-white hover:border-[#174a8b] hover:bg-[#174a8b]";
+const actionSecondary =
+  "border-[#b9b9b3] bg-[#f7f7f3] text-[#1f2937] hover:bg-[#ecece6]";
+const actionGhost = "border-transparent text-[#1e5aa8] hover:bg-[#eef4fb]";
+const actionDanger = "border-[#993b33] bg-[#993b33] text-white hover:bg-[#bf574c]";
 
 /** Speaking task: microphone permission, optional camera check, timed recording and playback. */
 export function SpeakingTask({
@@ -191,36 +199,48 @@ export function SpeakingTask({
         : null;
 
   return (
-    <div className="mt-6 space-y-4">
-      <div className="rounded-2xl border border-line/60 bg-white/30 p-4 text-xs leading-5 text-ink-muted dark:bg-white/5">
+    <div className="mt-5 space-y-3">
+      <div className="border border-[#d6d6cf] bg-[#fafaf7] p-3.5 text-[11.5px] leading-5 text-[#4b5563]">
         {dict.runner.openTaskHint}
         <div className="mt-2 flex flex-wrap gap-2">
-          <Badge tone="accent">
+          <span className="border border-[#d3dce8] bg-[#eef4fb] px-2 py-0.5 text-[11px] font-semibold text-[#1e5aa8]">
             {dict.runner.prep}: {question.prepSeconds ?? 0}s
-          </Badge>
-          <Badge tone="neutral">
+          </span>
+          <span className="border border-[#d6d6cf] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#4b5563]">
             {dict.runner.respond}: {question.responseSeconds ?? 45}s
-          </Badge>
+          </span>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-line/70 bg-white/35 p-4 dark:bg-white/5">
+      <div className="border border-[#d6d6cf] bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-ink">{dict.runner.micTitle}</p>
-            <p className="mt-1 max-w-md text-xs leading-5 text-ink-muted">{dict.runner.micBody}</p>
+            <p className="text-[13px] font-bold text-[#111827]">{dict.runner.micTitle}</p>
+            <p className="mt-1 max-w-md text-[11.5px] leading-5 text-[#4b5563]">
+              {dict.runner.micBody}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             {micState === "ready" ? (
-              <Badge tone="success">{dict.runner.micReady}</Badge>
+              <span className="border border-[#2f6b47]/25 bg-[#eef6ef] px-2 py-1 text-[11px] font-semibold text-[#2f6b47]">
+                {dict.runner.micReady}
+              </span>
             ) : (
-              <Button type="button" size="sm" variant="secondary" onClick={() => void enableMic()}>
+              <button
+                type="button"
+                className={`${actionBase} ${actionSecondary}`}
+                onClick={() => void enableMic()}
+              >
                 {dict.runner.micEnable}
-              </Button>
+              </button>
             )}
-            <Button type="button" size="sm" variant="ghost" onClick={() => void toggleCamera()}>
+            <button
+              type="button"
+              className={`${actionBase} ${actionGhost}`}
+              onClick={() => void toggleCamera()}
+            >
               {cameraOn ? dict.runner.cameraReady : dict.runner.cameraEnable}
-            </Button>
+            </button>
           </div>
         </div>
         {cameraOn ? (
@@ -229,64 +249,71 @@ export function SpeakingTask({
             muted
             playsInline
             aria-label={dict.runner.cameraTitle}
-            className="mt-3 h-32 w-44 rounded-xl border border-line/60 object-cover"
+            className="mt-3 h-32 w-44 border border-[#c9c9c2] object-cover"
           />
         ) : null}
-        {cameraError ? <p className="mt-2 text-xs text-danger-700">{cameraError}</p> : null}
+        {cameraError ? <p className="mt-2 text-[11.5px] text-[#b3261e]">{cameraError}</p> : null}
         {micNotice ? (
-          <div className="mt-3">
-            <Alert tone="warning" title={micNotice} />
-          </div>
+          <p
+            role="status"
+            className="mt-3 border border-[#b47c32]/30 bg-[#fdf6e8] px-3 py-2 text-[11.5px] text-[#8a5a1f]"
+          >
+            {micNotice}
+          </p>
         ) : null}
       </div>
 
-      <div className="rounded-2xl border border-line/70 bg-white/35 p-4 dark:bg-white/5">
+      <div className="border border-[#d6d6cf] bg-[#fafaf7] p-4">
         {phase === "idle" ? (
-          <Button type="button" onClick={startPrep}>
+          <button type="button" className={`${actionBase} ${actionPrimary}`} onClick={startPrep}>
             {dict.runner.record}
-          </Button>
+          </button>
         ) : null}
 
         {phase === "prep" ? (
           <div className="text-center">
-            <p className="text-xs uppercase tracking-wide text-ink-muted">{dict.runner.prep}</p>
-            <p className="mt-1 font-display text-4xl tabular-nums text-ink">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6b7280]">
+              {dict.runner.prep}
+            </p>
+            <p className="mt-1 font-mono text-3xl tabular-nums text-[#111827]">
               {formatSeconds(secondsLeft)}
             </p>
-            <Button
+            <button
               type="button"
-              size="sm"
-              variant="secondary"
-              className="mt-3"
+              className={`${actionBase} ${actionSecondary} mt-3`}
               onClick={() => {
                 setPhase("record");
                 setSecondsLeft(question.responseSeconds ?? 45);
               }}
             >
               {dict.runner.prepDone}
-            </Button>
+            </button>
           </div>
         ) : null}
 
         {phase === "record" ? (
           <div className="text-center">
-            <p className="text-xs uppercase tracking-wide text-danger-700">
-              {dict.runner.respond}
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#b3261e]">
+              ● {dict.runner.respond}
             </p>
-            <p className="mt-1 font-display text-4xl tabular-nums text-ink">
+            <p className="mt-1 font-mono text-3xl tabular-nums text-[#111827]">
               {formatSeconds(secondsLeft)}
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <Button type="button" variant="danger" onClick={stopRecording}>
+              <button
+                type="button"
+                className={`${actionBase} ${actionDanger}`}
+                onClick={stopRecording}
+              >
                 {dict.runner.stop}
-              </Button>
+              </button>
             </div>
           </div>
         ) : null}
 
         {phase === "recorded" ? (
           <div className="space-y-3">
-            <p className="text-sm font-medium text-success-700">
+            <p className="text-[12px] font-semibold text-[#2f6b47]">
               {t(dict.runner.recorded, { seconds: recordedSeconds })}
             </p>
             {audioUrl ? (
@@ -296,13 +323,16 @@ export function SpeakingTask({
               </audio>
             ) : null}
             <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" variant="secondary" onClick={() => void startRecording()}>
-                {dict.runner.reRecord}
-              </Button>
-              <Button
+              <button
                 type="button"
-                size="sm"
-                variant="ghost"
+                className={`${actionBase} ${actionSecondary}`}
+                onClick={() => void startRecording()}
+              >
+                {dict.runner.reRecord}
+              </button>
+              <button
+                type="button"
+                className={`${actionBase} ${actionGhost}`}
                 onClick={() => {
                   onChange({ recordingSeconds: 0 });
                   setRecordedSeconds(0);
@@ -310,12 +340,12 @@ export function SpeakingTask({
                 }}
               >
                 {dict.runner.skipSpeaking}
-              </Button>
+              </button>
             </div>
           </div>
         ) : null}
 
-        {error ? <p className="mt-2 text-xs text-danger-700">{error}</p> : null}
+        {error ? <p className="mt-2 text-[11.5px] text-[#b3261e]">{error}</p> : null}
       </div>
     </div>
   );
@@ -338,17 +368,23 @@ export function WritingTask({
   const limit = question.wordLimit ?? 0;
 
   return (
-    <div className="mt-6 space-y-3">
-      <div className="rounded-2xl border border-line/60 bg-white/30 p-4 text-xs leading-5 text-ink-muted dark:bg-white/5">
+    <div className="mt-5 space-y-3">
+      <div className="border border-[#d6d6cf] bg-[#fafaf7] p-3.5 text-[11.5px] leading-5 text-[#4b5563]">
         {dict.runner.openTaskHint}
         <div className="mt-2 flex flex-wrap gap-2">
-          <Badge tone="accent">
+          <span className="border border-[#d3dce8] bg-[#eef4fb] px-2 py-0.5 text-[11px] font-semibold text-[#1e5aa8]">
             {dict.runner.respond}: {Math.round((question.responseSeconds ?? 600) / 60)} min
-          </Badge>
+          </span>
           {limit > 0 ? (
-            <Badge tone={words > limit ? "warning" : "neutral"}>
+            <span
+              className={
+                words > limit
+                  ? "border border-[#b47c32]/30 bg-[#fdf6e8] px-2 py-0.5 text-[11px] font-semibold text-[#8a5a1f]"
+                  : "border border-[#d6d6cf] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#4b5563]"
+              }
+            >
               {t(dict.runner.wordCount, { count: words, limit })}
-            </Badge>
+            </span>
           ) : null}
         </div>
       </div>
@@ -359,13 +395,13 @@ export function WritingTask({
       <textarea
         id={`writing-${question.attemptQuestionId}`}
         value={text}
-        rows={12}
+        rows={14}
         onChange={(event) => onChange({ responseText: event.target.value })}
         placeholder={dict.runner.writingPlaceholder}
-        className="w-full resize-y rounded-2xl border border-line/70 bg-white/45 p-4 text-sm leading-7 text-ink shadow-inner outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-600/40 dark:border-white/10 dark:bg-white/5"
+        className="w-full resize-y border border-[#c9c9c2] bg-white p-4 text-[14px] leading-7 text-[#111827] outline-none transition-colors placeholder:text-[#9ca3af] focus:border-[#1e5aa8] focus:ring-1 focus:ring-[#1e5aa8]"
       />
-      <p className="text-xs text-ink-muted">
-        {limit > 0 ? t(dict.runner.writingHint, { count: limit }) : dict.runner.writingHint}
+      <p className="text-[11px] text-[#6b7280]">
+        {limit > 0 ? t(dict.runner.writingHint, { count: limit }) : dict.runner.writingHintNoLimit}
       </p>
     </div>
   );

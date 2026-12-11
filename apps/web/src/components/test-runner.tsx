@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
-import { Alert, Badge, Button } from "@prashnex/ui";
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ButtonHTMLAttributes, CSSProperties } from "react";
+import { cn } from "@prashnex/ui";
 import { LottiePlayer } from "@/components/motion/lottie-player";
 import studyLoader from "@/components/motion/animations/study-loader.json";
-import { cn } from "@prashnex/ui";
 import { ApiError, apiFetch } from "@/lib/client";
 import { t, type Dictionary, type Locale } from "@/i18n";
 import type { AttemptDto } from "@/lib/types";
@@ -28,6 +26,14 @@ interface Draft {
   savedAt: string;
 }
 
+interface SectionView {
+  id: string | null;
+  name: string;
+  instructions: string | null;
+  durationMinutes: number | null;
+  questionCount: number;
+}
+
 const draftKey = (id: string) => `prashnex:attempt:${id}`;
 
 function formatDuration(totalSeconds: number): string {
@@ -38,6 +44,198 @@ function formatDuration(totalSeconds: number): string {
     return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   }
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+const ExamButton = forwardRef<
+  HTMLButtonElement,
+  ButtonHTMLAttributes<HTMLButtonElement> & {
+    tone?: "primary" | "secondary" | "ghost" | "danger";
+  }
+>(function ExamButton({ tone = "secondary", className, ...props }, ref) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={cn(
+        "inline-flex h-9 items-center justify-center gap-1.5 border px-4 text-[12px] font-semibold tracking-[0.01em] transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--exam-accent)] focus-visible:ring-offset-1",
+        "disabled:cursor-not-allowed disabled:opacity-40",
+        tone === "primary" &&
+          "border-[var(--exam-accent)] bg-[var(--exam-accent)] text-white hover:bg-[var(--exam-accent-dark)] hover:border-[var(--exam-accent-dark)]",
+        tone === "secondary" &&
+          "border-[#b9b9b3] bg-[#f7f7f3] text-[#1f2937] hover:bg-[#ecece6]",
+        tone === "ghost" &&
+          "border-transparent bg-transparent text-[var(--exam-accent)] hover:bg-[#f0f4f9]",
+        tone === "danger" &&
+          "border-[#b3261e]/50 bg-white text-[#b3261e] hover:bg-[#fdf1f0]",
+        className,
+      )}
+      {...props}
+    />
+  );
+});
+
+function ExamCalculator({
+  label,
+  closeLabel,
+  onClose,
+}: {
+  label: string;
+  closeLabel: string;
+  onClose: () => void;
+}) {
+  const [display, setDisplay] = useState("0");
+  const [stored, setStored] = useState<number | null>(null);
+  const [operator, setOperator] = useState<string | null>(null);
+  const [replace, setReplace] = useState(true);
+
+  const format = (value: number) =>
+    Number.isFinite(value) ? String(Number(value.toPrecision(12))) : "Error";
+
+  function compute(a: number, b: number, op: string): number {
+    if (op === "+") return a + b;
+    if (op === "−") return a - b;
+    if (op === "×") return a * b;
+    if (op === "÷") return b === 0 ? Number.NaN : a / b;
+    return b;
+  }
+
+  function digit(value: string) {
+    setDisplay(replace ? value : display === "0" ? value : `${display}${value}`.slice(0, 15));
+    setReplace(false);
+  }
+
+  function decimal() {
+    if (replace) {
+      setDisplay("0.");
+      setReplace(false);
+    } else if (!display.includes(".")) {
+      setDisplay(`${display}.`);
+    }
+  }
+
+  function sign() {
+    setDisplay(display.startsWith("-") ? display.slice(1) : display === "0" ? "0" : `-${display}`);
+  }
+
+  function percent() {
+    setDisplay(format(Number(display) / 100));
+    setReplace(true);
+  }
+
+  function clearAll() {
+    setDisplay("0");
+    setStored(null);
+    setOperator(null);
+    setReplace(true);
+  }
+
+  function choose(next: string) {
+    const value = Number(display);
+    if (stored !== null && operator && !replace) {
+      const result = compute(stored, value, operator);
+      setStored(result);
+      setDisplay(format(result));
+    } else {
+      setStored(value);
+    }
+    setOperator(next);
+    setReplace(true);
+  }
+
+  function equals() {
+    if (stored === null || !operator) return;
+    const result = compute(stored, Number(display), operator);
+    setDisplay(format(result));
+    setStored(null);
+    setOperator(null);
+    setReplace(true);
+  }
+
+  function press(key: string) {
+    if (/^[0-9]$/.test(key)) return digit(key);
+    if (key === ".") return decimal();
+    if (key === "C") return clearAll();
+    if (key === "±") return sign();
+    if (key === "%") return percent();
+    if (key === "=") return equals();
+    return choose(key);
+  }
+
+  const keys = [
+    ["C", "±", "%", "÷"],
+    ["7", "8", "9", "×"],
+    ["4", "5", "6", "−"],
+    ["1", "2", "3", "+"],
+    ["0", ".", "="],
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-[#0f172a]/45 p-4"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="calculator-title"
+        className="w-full max-w-[290px] border border-[#cfcfc8] bg-white shadow-[0_24px_70px_-30px_rgba(15,23,42,0.6)]"
+      >
+        <header className="flex items-center justify-between bg-[var(--exam-bar)] px-3 py-2 text-white">
+          <h2 id="calculator-title" className="text-[12px] font-bold tracking-[0.04em]">
+            {label}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            className="grid size-6 place-items-center border border-white/35 text-[11px] text-white/85 hover:bg-white/10"
+          >
+            ✕
+          </button>
+        </header>
+        <div className="border-b border-[#dcdcd5] bg-[#111827] px-3 py-3 text-right">
+          <p className="h-3 text-[10px] text-white/55">
+            {stored !== null && operator ? `${format(stored)} ${operator}` : ""}
+          </p>
+          <p
+            aria-live="polite"
+            className="truncate font-mono text-[26px] leading-tight tabular-nums text-white"
+          >
+            {display}
+          </p>
+        </div>
+        <div className="grid grid-cols-4 gap-px bg-[#dcdcd5]">
+          {keys.flat().map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => press(key)}
+              className={cn(
+                "h-10 bg-[#f7f7f3] text-[14px] font-semibold text-[#1f2937] transition-colors hover:bg-[#ecece6]",
+                ["÷", "×", "−", "+", "="].includes(key) &&
+                  "bg-[#e8eef7] text-[#1e5aa8] hover:bg-[#dbe6f4]",
+                key === "=" && "col-span-2",
+              )}
+            >
+              {key}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ClockIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
+      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M12 7.5V12l3 1.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 export function TestRunner({
@@ -61,14 +259,18 @@ export function TestRunner({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [directionsOpen, setDirectionsOpen] = useState(false);
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const [sectionStarts, setSectionStarts] = useState<Record<string, number>>({});
 
   const answersRef = useRef<Record<string, AnswerState>>({});
   const dirtyRef = useRef<Set<string>>(new Set());
   const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const autoSubmittedRef = useRef(false);
+  const advancedSectionsRef = useRef<Set<string>>(new Set());
+  const sectionClockLoadedRef = useRef(false);
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
-  const questionContentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     answersRef.current = answers;
@@ -144,6 +346,56 @@ export function TestRunner({
 
   const question = attempt?.questions[index];
 
+  const sections = useMemo<SectionView[]>(() => {
+    if (!attempt) return [];
+    if (attempt.sections.length > 0) {
+      return attempt.sections.map((section) => ({
+        id: section.id,
+        name: section.name,
+        instructions: section.instructions,
+        durationMinutes: section.durationMinutes,
+        questionCount: section.questionCount,
+      }));
+    }
+    const grouped = new Map<string | null, SectionView>();
+    for (const item of attempt.questions) {
+      if (grouped.has(item.sectionId)) continue;
+      grouped.set(item.sectionId, {
+        id: item.sectionId,
+        name: item.sectionId ? item.topic.name : dict.runner.practiceMode,
+        instructions: null,
+        durationMinutes: null,
+        questionCount: 0,
+      });
+    }
+    return [...grouped.values()];
+  }, [attempt, dict.runner.practiceMode]);
+
+  const activeSection = useMemo(
+    () => sections.find((section) => section.id === question?.sectionId) ?? sections[0] ?? null,
+    [sections, question?.sectionId],
+  );
+
+  const sectionIndex = activeSection
+    ? Math.max(
+        0,
+        sections.findIndex((section) => section.id === activeSection.id),
+      )
+    : 0;
+
+  const sectionQuestions = useMemo(() => {
+    if (!attempt) return [];
+    if (!activeSection) return attempt.questions;
+    const scoped = attempt.questions.filter(
+      (item) => item.sectionId === activeSection.id,
+    );
+    return scoped.length > 0 ? scoped : attempt.questions;
+  }, [attempt, activeSection]);
+
+  const sectionPosition = sectionQuestions.findIndex(
+    (item) => item.attemptQuestionId === question?.attemptQuestionId,
+  );
+
   const counts = useMemo(() => {
     const values = Object.values(answers);
     const answered = values.filter(
@@ -157,11 +409,49 @@ export function TestRunner({
     return { answered, marked, unanswered: total - answered, total };
   }, [answers, attempt]);
 
-  const remaining =
+  const globalRemaining =
     attempt?.expiresAt !== null && attempt?.expiresAt !== undefined
       ? Math.max(0, Math.floor((Date.parse(attempt.expiresAt) - now) / 1000))
       : null;
-  const expired = remaining !== null && remaining <= 0;
+
+  const sectionKey = activeSection?.id ?? "practice";
+  const sectionRemaining = useMemo(() => {
+    if (!attempt || !activeSection?.durationMinutes) return null;
+    const startedAt = sectionStarts[sectionKey];
+    if (!startedAt) return null;
+    const spent = Math.floor((now - startedAt) / 1000);
+    return Math.max(0, activeSection.durationMinutes * 60 - spent);
+  }, [attempt, activeSection, sectionKey, sectionStarts, now]);
+
+  const remaining = sectionRemaining ?? globalRemaining;
+  const expired = globalRemaining !== null && globalRemaining <= 0;
+  const hasNextSection = sectionIndex < sections.length - 1;
+
+  const goToSectionPosition = useCallback(
+    (position: number) => {
+      const target = sectionQuestions[position];
+      if (!target || !attempt) return;
+      const globalIndex = attempt.questions.indexOf(target);
+      if (globalIndex >= 0) setIndex(globalIndex);
+      setReviewOpen(false);
+    },
+    [attempt, sectionQuestions],
+  );
+
+  const openNextSection = useCallback(() => {
+    if (!attempt) return;
+    const nextSection = sections[sectionIndex + 1];
+    if (!nextSection) return;
+    const target = attempt.questions.find((item) => item.sectionId === nextSection.id);
+    if (!target) return;
+    setIndex(attempt.questions.indexOf(target));
+    setSectionStarts((current) => {
+      const key = nextSection.id ?? `section-${sectionIndex + 1}`;
+      return current[key] ? current : { ...current, [key]: Date.now() };
+    });
+    setReviewOpen(false);
+    setDirectionsOpen(false);
+  }, [attempt, sections, sectionIndex]);
 
   const saveAnswer = useCallback(
     async (attemptQuestionId: string) => {
@@ -277,11 +567,63 @@ export function TestRunner({
     return () => clearInterval(interval);
   }, [attempt]);
 
+  // Each section runs on its own clock, like the real test. The start time is kept in
+  // localStorage so a refresh mid-section does not hand the learner a fresh clock.
+  useEffect(() => {
+    if (!attempt || sectionClockLoadedRef.current) return;
+    sectionClockLoadedRef.current = true;
+    const storageKey = `prashnex:attempt:${attemptId}:sections`;
+    let stored: Record<string, number> = {};
+    try {
+      stored = JSON.parse(window.localStorage.getItem(storageKey) ?? "{}") as Record<string, number>;
+    } catch {
+      stored = {};
+    }
+    const firstKey = attempt.questions[0]?.sectionId ?? "practice";
+    if (typeof stored[firstKey] !== "number") {
+      const started = Date.parse(attempt.startedAt);
+      const fresh = Number.isFinite(started) && Date.now() - started < 120_000;
+      stored[firstKey] = fresh ? started : Date.now();
+    }
+    setSectionStarts(stored);
+  }, [attempt, attemptId]);
+
+  useEffect(() => {
+    if (Object.keys(sectionStarts).length === 0) return;
+    try {
+      window.localStorage.setItem(
+        `prashnex:attempt:${attemptId}:sections`,
+        JSON.stringify(sectionStarts),
+      );
+    } catch {
+      // Storage can be unavailable; the clock still works for this tab.
+    }
+  }, [attemptId, sectionStarts]);
+
   useEffect(() => {
     if (expired && attempt?.status === "IN_PROGRESS") {
       void submit(true);
     }
   }, [expired, attempt?.status, submit]);
+
+  // Official behaviour: when a section clock reaches zero, the test moves on to the next
+  // section on its own. The final section falls through to the overall attempt expiry.
+  useEffect(() => {
+    if (!attempt || sectionRemaining === null || sectionRemaining > 0) return;
+    if (!activeSection || !hasNextSection) return;
+    const key = activeSection.id ?? `section-${sectionIndex}`;
+    if (advancedSectionsRef.current.has(key)) return;
+    advancedSectionsRef.current.add(key);
+    openNextSection();
+    setDirectionsOpen(true);
+  }, [
+    activeSection,
+    attempt,
+    hasNextSection,
+    openNextSection,
+    sectionIndex,
+    sectionRemaining,
+  ]);
 
   useEffect(() => {
     function onOnline() {
@@ -330,34 +672,18 @@ export function TestRunner({
     if (confirmOpen) confirmButtonRef.current?.focus();
   }, [confirmOpen]);
 
-  useGSAP(
-    () => {
-      if (!question || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      gsap.fromTo(
-        questionContentRef.current,
-        { opacity: 0.35, y: 10 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.38,
-          ease: "power2.out",
-          clearProps: "opacity,transform",
-        },
-      );
-    },
-    { dependencies: [index, question?.attemptQuestionId] },
-  );
-
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (confirmOpen || !attempt || !question) return;
+      if (confirmOpen || reviewOpen || directionsOpen || !attempt || !question) return;
       const target = event.target as HTMLElement | null;
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
 
       if (event.key === "ArrowLeft") {
-        setIndex((current) => Math.max(0, current - 1));
+        goToSectionPosition(Math.max(0, sectionPosition - 1));
       } else if (event.key === "ArrowRight") {
-        setIndex((current) => Math.min(attempt.questions.length - 1, current + 1));
+        if (sectionPosition < sectionQuestions.length - 1) {
+          goToSectionPosition(sectionPosition + 1);
+        }
       } else if (/^[1-6]$/.test(event.key)) {
         const option = question.options[Number(event.key) - 1];
         if (option) {
@@ -372,16 +698,27 @@ export function TestRunner({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [answers, attempt, confirmOpen, question]);
+  }, [
+    answers,
+    attempt,
+    confirmOpen,
+    directionsOpen,
+    goToSectionPosition,
+    question,
+    reviewOpen,
+    sectionPosition,
+    sectionQuestions.length,
+  ]);
 
   if (loadError) {
     return (
       <div className="mx-auto max-w-lg px-4 py-20 text-center">
-        <Alert tone="danger" title={loadError}>
-          <Link href={`/${locale}/dashboard`} className="underline">
+        <div className="border border-[#d8d8d2] bg-white p-6">
+          <p className="text-sm font-semibold text-[#b3261e]">{loadError}</p>
+          <Link href={`/${locale}/dashboard`} className="mt-3 inline-block text-sm underline">
             {dict.common.backToDashboard}
           </Link>
-        </Alert>
+        </div>
       </div>
     );
   }
@@ -406,140 +743,181 @@ export function TestRunner({
     markedForReview: false,
     revision: 0,
   };
-  const isMock = attempt.mode === "MOCK";
-
-  const palette = (
-    <div>
-      <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 lg:grid-cols-5">
-        {attempt.questions.map((item, itemIndex) => {
-          const answer = answers[item.attemptQuestionId];
-          const answered =
-            (answer?.selectedOptionId !== null && answer?.selectedOptionId !== undefined) ||
-            Boolean(answer?.responseText?.trim()) ||
-            (answer?.recordingSeconds !== null && answer?.recordingSeconds !== undefined);
-          const marked = answer?.markedForReview ?? false;
-          return (
-            <button
-              key={item.attemptQuestionId}
-              type="button"
-              onClick={() => {
-                setIndex(itemIndex);
-                setPaletteOpen(false);
-              }}
-              aria-label={`${itemIndex + 1}${answered ? `, ${dict.runner.answered}` : `, ${dict.runner.unanswered}`}${marked ? `, ${dict.runner.marked}` : ""}`}
-              aria-current={itemIndex === index ? "step" : undefined}
-              className={cn(
-                "relative grid size-9 place-items-center rounded-xl border text-xs font-semibold transition-colors",
-                answered
-                  ? "border-brand-700 bg-brand-700 text-white"
-                  : "border-line/70 bg-white/30 text-ink-muted hover:bg-white/55 dark:bg-white/5",
-                itemIndex === index && "ring-2 ring-accent-500 ring-offset-2 ring-offset-surface",
-              )}
-            >
-              {itemIndex + 1}
-              {marked ? (
-                <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-warning-500" />
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-      <div className="mt-4 space-y-1.5 text-xs text-ink-muted">
-        <p className="flex items-center gap-2">
-          <span className="size-2.5 rounded-full bg-brand-700" /> {dict.runner.answered} ({counts.answered})
-        </p>
-        <p className="flex items-center gap-2">
-          <span className="size-2.5 rounded-full border border-line/70 bg-white/40 dark:bg-white/10" />{" "}
-          {dict.runner.unanswered} ({counts.unanswered})
-        </p>
-        <p className="flex items-center gap-2">
-          <span className="size-2.5 rounded-full bg-warning-500" /> {dict.runner.marked} ({counts.marked})
-        </p>
-      </div>
-    </div>
-  );
+  const exam = attempt.template?.slug.startsWith("gre")
+    ? "gre"
+    : attempt.template?.slug.startsWith("toefl")
+      ? "toefl"
+      : "generic";
+  const examVars = {
+    "--exam-accent": exam === "toefl" ? "#0072bc" : "#1e5aa8",
+    "--exam-accent-dark": exam === "toefl" ? "#005c98" : "#174a8b",
+    "--exam-bar": exam === "toefl" ? "#0b3f63" : "#1f2f4d",
+  } as CSSProperties;
+  const timerWarning = remaining !== null && remaining <= 300;
+  const showCalculator =
+    exam === "gre" && Boolean(activeSection?.name.toLowerCase().includes("quantitative"));
+  const answeredInSection = sectionQuestions.filter((item) => {
+    const answer = answers[item.attemptQuestionId];
+    return Boolean(
+      answer &&
+        (answer.selectedOptionId !== null ||
+          answer.responseText?.trim() ||
+          answer.recordingSeconds !== null),
+    );
+  }).length;
+  const statusLabel = saving > 0 ? dict.runner.saving : saveError ? dict.runner.saveError : dict.runner.saved;
 
   return (
-    <div className="flex min-h-dvh flex-col px-3 pb-8 pt-3 sm:px-4">
+    <div
+      className="flex min-h-dvh flex-col bg-[#f1f1ed] text-[#111827]"
+      style={{ ...examVars, fontFamily: "Arial, 'Helvetica Neue', Helvetica, sans-serif" }}
+    >
       <header className="sticky top-0 z-30">
-        <div className="glass-panel-strong mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 rounded-[1.6rem] px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-3">
-            <Link
-              href={`/${locale}/dashboard`}
-              className="grid size-9 place-items-center rounded-full bg-brand-800 font-display text-base text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16)]"
-              aria-label="Prashnex"
-            >
-              P
-            </Link>
-            <div>
-              <p className="text-sm font-semibold text-ink">
-                {attempt.template?.name ?? (isMock ? dict.runner.mockMode : dict.runner.practiceMode)}
-              </p>
-              <p className="text-xs text-ink-muted">
-                {t(dict.runner.questionOf, { current: index + 1, total: counts.total })}
-              </p>
+        <div className="bg-[var(--exam-bar)] text-white">
+          <div className="mx-auto flex h-11 w-full max-w-[1180px] items-center gap-3 px-4">
+            <div className="flex items-baseline gap-2">
+              <span className="text-[15px] font-bold tracking-[0.16em]">
+                {exam === "gre" ? "GRE" : exam === "toefl" ? "TOEFL iBT" : "PRASHNEX"}
+              </span>
+              <span className="hidden text-[10px] uppercase tracking-[0.16em] text-white/65 sm:inline">
+                {exam === "gre"
+                  ? "General Test"
+                  : exam === "toefl"
+                    ? "Practice Test"
+                    : dict.runner.practiceMode}
+              </span>
             </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="rounded-full border border-line/60 bg-white/30 px-3.5 py-1.5 text-right dark:bg-white/5">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-                {remaining === null ? dict.runner.untimed : dict.runner.timeLeft}
-              </p>
-              {remaining !== null ? (
-                <p
-                  role="timer"
-                  aria-label={`${dict.runner.timeLeft} ${formatDuration(remaining)}`}
-                  className={cn(
-                    "font-display text-xl leading-none tabular-nums",
-                    remaining < 60 ? "text-danger-700" : "text-ink",
-                  )}
-                >
-                  {formatDuration(remaining)}
-                </p>
-              ) : null}
+            <span className="h-4 w-px bg-white/25" aria-hidden="true" />
+            <p className="min-w-0 truncate text-[11.5px] text-white/85">
+              {attempt.template?.name ?? dict.runner.practiceMode}
+            </p>
+            <div className="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(true)}
+                disabled={submitting}
+                className="h-7 border border-white/35 px-2.5 text-[11px] font-semibold text-white/90 transition-colors hover:bg-white/10 disabled:opacity-50"
+              >
+                {dict.runner.submit}
+              </button>
             </div>
-            <div aria-live="polite" className="hidden text-xs text-ink-muted sm:block">
-              {saving > 0
-                ? dict.runner.saving
-                : saveError
-                  ? dict.runner.saveError
-                  : dict.runner.saved}
-            </div>
-            <Button onClick={() => setConfirmOpen(true)} disabled={submitting}>
-              {dict.runner.submit}
-            </Button>
           </div>
         </div>
+
+        <div className="border-b border-[#cfcfc8] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
+          <div className="mx-auto flex w-full max-w-[1180px] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2">
+            <div className="min-w-0">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-[#6b7280]">
+                {sections.length > 1
+                  ? t(dict.runner.sectionOf, {
+                      current: sectionIndex + 1,
+                      total: sections.length,
+                    })
+                  : dict.runner.practiceMode}
+              </p>
+              <div className="flex items-center gap-2">
+                <h1 className="max-w-[42ch] truncate text-[14px] font-bold text-[#111827]">
+                  {activeSection?.name ?? dict.runner.practiceMode}
+                </h1>
+                {activeSection?.instructions ? (
+                  <button
+                    type="button"
+                    onClick={() => setDirectionsOpen(true)}
+                    className="text-[11px] font-semibold text-[var(--exam-accent)] underline underline-offset-2 hover:text-[var(--exam-accent-dark)]"
+                  >
+                    {dict.runner.directions}
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <span className="hidden h-8 w-px bg-[#e4e4de] sm:block" aria-hidden="true" />
+
+            <p className="text-[11.5px] font-semibold text-[#4b5563]">
+              {t(dict.runner.questionOf, {
+                current: Math.max(0, sectionPosition) + 1,
+                total: sectionQuestions.length,
+              })}
+            </p>
+
+            <div className="ml-auto flex items-center gap-3">
+              <span
+                aria-live="polite"
+                className="hidden text-[10.5px] text-[#6b7280] md:inline"
+              >
+                {statusLabel}
+              </span>
+              <div
+                className={cn(
+                  "flex items-center gap-2 border px-3 py-1",
+                  timerWarning
+                    ? "border-[#b3261e]/40 bg-[#fdf3f2]"
+                    : "border-[#d5d5ce] bg-[#fbfbf8]",
+                )}
+              >
+                <ClockIcon
+                  className={cn("size-4", timerWarning ? "text-[#b3261e]" : "text-[#4b5563]")}
+                />
+                <div>
+                  <p className="text-[8.5px] font-semibold uppercase tracking-[0.13em] text-[#6b7280]">
+                    {remaining === null ? dict.runner.untimed : dict.runner.timeRemaining}
+                  </p>
+                  {remaining !== null ? (
+                    <p
+                      role="timer"
+                      aria-label={`${dict.runner.timeRemaining} ${formatDuration(remaining)}`}
+                      className={cn(
+                        "font-mono text-[17px] leading-none tabular-nums tracking-[0.02em]",
+                        timerWarning ? "text-[#b3261e]" : "text-[#111827]",
+                      )}
+                    >
+                      {formatDuration(remaining)}
+                    </p>
+                  ) : (
+                    <p className="text-[13px] leading-none text-[#4b5563]">—</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {offline || saveError ? (
-          <div className="mx-auto mt-1.5 max-w-6xl rounded-full border border-warning-700/20 bg-warning-50/90 px-4 py-2 text-center text-xs text-warning-700 backdrop-blur-md dark:bg-warning-700/15 dark:text-warning-50">
+          <div className="border-b border-[#b47c32]/30 bg-[#fdf6e8] px-4 py-1.5 text-center text-[11px] font-medium text-[#8a5a1f]">
             {offline ? dict.runner.offline : dict.runner.saveError}
           </div>
         ) : null}
       </header>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 gap-5 py-4 sm:py-5">
-        <div className="min-w-0 flex-1">
-          {attempt.integrityEnabled ? (
-            <p className="mb-4 rounded-2xl border border-line/60 bg-white/30 px-4 py-2.5 text-xs leading-5 text-ink-muted dark:bg-white/5">
-              {dict.runner.integrityNotice}
-            </p>
-          ) : null}
-
-          <article className="glass-panel rounded-[2rem] p-5 sm:p-8">
-            <div ref={questionContentRef}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Badge tone="neutral">
-                {question.topic.name} · {question.difficulty.toLowerCase()}
-              </Badge>
-              {currentAnswer.markedForReview ? (
-                <Badge tone="warning">{dict.runner.marked}</Badge>
+      <div className="mx-auto flex w-full max-w-[1180px] flex-1 px-3 py-4 sm:px-4 sm:py-6">
+        <article className="min-w-0 flex-1 border border-[#d6d6cf] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e7e7e1] bg-[#fafaf7] px-4 py-2 sm:px-6">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6b7280]">
+              {activeSection?.name ?? dict.runner.practiceMode}
+            </span>
+            <span className="flex items-center gap-3">
+              {showCalculator ? (
+                <button
+                  type="button"
+                  onClick={() => setCalculatorOpen(true)}
+                  className="border border-[#c9c9c2] bg-white px-2 py-1 text-[10.5px] font-semibold text-[var(--exam-accent)] hover:bg-[#eef4fb]"
+                >
+                  {dict.runner.calculator}
+                </button>
               ) : null}
-            </div>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9ca3af]">
+                {question.topic.name} · {question.difficulty.toLowerCase()}
+              </span>
+            </span>
+          </div>
 
-            <h1 className="mt-5 font-sans text-xl font-medium leading-9 tracking-[-0.01em] text-ink sm:text-2xl sm:leading-10" lang={question.language}>
+          <div className="max-w-[860px] px-4 py-5 sm:px-8 sm:py-7">
+            <h2
+              className="whitespace-pre-line text-[15px] leading-7 text-[#111827] sm:text-[16px] sm:leading-7"
+              lang={question.language}
+            >
               {question.stem}
-            </h1>
+            </h2>
 
             {question.assets.length > 0 ? (
               <div className="mt-4 space-y-3">
@@ -554,7 +932,7 @@ export function TestRunner({
                         height={asset.height ?? undefined}
                         loading="lazy"
                         referrerPolicy="no-referrer"
-                        className="max-h-80 w-auto max-w-full rounded-2xl border border-line/60 bg-white/40 object-contain dark:bg-white/5"
+                        className="max-h-80 w-auto max-w-full border border-[#d6d6cf] bg-white object-contain"
                       />
                     </figure>
                   ) : null,
@@ -585,53 +963,59 @@ export function TestRunner({
                 onChange={(update) => updateAnswer(question.attemptQuestionId, update)}
               />
             ) : (
-            <div
-              role="radiogroup"
-              aria-label={t(dict.runner.questionOf, { current: index + 1, total: counts.total })}
-              className="mt-6 space-y-2.5"
-            >
-              {question.options.map((option, optionIndex) => {
-                const selected = currentAnswer.selectedOptionId === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() =>
-                      updateAnswer(question.attemptQuestionId, { selectedOptionId: option.id })
-                    }
-                    className={cn(
-                      "flex w-full items-start gap-3 rounded-2xl border px-4 py-4 text-left transition-all duration-200",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600",
-                      selected
-                        ? "border-brand-700 bg-brand-700 text-white shadow-[0_14px_34px_-20px_rgb(18_36_28/0.95)]"
-                        : "border-white/55 bg-white/25 text-ink hover:border-brand-500/40 hover:bg-white/55 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10",
-                    )}
-                  >
-                    <span
+              <div
+                role="radiogroup"
+                aria-label={t(dict.runner.questionOf, {
+                  current: Math.max(0, sectionPosition) + 1,
+                  total: sectionQuestions.length,
+                })}
+                className="mt-5 space-y-2"
+              >
+                {question.options.map((option, optionIndex) => {
+                  const selected = currentAnswer.selectedOptionId === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() =>
+                        updateAnswer(question.attemptQuestionId, { selectedOptionId: option.id })
+                      }
                       className={cn(
-                        "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border text-xs font-semibold",
+                        "flex w-full items-start gap-3 border px-3.5 py-3 text-left transition-colors duration-150",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--exam-accent)] focus-visible:ring-offset-1",
                         selected
-                          ? "border-white/30 bg-white/15 text-white"
-                          : "border-line/70 bg-white/30 text-ink-muted dark:bg-white/5",
+                          ? "border-[var(--exam-accent)] bg-[#eef4fb]"
+                          : "border-[#c9c9c2] bg-white hover:border-[#8fa6c2] hover:bg-[#f8fafc]",
                       )}
-                      aria-hidden="true"
                     >
-                      {String.fromCharCode(65 + optionIndex)}
-                    </span>
-                    <span className="text-sm leading-6">{option.text}</span>
-                  </button>
-                );
-              })}
-            </div>
+                      <span
+                        className={cn(
+                          "mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-full border text-[10px] font-bold",
+                          selected
+                            ? "border-[var(--exam-accent)] bg-[var(--exam-accent)] text-white"
+                            : "border-[#9a9a92] bg-white text-[#4b5563]",
+                        )}
+                        aria-hidden="true"
+                      >
+                        {String.fromCharCode(65 + optionIndex)}
+                      </span>
+                      <span className="text-[14px] leading-6 text-[#111827]">{option.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
 
             {question.kind === "MCQ" ? (
-              <p className="mt-3 text-xs text-ink-muted">{dict.runner.keyboardHint}</p>
+              <p className="mt-3 text-[11px] text-[#6b7280]">{dict.runner.keyboardHint}</p>
             ) : null}
 
-            <div className="mt-6 rounded-2xl border border-line/50 bg-white/25 px-4 py-3 dark:border-white/10 dark:bg-white/5">
+            <div className="mt-7 border-t border-[#e7e7e1] pt-4">
+              <p className="mb-2 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6b7280]">
+                {dict.runner.studyTools}
+              </p>
               <SavedQuestionActions
                 key={question.attemptQuestionId}
                 questionId={question.questionId}
@@ -640,83 +1024,237 @@ export function TestRunner({
                 labels={dict.saved}
               />
             </div>
-
-            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-line/55 pt-5">
-              <Button
-                variant="ghost"
-                onClick={() => setIndex((current) => Math.max(0, current - 1))}
-                disabled={index === 0}
-              >
-                ← {dict.runner.previous}
-              </Button>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    updateAnswer(question.attemptQuestionId, {
-                      markedForReview: !currentAnswer.markedForReview,
-                    })
-                  }
-                >
-                  {currentAnswer.markedForReview ? dict.runner.unmark : dict.runner.mark}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="lg:hidden"
-                  onClick={() => setPaletteOpen(true)}
-                >
-                  {dict.runner.palette}
-                </Button>
-                <Button
-                  onClick={() =>
-                    setIndex((current) => Math.min(counts.total - 1, current + 1))
-                  }
-                  disabled={index === counts.total - 1}
-                >
-                  {dict.runner.next} →
-                </Button>
-              </div>
-            </div>
-            </div>
-          </article>
-
-        </div>
-
-        <aside className="hidden w-60 shrink-0 lg:block">
-          <div className="glass-panel sticky top-28 rounded-3xl p-5">
-            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-              {dict.runner.palette}
-            </h2>
-            {palette}
           </div>
-        </aside>
+        </article>
       </div>
 
-      {paletteOpen ? (
-        <div className="fixed inset-0 z-40 lg:hidden" role="presentation">
-          <button
-            type="button"
-            aria-label={dict.runner.closePalette}
-            className="absolute inset-0 bg-brand-950/35 backdrop-blur-sm"
-            onClick={() => setPaletteOpen(false)}
-          />
-          <div className="glass-panel-strong absolute inset-x-0 bottom-0 rounded-t-[2rem] p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-ink">{dict.runner.palette}</h2>
-              <Button variant="ghost" size="sm" onClick={() => setPaletteOpen(false)}>
-                {dict.common.close}
-              </Button>
-            </div>
-            {palette}
+      <footer className="sticky bottom-0 z-20 border-t border-[#cfcfc8] bg-[#fbfbf8]/95 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-[1180px] flex-wrap items-center gap-2 px-4 py-2">
+          <label className="flex cursor-pointer select-none items-center gap-2 text-[11.5px] font-semibold text-[#374151]">
+            <input
+              type="checkbox"
+              checked={currentAnswer.markedForReview}
+              onChange={() =>
+                updateAnswer(question.attemptQuestionId, {
+                  markedForReview: !currentAnswer.markedForReview,
+                })
+              }
+              className="size-[15px] accent-[var(--exam-accent)]"
+            />
+            {currentAnswer.markedForReview ? dict.runner.marked : dict.runner.mark}
+          </label>
+
+          <div className="ml-auto flex items-center gap-2">
+            <ExamButton
+              onClick={() => goToSectionPosition(Math.max(0, sectionPosition - 1))}
+              disabled={sectionPosition <= 0}
+            >
+              ← {dict.runner.previous}
+            </ExamButton>
+            <ExamButton tone="ghost" onClick={() => setReviewOpen(true)}>
+              {dict.runner.reviewScreen}
+            </ExamButton>
+            <ExamButton
+              tone="primary"
+              onClick={() => {
+                if (sectionPosition < sectionQuestions.length - 1) {
+                  goToSectionPosition(sectionPosition + 1);
+                } else {
+                  setReviewOpen(true);
+                }
+              }}
+            >
+              {sectionPosition < sectionQuestions.length - 1
+                ? `${dict.runner.next} →`
+                : `${dict.runner.reviewScreen} →`}
+            </ExamButton>
           </div>
         </div>
+      </footer>
+
+      {reviewOpen ? (
+        <div className="fixed inset-0 z-40 overflow-y-auto bg-[#0f172a]/45 p-3 sm:p-8">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="review-title"
+            className="mx-auto w-full max-w-2xl border border-[#cfcfc8] bg-white shadow-[0_24px_70px_-30px_rgba(15,23,42,0.6)]"
+          >
+            <header className="flex items-start justify-between gap-3 border-b border-[#dcdcd5] bg-[#f6f6f2] px-5 py-3">
+              <div>
+                <h2 id="review-title" className="text-[14px] font-bold text-[#111827]">
+                  {dict.runner.reviewScreen}
+                </h2>
+                <p className="mt-0.5 text-[11px] text-[#4b5563]">
+                  {activeSection?.name ?? dict.runner.practiceMode} ·{" "}
+                  {t(dict.runner.questionOf, {
+                    current: Math.max(0, sectionPosition) + 1,
+                    total: sectionQuestions.length,
+                  })}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewOpen(false)}
+                aria-label={dict.common.close}
+                className="grid size-7 place-items-center border border-[#c9c9c2] text-[13px] text-[#4b5563] hover:bg-[#ecece6]"
+              >
+                ✕
+              </button>
+            </header>
+
+            <div className="px-5 py-4">
+              <div className="mb-2 grid grid-cols-[72px_1fr_110px] gap-2 border-b border-[#dcdcd5] pb-1.5 text-[9.5px] font-semibold uppercase tracking-[0.13em] text-[#6b7280]">
+                <span>{dict.runner.questionOf.split("{")[0].trim() || "#"}</span>
+                <span>{dict.runner.status}</span>
+                <span>{dict.runner.marked}</span>
+              </div>
+              <ul className="max-h-[52vh] divide-y divide-[#e7e7e1] overflow-y-auto border-y border-[#e7e7e1]">
+                {sectionQuestions.map((item, itemIndex) => {
+                  const answer = answers[item.attemptQuestionId];
+                  const answered = Boolean(
+                    answer &&
+                      (answer.selectedOptionId !== null ||
+                        answer.responseText?.trim() ||
+                        answer.recordingSeconds !== null),
+                  );
+                  const marked = answer?.markedForReview ?? false;
+                  const current = itemIndex === sectionPosition;
+                  return (
+                    <li key={item.attemptQuestionId}>
+                      <button
+                        type="button"
+                        onClick={() => goToSectionPosition(itemIndex)}
+                        aria-current={current ? "step" : undefined}
+                        className={cn(
+                          "grid w-full grid-cols-[72px_1fr_110px] items-center gap-2 px-2 py-2 text-left text-[12px] transition-colors hover:bg-[#f2f6fb]",
+                          current && "bg-[#eef4fb]",
+                        )}
+                      >
+                        <span className="font-semibold tabular-nums text-[#111827]">
+                          {itemIndex + 1}.
+                        </span>
+                        <span
+                          className={cn(
+                            answered ? "text-[#1f4f3a]" : "text-[#6b7280]",
+                            "flex items-center gap-1.5 font-medium",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "size-2 rounded-full",
+                              answered ? "bg-[#2f6b47]" : "border border-[#9a9a92] bg-white",
+                            )}
+                            aria-hidden="true"
+                          />
+                          {answered ? dict.runner.answered : dict.runner.unanswered}
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#8a5a1f]">
+                          {marked ? `● ${dict.runner.marked}` : "—"}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-3 text-[11px] text-[#4b5563]">
+                {t(dict.runner.answeredCount, { count: answeredInSection })} ·{" "}
+                {t(dict.runner.unansweredCount, {
+                  count: sectionQuestions.length - answeredInSection,
+                })}
+              </p>
+            </div>
+
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#dcdcd5] bg-[#f9f9f5] px-5 py-3">
+              <ExamButton tone="ghost" onClick={() => setReviewOpen(false)}>
+                {dict.common.close}
+              </ExamButton>
+              <div className="flex flex-wrap gap-2">
+                {hasNextSection ? (
+                  <ExamButton tone="primary" onClick={openNextSection}>
+                    {dict.runner.endSection} →
+                  </ExamButton>
+                ) : (
+                  <ExamButton
+                    tone="primary"
+                    onClick={() => {
+                      setReviewOpen(false);
+                      setConfirmOpen(true);
+                    }}
+                  >
+                    {dict.runner.submit}
+                  </ExamButton>
+                )}
+              </div>
+            </footer>
+          </section>
+        </div>
+      ) : null}
+
+      {directionsOpen ? (
+        <div className="fixed inset-0 z-40 overflow-y-auto bg-[#0f172a]/45 p-3 sm:p-8">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="directions-title"
+            className="mx-auto w-full max-w-xl border border-[#cfcfc8] bg-white shadow-[0_24px_70px_-30px_rgba(15,23,42,0.6)]"
+          >
+            <header className="border-b border-[#dcdcd5] bg-[#f6f6f2] px-5 py-3">
+              <h2 id="directions-title" className="text-[14px] font-bold text-[#111827]">
+                {dict.runner.sectionDirections}
+              </h2>
+              <p className="mt-0.5 text-[11px] text-[#4b5563]">
+                {activeSection?.name ?? dict.runner.practiceMode}
+              </p>
+            </header>
+            <div className="px-5 py-4">
+              <p className="whitespace-pre-line text-[13px] leading-6 text-[#1f2937]">
+                {activeSection?.instructions ?? dict.runner.integrityNotice}
+              </p>
+              <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[#e7e7e1] pt-3 text-[11px]">
+                <div>
+                  <dt className="uppercase tracking-[0.12em] text-[#6b7280]">Questions</dt>
+                  <dd className="mt-0.5 text-[13px] font-semibold tabular-nums text-[#111827]">
+                    {sectionQuestions.length}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="uppercase tracking-[0.12em] text-[#6b7280]">
+                    {dict.runner.timeRemaining}
+                  </dt>
+                  <dd className="mt-0.5 text-[13px] font-semibold tabular-nums text-[#111827]">
+                    {activeSection?.durationMinutes
+                      ? `${activeSection.durationMinutes} min`
+                      : dict.runner.untimed}
+                  </dd>
+                </div>
+              </dl>
+              {attempt.integrityEnabled ? (
+                <p className="mt-3 border-t border-[#e7e7e1] pt-3 text-[10.5px] leading-5 text-[#6b7280]">
+                  {dict.runner.integrityNotice}
+                </p>
+              ) : null}
+            </div>
+            <footer className="flex justify-end border-t border-[#dcdcd5] bg-[#f9f9f5] px-5 py-3">
+              <ExamButton tone="primary" onClick={() => setDirectionsOpen(false)}>
+                {dict.common.close}
+              </ExamButton>
+            </footer>
+          </section>
+        </div>
+      ) : null}
+
+      {calculatorOpen ? (
+        <ExamCalculator
+          label={dict.runner.calculator}
+          closeLabel={dict.common.close}
+          onClose={() => setCalculatorOpen(false)}
+        />
       ) : null}
 
       {confirmOpen ? (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-brand-950/40 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0f172a]/50 p-4"
           onKeyDown={(event) => {
             if (event.key === "Escape") setConfirmOpen(false);
           }}
@@ -725,37 +1263,55 @@ export function TestRunner({
             role="dialog"
             aria-modal="true"
             aria-labelledby="submit-title"
-            className="glass-panel-strong w-full max-w-md rounded-3xl p-7"
+            className="w-full max-w-md border border-[#cfcfc8] bg-white shadow-[0_24px_70px_-30px_rgba(15,23,42,0.6)]"
           >
-            <h2 id="submit-title" className="text-lg font-semibold text-ink">
-              {dict.runner.submitTitle}
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-ink-muted">{dict.runner.submitBody}</p>
-            <ul className="mt-4 space-y-1.5 rounded-2xl bg-white/30 p-4 text-sm dark:bg-white/5">
-              <li>{t(dict.runner.answeredCount, { count: counts.answered })}</li>
-              <li>{t(dict.runner.unansweredCount, { count: counts.unanswered })}</li>
-              <li>{t(dict.runner.markedCount, { count: counts.marked })}</li>
-            </ul>
-            {submitError ? (
-              <div className="mt-3">
-                <Alert tone="danger" title={submitError} />
-              </div>
-            ) : null}
-            <div className="mt-5 flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setConfirmOpen(false)} disabled={submitting}>
+            <div className="border-b border-[#dcdcd5] bg-[#f6f6f2] px-5 py-3">
+              <h2 id="submit-title" className="text-[14px] font-bold text-[#111827]">
+                {dict.runner.submitTitle}
+              </h2>
+            </div>
+            <div className="px-5 py-4">
+              <p className="text-[12.5px] leading-6 text-[#4b5563]">{dict.runner.submitBody}</p>
+              <ul className="mt-3 divide-y divide-[#e7e7e1] border-y border-[#e7e7e1] text-[12px]">
+                <li className="flex items-center justify-between py-1.5">
+                  <span>{dict.runner.answered}</span>
+                  <span className="font-semibold tabular-nums">{counts.answered}</span>
+                </li>
+                <li className="flex items-center justify-between py-1.5">
+                  <span>{dict.runner.unanswered}</span>
+                  <span className="font-semibold tabular-nums">{counts.unanswered}</span>
+                </li>
+                <li className="flex items-center justify-between py-1.5">
+                  <span>{dict.runner.marked}</span>
+                  <span className="font-semibold tabular-nums">{counts.marked}</span>
+                </li>
+              </ul>
+              {submitError ? (
+                <p role="alert" className="mt-3 border border-[#b3261e]/30 bg-[#fdf3f2] px-3 py-2 text-[11.5px] text-[#b3261e]">
+                  {submitError}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-[#dcdcd5] bg-[#f9f9f5] px-5 py-3">
+              <ExamButton tone="secondary" onClick={() => setConfirmOpen(false)} disabled={submitting}>
                 {dict.common.cancel}
-              </Button>
-              <Button ref={confirmButtonRef} onClick={() => void submit(false)} disabled={submitting}>
+              </ExamButton>
+              <ExamButton
+                ref={confirmButtonRef}
+                tone="primary"
+                onClick={() => void submit(false)}
+                disabled={submitting}
+              >
                 {submitting ? dict.runner.submitting : dict.runner.confirmSubmit}
-              </Button>
+              </ExamButton>
             </div>
           </div>
         </div>
       ) : null}
 
       {submitting ? (
-        <div className="fixed inset-0 z-40 grid place-items-center bg-page/55 backdrop-blur-md">
-          <p className="text-sm font-medium text-ink" role="status">
+        <div className="fixed inset-0 z-40 grid place-items-center bg-white/70 backdrop-blur-sm">
+          <p className="text-sm font-medium text-[#111827]" role="status">
             {dict.runner.submitting}
           </p>
         </div>

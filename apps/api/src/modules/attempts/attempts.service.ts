@@ -471,10 +471,19 @@ export class AttemptsService {
         ? {
             slug: attempt.template.slug,
             name: attempt.template.name,
+            durationMinutes: attempt.template.durationMinutes,
             releasePolicy: attempt.template.releasePolicy,
             allowResume: attempt.template.allowResume,
           }
         : null,
+      sections: (attempt.template?.sections ?? []).map((section) => ({
+        id: section.id,
+        name: section.name,
+        instructions: section.instructions,
+        sortOrder: section.sortOrder,
+        durationMinutes: section.durationMinutes,
+        questionCount: section.questionCount,
+      })),
       questions: attempt.questions.map((entry) => {
         const translation =
           entry.question.translations.find((item) => item.locale === locale) ??
@@ -528,7 +537,7 @@ export class AttemptsService {
     const attempt = await this.prisma.testAttempt.findFirst({
       where: { id: attemptId, userId },
       include: {
-        template: true,
+        template: { include: { sections: { orderBy: { sortOrder: "asc" } } } },
         questions: {
           orderBy: { position: "asc" },
           include: {

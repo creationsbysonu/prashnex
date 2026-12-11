@@ -216,9 +216,18 @@ export interface AttemptDto {
   template: {
     slug: string;
     name: string;
+    durationMinutes: number;
     releasePolicy: string;
     allowResume: boolean;
   } | null;
+  sections: Array<{
+    id: string;
+    name: string;
+    instructions: string | null;
+    sortOrder: number;
+    durationMinutes: number | null;
+    questionCount: number;
+  }>;
   questions: RunnerQuestion[];
 }
 
