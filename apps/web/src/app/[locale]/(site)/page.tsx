@@ -8,6 +8,8 @@ import { ExamCard } from "@/components/exam-card";
 import { HeroFlourish } from "@/components/graphics/hero-flourish";
 import { FootstepTrail } from "@/components/graphics/footstep-trail";
 import { AnimatedNumber } from "@/components/motion/animated-number";
+import { LottiePlayer } from "@/components/motion/lottie-player";
+import trailBeacon from "@/components/motion/animations/trail-beacon.json";
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -94,11 +96,12 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         className="relative overflow-hidden border-y border-line/40 bg-white/25 py-20 sm:py-28 dark:bg-white/[0.02]"
         data-draw-scope
       >
-        <div
+                <div
           className="pointer-events-none absolute -right-16 top-10 -z-10 h-72 w-72 rounded-full bg-brand-200/30 blur-3xl dark:bg-brand-700/15"
           data-parallax="36"
           aria-hidden="true"
         />
+
 
         <div className="page-container">
           <div className="grid gap-5 lg:grid-cols-[0.95fr_1.05fr] lg:items-end" data-reveal>
@@ -112,6 +115,17 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
           <div className="relative mt-14 sm:mt-20 lg:mt-24">
             <FootstepTrail />
+            <div
+              className="pointer-events-none absolute right-2 top-2 hidden opacity-80 lg:block"
+              data-parallax="16"
+            >
+              <LottiePlayer
+                animationData={trailBeacon}
+                className="size-32 dark:brightness-150"
+                loop
+                label="Animated waypoint beacon marking the study route"
+              />
+            </div>
 
             <ol className="relative space-y-24 sm:space-y-32 lg:space-y-40">
               {steps.map((step, index) => (
@@ -156,6 +170,34 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               ))}
             </ol>
           </div>
+        </div>
+      </section>
+
+      {/* A sideways-scrolling route band: the exams drift past as the section crosses the viewport. */}
+      <section className="relative overflow-hidden border-y border-brand-950/15 bg-brand-950 py-5 text-[#f8f5ec]">
+        <div
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-brand-950 via-brand-950/80 to-transparent sm:w-36"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-brand-950 via-brand-950/80 to-transparent sm:w-36"
+          aria-hidden="true"
+        />
+        <div className="flex w-max items-center gap-7 pr-7" data-scroll-x="150" aria-hidden="true">
+          {[0, 1].map((pass) =>
+            exams.slice(0, 4).map((exam) => (
+              <span key={`${pass}-${exam.slug}`} className="flex items-center gap-7 whitespace-nowrap">
+                <span className="font-display text-sm tracking-[-0.01em] text-[#f8f5ec]/90 sm:text-base">
+                  {locale === "ne" && exam.nameNe ? exam.nameNe : exam.name}
+                </span>
+                <span className="h-px w-10 bg-[#f8f5ec]/25" />
+                <span className="text-[10px] uppercase tracking-[0.22em] text-brand-200/80">
+                  {t(dict.exams.questionsCount, { count: exam.questionCount })}
+                </span>
+                <span className="text-accent-300">◆</span>
+              </span>
+            )),
+          )}
         </div>
       </section>
 

@@ -21,7 +21,7 @@ illustration and animation layer is part of the product design system, not an op
 |---|---|
 | `apps/web/src/components/graphics/exam-glyph.tsx` | Distinct line emblems for Loksewa, Computer Engineering, GRE and TOEFL, with an orbit fallback for new exams. |
 | `apps/web/src/components/graphics/hero-flourish.tsx` | Hand-drawn double underline under the landing headline; ink is revealed by scroll position. |
-| `apps/web/src/components/graphics/footstep-trail.tsx` | Footprints alternating down the landing journey, stamped in walking order as the page scrolls. |
+| `apps/web/src/components/graphics/footstep-trail.tsx` | A winding road with edge stitching and distance ticks, alternating bare footprints stamped in walking order, and a waypoint flag that walks the road with the scroll position. |
 | `apps/web/src/components/motion/animations/*.json` | Hand-authored Lottie files for focus, success and loading states. |
 
 ## GSAP
@@ -31,6 +31,11 @@ illustration and animation layer is part of the product design system, not an op
 - SVG strokes tagged `[data-draw]` are inked in with `stroke-dashoffset`, scrubbed against their
   nearest `[data-draw-scope]`. The dash state is applied on the client only, so the strokes render
   complete without JavaScript and stay complete under `prefers-reduced-motion`.
+- `[data-trail-marker]` inside a route is the walker's waypoint; it travels from the top to the bottom of
+the route on the same scrubbed span as the stamps.
+- `[data-scroll-x]` is a horizontal scroller: the landing page's exam band drifts sideways by the
+  value in `data-scroll-x` as its section crosses the viewport. Content is duplicated for a seamless
+  loop, and both edges are masked with gradients.
 - A `[data-draw-track]` is the longer journey route on the landing page. One scrubbed timeline
   stamps its `[data-footprint]` elements in walking order; `[data-draw-static]` marks a route that
   is only a trigger and is never inked. A `[data-draw-node]` lights up when the stamped trail has
@@ -50,6 +55,10 @@ illustration and animation layer is part of the product design system, not an op
 - IntersectionObserver playback so off-screen animations do not consume CPU;
 - reduced-motion freeze at frame 0 (looping files) or the final frame (one-shot files);
 - full teardown of animation, observer and dynamically loaded module state on unmount.
+
+`animations/trail-beacon.json` is the landing page waypoint: two offset rings ripple out, a clay dot
+orbits the forest core, and the whole file loops in 2 seconds. It sits beside the journey heading and
+freezes on its first frame under reduced motion.
 
 The files were verified in Chrome's SVG renderer, not only parsed as JSON. When adding a Lottie file,
 keep the JSON hand-authored and small, validate it in a browser SVG renderer, and confirm it renders

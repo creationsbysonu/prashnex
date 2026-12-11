@@ -93,6 +93,7 @@ export function MotionRuntime() {
           const scope = track.closest("[data-draw-scope]") ?? track;
           const nodes = gsap.utils.toArray<HTMLElement>("[data-draw-node]", scope);
           const prints = gsap.utils.toArray<HTMLElement>("[data-footprint]", scope);
+          const marker = gsap.utils.toArray<HTMLElement>("[data-trail-marker]", scope)[0];
 
           // Each node sits at a fraction of the trigger range, and lights only once the stamped
           // trail has travelled that far, so a step is never "achieved" ahead of its footprints.
@@ -157,6 +158,22 @@ export function MotionRuntime() {
             );
           }
 
+          // The walker's flag travels the full road over the same scrubbed span as the prints.
+          if (marker?.parentElement) {
+            const rail = marker.parentElement;
+            journey.fromTo(
+              marker,
+              { y: 0 },
+              {
+                y: () => Math.max(0, rail.clientHeight - marker.offsetHeight - 4),
+                ease: "none",
+                duration: Math.max(prints.length, 1),
+                invalidateOnRefresh: true,
+              },
+              0,
+            );
+          }
+
           // A static route (the trail's invisible trigger path) is never inked; plain strokes are.
           if (!track.hasAttribute("data-draw-static")) {
             const length = track.getTotalLength();
@@ -169,6 +186,28 @@ export function MotionRuntime() {
               );
             }
           }
+        }
+
+        // Horizontal scrollers: a strip of content drifts sideways as its section passes, so long
+        // bands of chips read as one continuous route instead of a wrapped grid.
+        const scrollBands = gsap.utils.toArray<HTMLElement>("main [data-scroll-x]");
+        for (const band of scrollBands) {
+          const distance = Number(band.dataset.scrollX ?? "120");
+          if (!Number.isFinite(distance) || distance === 0) continue;
+          gsap.fromTo(
+            band,
+            { x: 0 },
+            {
+              x: -distance,
+              ease: "none",
+              scrollTrigger: {
+                trigger: band.closest("section") ?? band,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 0.8,
+              },
+            },
+          );
         }
 
         const groups = gsap.utils.toArray<HTMLElement>("main [data-reveal-group]");
