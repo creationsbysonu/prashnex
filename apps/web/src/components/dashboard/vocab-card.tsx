@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Badge, Button, Card, Progress } from "@prashnex/ui";
 import { apiFetch } from "@/lib/client";
 import { t, type Locale } from "@/i18n";
 import type { VocabExamDto } from "@/lib/types";
@@ -52,19 +51,33 @@ export function VocabCard({
   const percentage = exam.wordCount > 0 ? Math.round((known / exam.wordCount) * 100) : 0;
 
   return (
-    <Card className="p-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-ink">{title}</h2>
-        <Badge tone="accent">{exam.name}</Badge>
+    <section className="border border-[#cfcfc8] bg-white">
+      <div className="flex items-center justify-between gap-3 border-b border-[#e7e7e1] bg-[#fafaf7] px-4 py-2.5">
+        <h2 className="text-[10px] font-semibold uppercase tracking-[0.15em] text-[#6b7280]">
+          {title}
+        </h2>
+        <span className="border border-[var(--exam-accent)]/40 bg-[#eef4fb] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--exam-accent)]">
+          {exam.name}
+        </span>
       </div>
-      <p className="mt-1 text-xs leading-5 text-ink-muted">{body}</p>
-      <p className="mt-3 text-sm text-ink">{t(masteredLabel, { known, total: exam.wordCount })}</p>
-      <Progress value={percentage} label={title} className="mt-2" />
-      <Link href={`/${locale}/vocab?exam=${exam.slug}`} className="mt-4 inline-flex">
-        <Button size="sm" variant="secondary">
+      <div className="px-4 py-3.5">
+        <p className="text-[11.5px] leading-5 text-[#6b7280]">{body}</p>
+        <p className="mt-2 text-[12.5px] font-semibold text-[#111827]">
+          {t(masteredLabel, { known, total: exam.wordCount })}
+        </p>
+        <div className="mt-2 h-1.5 w-full bg-[#ecece6]" aria-hidden="true">
+          <div
+            className="h-full bg-[var(--exam-accent)]"
+            style={{ width: `${Math.max(0, Math.min(100, percentage))}%` }}
+          />
+        </div>
+        <Link
+          href={`/${locale}/vocab?exam=${exam.slug}`}
+          className="mt-3 inline-flex h-8 items-center border border-[#b9b9b3] bg-[#f7f7f3] px-3 text-[11.5px] font-semibold text-[#1f2937] hover:bg-[#ecece6]"
+        >
           {cta}
-        </Button>
-      </Link>
-    </Card>
+        </Link>
+      </div>
+    </section>
   );
 }

@@ -984,6 +984,13 @@ export class AttemptsService {
       mode: attempt.mode,
       status: attempt.status,
       submittedAt: attempt.submittedAt,
+      template: attempt.template
+        ? {
+            slug: attempt.template.slug,
+            name: attempt.template.name,
+            durationMinutes: attempt.template.durationMinutes,
+          }
+        : null,
       score: {
         score: attempt.result.score,
         maxScore: attempt.result.maxScore,

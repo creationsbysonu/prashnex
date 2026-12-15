@@ -36,6 +36,12 @@ interface SectionView {
 
 const draftKey = (id: string) => `prashnex:attempt:${id}`;
 
+function examKindFromSlug(slug?: string | null): "gre" | "toefl" | "generic" {
+  if (slug?.startsWith("gre")) return "gre";
+  if (slug?.startsWith("toefl")) return "toefl";
+  return "generic";
+}
+
 function formatDuration(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -88,6 +94,10 @@ function ExamCalculator({
   const [stored, setStored] = useState<number | null>(null);
   const [operator, setOperator] = useState<string | null>(null);
   const [replace, setReplace] = useState(true);
+  const [memory, setMemory] = useState<number | null>(null);
+  const pressRef = useRef<(key: string) => void>(() => undefined);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   const format = (value: number) =>
     Number.isFinite(value) ? String(Number(value.toPrecision(12))) : "Error";
@@ -130,6 +140,30 @@ function ExamCalculator({
     setReplace(true);
   }
 
+  function backspace() {
+    if (replace) return;
+    const next = display.length > 1 ? display.slice(0, -1) : "0";
+    setDisplay(next === "-" ? "0" : next);
+    if (next === "0" || next === "-") setReplace(true);
+  }
+
+  function memoryClear() {
+    setMemory(null);
+  }
+
+  function memoryRecall() {
+    if (memory === null) return;
+    setDisplay(format(memory));
+    setReplace(true);
+  }
+
+  function memoryAdd() {
+    const value = Number(display);
+    if (!Number.isFinite(value)) return;
+    setMemory((current) => (current === null ? value : current + value));
+    setReplace(true);
+  }
+
   function choose(next: string) {
     const value = Number(display);
     if (stored !== null && operator && !replace) {
@@ -159,24 +193,56 @@ function ExamCalculator({
     if (key === "±") return sign();
     if (key === "%") return percent();
     if (key === "=") return equals();
+    if (key === "MC") return memoryClear();
+    if (key === "MR") return memoryRecall();
+    if (key === "M+") return memoryAdd();
+    if (key === "⌫") return backspace();
     return choose(key);
   }
+  pressRef.current = press;
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeRef.current();
+        return;
+      }
+      const map: Record<string, string> = {
+        "*": "×",
+        x: "×",
+        X: "×",
+        "/": "÷",
+        "-": "−",
+        "+": "+",
+        Enter: "=",
+        "=": "=",
+        Backspace: "⌫",
+        Delete: "C",
+        Escape: "C",
+      };
+      const mapped = /^[0-9.]$/.test(event.key) ? event.key : map[event.key];
+      if (!mapped) return;
+      event.preventDefault();
+      pressRef.current(mapped);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const keys = [
-    ["C", "±", "%", "÷"],
+    ["C", "⌫", "%", "÷"],
     ["7", "8", "9", "×"],
     ["4", "5", "6", "−"],
     ["1", "2", "3", "+"],
-    ["0", ".", "="],
+    ["0", ".", "±", "="],
   ];
+  const memoryKeys = ["MC", "MR", "M+"];
 
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center bg-[#0f172a]/45 p-4"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
-      }}
-    >
+    <div className="fixed inset-0 z-50 grid place-items-center bg-[#0f172a]/45 p-4">
       <div
         role="dialog"
         aria-modal="true"
@@ -197,8 +263,13 @@ function ExamCalculator({
           </button>
         </header>
         <div className="border-b border-[#dcdcd5] bg-[#111827] px-3 py-3 text-right">
-          <p className="h-3 text-[10px] text-white/55">
-            {stored !== null && operator ? `${format(stored)} ${operator}` : ""}
+          <p className="flex h-3.5 items-center justify-end gap-1.5 text-[10px] text-white/55">
+            {memory !== null ? (
+              <span className="border border-white/30 px-1 text-[9px] font-bold text-white/80">M</span>
+            ) : null}
+            <span>
+              {stored !== null && operator ? `${format(stored)} ${operator}` : ""}
+            </span>
           </p>
           <p
             aria-live="polite"
@@ -206,6 +277,19 @@ function ExamCalculator({
           >
             {display}
           </p>
+        </div>
+        <div className="grid grid-cols-3 gap-px border-b border-[#dcdcd5] bg-[#dcdcd5]">
+          {memoryKeys.map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => press(key)}
+              disabled={memory === null && key !== "M+"}
+              className="h-8 bg-[#eef1f5] text-[11px] font-semibold text-[#374151] transition-colors hover:bg-[#e2e6ec] disabled:opacity-45"
+            >
+              {key}
+            </button>
+          ))}
         </div>
         <div className="grid grid-cols-4 gap-px bg-[#dcdcd5]">
           {keys.flat().map((key) => (
@@ -217,7 +301,6 @@ function ExamCalculator({
                 "h-10 bg-[#f7f7f3] text-[14px] font-semibold text-[#1f2937] transition-colors hover:bg-[#ecece6]",
                 ["÷", "×", "−", "+", "="].includes(key) &&
                   "bg-[#e8eef7] text-[#1e5aa8] hover:bg-[#dbe6f4]",
-                key === "=" && "col-span-2",
               )}
             >
               {key}
@@ -382,6 +465,10 @@ export function TestRunner({
         sections.findIndex((section) => section.id === activeSection.id),
       )
     : 0;
+
+  const exam = examKindFromSlug(attempt?.template?.slug);
+  const listeningLocked =
+    exam === "toefl" && (activeSection?.name ?? "").toLowerCase().includes("listening");
 
   const sectionQuestions = useMemo(() => {
     if (!attempt) return [];
@@ -679,7 +766,7 @@ export function TestRunner({
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
 
       if (event.key === "ArrowLeft") {
-        goToSectionPosition(Math.max(0, sectionPosition - 1));
+        if (!listeningLocked) goToSectionPosition(Math.max(0, sectionPosition - 1));
       } else if (event.key === "ArrowRight") {
         if (sectionPosition < sectionQuestions.length - 1) {
           goToSectionPosition(sectionPosition + 1);
@@ -689,7 +776,7 @@ export function TestRunner({
         if (option) {
           updateAnswer(question.attemptQuestionId, { selectedOptionId: option.id });
         }
-      } else if (event.key.toLowerCase() === "m") {
+      } else if (event.key.toLowerCase() === "m" && !listeningLocked) {
         const current = answers[question.attemptQuestionId];
         updateAnswer(question.attemptQuestionId, {
           markedForReview: !(current?.markedForReview ?? false),
@@ -704,6 +791,7 @@ export function TestRunner({
     confirmOpen,
     directionsOpen,
     goToSectionPosition,
+    listeningLocked,
     question,
     reviewOpen,
     sectionPosition,
@@ -743,11 +831,6 @@ export function TestRunner({
     markedForReview: false,
     revision: 0,
   };
-  const exam = attempt.template?.slug.startsWith("gre")
-    ? "gre"
-    : attempt.template?.slug.startsWith("toefl")
-      ? "toefl"
-      : "generic";
   const examVars = {
     "--exam-accent": exam === "toefl" ? "#0072bc" : "#1e5aa8",
     "--exam-accent-dark": exam === "toefl" ? "#005c98" : "#174a8b",
@@ -1009,7 +1092,9 @@ export function TestRunner({
             )}
 
             {question.kind === "MCQ" ? (
-              <p className="mt-3 text-[11px] text-[#6b7280]">{dict.runner.keyboardHint}</p>
+              <p className="mt-3 text-[11px] text-[#6b7280]">
+                {listeningLocked ? dict.runner.listeningNoBack : dict.runner.keyboardHint}
+              </p>
             ) : null}
 
             <div className="mt-7 border-t border-[#e7e7e1] pt-4">
@@ -1030,24 +1115,30 @@ export function TestRunner({
 
       <footer className="sticky bottom-0 z-20 border-t border-[#cfcfc8] bg-[#fbfbf8]/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-[1180px] flex-wrap items-center gap-2 px-4 py-2">
-          <label className="flex cursor-pointer select-none items-center gap-2 text-[11.5px] font-semibold text-[#374151]">
-            <input
-              type="checkbox"
-              checked={currentAnswer.markedForReview}
-              onChange={() =>
-                updateAnswer(question.attemptQuestionId, {
-                  markedForReview: !currentAnswer.markedForReview,
-                })
-              }
-              className="size-[15px] accent-[var(--exam-accent)]"
-            />
-            {currentAnswer.markedForReview ? dict.runner.marked : dict.runner.mark}
-          </label>
+          {listeningLocked ? (
+            <p className="text-[11.5px] font-medium text-[#6b7280]">
+              {dict.runner.listeningNoBack}
+            </p>
+          ) : (
+            <label className="flex cursor-pointer select-none items-center gap-2 text-[11.5px] font-semibold text-[#374151]">
+              <input
+                type="checkbox"
+                checked={currentAnswer.markedForReview}
+                onChange={() =>
+                  updateAnswer(question.attemptQuestionId, {
+                    markedForReview: !currentAnswer.markedForReview,
+                  })
+                }
+                className="size-[15px] accent-[var(--exam-accent)]"
+              />
+              {currentAnswer.markedForReview ? dict.runner.marked : dict.runner.mark}
+            </label>
+          )}
 
           <div className="ml-auto flex items-center gap-2">
             <ExamButton
               onClick={() => goToSectionPosition(Math.max(0, sectionPosition - 1))}
-              disabled={sectionPosition <= 0}
+              disabled={sectionPosition <= 0 || listeningLocked}
             >
               ← {dict.runner.previous}
             </ExamButton>
@@ -1125,10 +1216,14 @@ export function TestRunner({
                       <button
                         type="button"
                         onClick={() => goToSectionPosition(itemIndex)}
+                        disabled={listeningLocked && itemIndex < sectionPosition}
                         aria-current={current ? "step" : undefined}
                         className={cn(
                           "grid w-full grid-cols-[72px_1fr_110px] items-center gap-2 px-2 py-2 text-left text-[12px] transition-colors hover:bg-[#f2f6fb]",
                           current && "bg-[#eef4fb]",
+                          listeningLocked &&
+                            itemIndex < sectionPosition &&
+                            "cursor-not-allowed opacity-45 hover:bg-transparent",
                         )}
                       >
                         <span className="font-semibold tabular-nums text-[#111827]">

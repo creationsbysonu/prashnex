@@ -236,6 +236,11 @@ export interface ResultDto {
   mode: string;
   status: string;
   submittedAt: string | null;
+  template: {
+    slug: string;
+    name: string;
+    durationMinutes: number;
+  } | null;
   score: {
     score: number;
     maxScore: number;
