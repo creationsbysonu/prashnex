@@ -8,6 +8,7 @@ import { cn } from "@prashnex/ui";
 import { LottiePlayer } from "@/components/motion/lottie-player";
 import studyLoader from "@/components/motion/animations/study-loader.json";
 import { ApiError, apiFetch } from "@/lib/client";
+import { toeflAudioSrc } from "@/lib/toefl-audio";
 import { t, type Dictionary, type Locale } from "@/i18n";
 import type { AttemptDto } from "@/lib/types";
 import { SpeakingTask, WritingTask } from "@/components/open-task";
@@ -322,9 +323,9 @@ function ClockIcon({ className }: { className?: string }) {
 }
 
 /**
- * TOEFL listening items are delivered as transcripts because no recorded audio is bundled.
- * Split the stem into the spoken script and the question so the runner can read the script
- * aloud with the browser's speech synthesiser while the question stays visible.
+ * TOEFL listening items ship with pre-generated audio files named by public id.
+ * Split the stem into the spoken script and the question so the runner can play the audio
+ * while the question stays visible and the transcript is available on demand.
  */
 function parseListeningStem(stem: string): {
   intro: string | null;
@@ -374,52 +375,68 @@ function parseListeningStem(stem: string): {
   return { intro: null, script: blocks.slice(1).join("\n\n"), question: first };
 }
 
-function ListeningPrompt({ stem, dict }: { stem: string; dict: Dictionary }) {
+function ListeningPrompt({
+  stem,
+  publicId,
+  dict,
+}: {
+  stem: string;
+  publicId: string;
+  dict: Dictionary;
+}) {
   const parsed = useMemo(() => parseListeningStem(stem), [stem]);
+  const src = useMemo(() => toeflAudioSrc("listening", publicId), [publicId]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
 
   const stop = useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+      audioRef.current = null;
     }
     setSpeaking(false);
   }, []);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-    setSpeaking(false);
+    stop();
     setShowTranscript(false);
     setUnsupported(false);
-  }, [stem]);
-
-  useEffect(() => stop, [stop]);
+    return stop;
+  }, [publicId, stop]);
 
   if (!parsed) return null;
 
   function play() {
-    if (
-      typeof window === "undefined" ||
-      !("speechSynthesis" in window) ||
-      typeof window.SpeechSynthesisUtterance === "undefined"
-    ) {
+    if (!src || typeof Audio === "undefined") {
       setUnsupported(true);
       setShowTranscript(true);
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new window.SpeechSynthesisUtterance(
-      parsed!.script.replace(/\s+/g, " ").trim(),
-    );
-    utterance.lang = "en-US";
-    utterance.rate = 0.95;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
+    stop();
+    const audio = new Audio(src);
+    audio.preload = "auto";
+    audioRef.current = audio;
+    audio.onended = () => {
+      audioRef.current = null;
+      setSpeaking(false);
+    };
+    audio.onerror = () => {
+      audioRef.current = null;
+      setSpeaking(false);
+      setUnsupported(true);
+      setShowTranscript(true);
+    };
     setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    void audio.play().catch(() => {
+      audioRef.current = null;
+      setSpeaking(false);
+      setUnsupported(true);
+      setShowTranscript(true);
+    });
   }
 
   return (
@@ -1139,7 +1156,7 @@ export function TestRunner({
 
           <div className="max-w-[860px] px-4 py-5 sm:px-8 sm:py-7">
             {listeningPrompt && question.language === "en" ? (
-              <ListeningPrompt stem={question.stem} dict={dict} />
+              <ListeningPrompt stem={question.stem} publicId={question.publicId} dict={dict} />
             ) : (
               <h2
                 className="whitespace-pre-line text-[15px] leading-7 text-[#111827] sm:text-[16px] sm:leading-7"

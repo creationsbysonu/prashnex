@@ -212,7 +212,7 @@ const EXAMS: ExamSeed[] = [
     nameNe: "टोफेल",
     tagline: "Test of English as a Foreign Language",
     description:
-      "Ten fixed practice sets plus five full ETS-format mocks covering reading, listening, writing (sentence building, email and academic discussion) and speaking (listen and repeat, interview) with microphone practice. Listening items are delivered as transcripts; open speaking and writing responses are saved but not auto-scored.",
+      "Ten fixed practice sets plus five full ETS-format mocks covering reading, listening, writing (sentence building, email and academic discussion) and speaking (listen and repeat, interview) with microphone practice. Listening and speaking items include generated audio and transcripts; open speaking and writing responses are saved but not auto-scored.",
     version: "2026",
     subjects: TOEFL_SUBJECTS,
   },
@@ -594,7 +594,7 @@ const TEMPLATES: TemplateSeed[] = [
       {
         name: "Listening",
         instructions:
-          "Listen and Choose a Response, Listen to a Conversation, Listen to an Announcement, and Listen to an Academic Talk. Transcripts are provided in place of audio.",
+          "Listen and Choose a Response, Listen to a Conversation, Listen to an Announcement, and Listen to an Academic Talk. Play the audio, then use the transcript if needed.",
         questionCount: set.listening.length,
         marksPerQuestion: 1,
         negativeMarksPerWrong: 0,

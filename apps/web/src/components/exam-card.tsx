@@ -3,7 +3,7 @@ import { Badge, Card } from "@prashnex/ui";
 import type { Dictionary, Locale } from "@/i18n";
 import { t } from "@/i18n";
 import type { ExamSummaryDto } from "@/lib/types";
-import { isNotesFirstExam } from "@/lib/study-notes";
+import { isNotesFirstExam, mockTestsComingSoon } from "@/lib/study-notes";
 import { ExamGlyph } from "@/components/graphics/exam-glyph";
 
 export function ExamCard({
@@ -17,6 +17,7 @@ export function ExamCard({
 }) {
   const name = locale === "ne" && exam.nameNe ? exam.nameNe : exam.name;
   const notesFirst = isNotesFirstExam(exam.slug);
+  const comingSoon = mockTestsComingSoon(exam.slug);
   return (
     <Card className="group flex h-full flex-col p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
       <div className="flex items-start justify-between gap-3">
@@ -49,7 +50,7 @@ export function ExamCard({
         ) : null}
       </div>
 
-      {notesFirst ? (
+      {comingSoon ? (
         <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full border border-accent-600/25 bg-accent-50/60 px-2.5 py-1 text-[10.5px] font-semibold text-accent-800 dark:bg-accent-900/20 dark:text-accent-200">
           <span className="size-1.5 rounded-full bg-accent-600" aria-hidden="true" />
           {dict.exams.mockSoonShort}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t, type Dictionary } from "@/i18n";
 import type { RunnerQuestion } from "@/lib/types";
+import { toeflAudioSrc } from "@/lib/toefl-audio";
 
 interface OpenValue {
   responseText: string | null;
@@ -59,8 +60,10 @@ export function SpeakingTask({
   const [promptSpeaking, setPromptSpeaking] = useState(false);
   const [promptUnsupported, setPromptUnsupported] = useState(false);
   const promptText = speakingPromptText(question.stem);
+  const promptSrc = toeflAudioSrc("speaking", question.publicId);
 
   const streamRef = useRef<MediaStream | null>(null);
+  const promptAudioRef = useRef<HTMLAudioElement | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -77,29 +80,39 @@ export function SpeakingTask({
   }, []);
 
   const stopPrompt = useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+    const audio = promptAudioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+      promptAudioRef.current = null;
     }
     setPromptSpeaking(false);
   }, []);
 
   function playPrompt() {
-    if (
-      typeof window === "undefined" ||
-      !("speechSynthesis" in window) ||
-      typeof window.SpeechSynthesisUtterance === "undefined"
-    ) {
+    if (!promptSrc || typeof Audio === "undefined") {
       setPromptUnsupported(true);
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new window.SpeechSynthesisUtterance(promptText);
-    utterance.lang = "en-US";
-    utterance.rate = 0.95;
-    utterance.onend = () => setPromptSpeaking(false);
-    utterance.onerror = () => setPromptSpeaking(false);
+    stopPrompt();
+    const audio = new Audio(promptSrc);
+    audio.preload = "auto";
+    promptAudioRef.current = audio;
+    audio.onended = () => {
+      promptAudioRef.current = null;
+      setPromptSpeaking(false);
+    };
+    audio.onerror = () => {
+      promptAudioRef.current = null;
+      setPromptSpeaking(false);
+      setPromptUnsupported(true);
+    };
     setPromptSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    void audio.play().catch(() => {
+      promptAudioRef.current = null;
+      setPromptSpeaking(false);
+      setPromptUnsupported(true);
+    });
   }
 
   useEffect(() => {
@@ -164,6 +177,7 @@ export function SpeakingTask({
     startingRef.current = true;
     try {
       setError(null);
+      stopPrompt();
       if (!(await requestMic()) || !streamRef.current) {
         setPhase("idle");
         return;

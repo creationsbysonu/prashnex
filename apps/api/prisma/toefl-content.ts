@@ -12,8 +12,8 @@
  * be scored objectively (Complete the Words, Daily Life, Academic Passage, the four listening
  * task types, and Build a Sentence). Open-response tasks (Write an Email, Academic Discussion,
  * Listen and Repeat, Take an Interview) are present in the syllabus for completeness but carry
- * no auto-scored items. Listening items are presented as transcripts with the same question
- * focus as the audio task.
+ * no auto-scored items. Listening items ship with pre-generated audio and transcripts with the
+ * same question focus as the audio task.
  *
  * Every set is a fixed form: its sections pin exact question ids so Set 1 is always the same
  * ten items instead of a random draw from a shared pool.

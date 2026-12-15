@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { formatNumber, getDictionary, isLocale, t } from "@/i18n";
 import { apiGet, getSessionUser } from "@/lib/api";
 import type { DashboardDto, RecommendationDto } from "@/lib/types";
-import { isNotesFirstExam } from "@/lib/study-notes";
+import { isNotesFirstExam, mockTestsComingSoon } from "@/lib/study-notes";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { GoalCard } from "@/components/dashboard/goal-card";
 import { VocabCard } from "@/components/dashboard/vocab-card";
@@ -16,7 +16,7 @@ function recommendationHref(
   recommendation: RecommendationDto,
   locale: string,
   fallbackExam: string,
-  notesFirst: boolean,
+  mocksComingSoon: boolean,
 ): string {
   const examSlug = recommendation.examSlug ?? fallbackExam;
   switch (recommendation.code) {
@@ -28,7 +28,7 @@ function recommendationHref(
     case "weak_topic":
       return `/${locale}/practice?mode=topic&exam=${examSlug}&topic=${recommendation.topicId ?? ""}`;
     case "exam_countdown":
-      return notesFirst
+      return mocksComingSoon
         ? `/${locale}/exams/${examSlug}#mock-tests`
         : `/${locale}/practice?exam=${examSlug}&mode=mock`;
     default:
@@ -75,6 +75,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const primaryExam = data.exams[0];
   const examSlug = primaryExam?.slug ?? "";
   const notesFirst = isNotesFirstExam(examSlug);
+  const mocksComingSoon = mockTestsComingSoon(examSlug);
   const target = primaryExam?.daysUntilTarget;
   const exam = examSlug.startsWith("toefl") ? "toefl" : examSlug.startsWith("gre") ? "gre" : "generic";
   const brand = exam === "toefl" ? "TOEFL iBT" : exam === "gre" ? "GRE" : "PRASHNEX";
@@ -181,7 +182,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
               { label: dict.dashboard.quickMistakes, mode: "mistakes" },
               { label: dict.dashboard.quickMock, mode: "mock" },
             ].map((action) => {
-              const soon = notesFirst && action.mode === "mock";
+              const soon = mocksComingSoon && action.mode === "mock";
               return (
                 <Link
                   key={action.mode}
@@ -266,7 +267,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                         </p>
                       </div>
                       <Link
-                        href={recommendationHref(recommendation, locale, examSlug, notesFirst)}
+                        href={recommendationHref(recommendation, locale, examSlug, mocksComingSoon)}
                         className={secondaryAction}
                       >
                         {dict.common.startPractice}

@@ -10,7 +10,7 @@ import { ApiError, apiFetch } from "@/lib/client";
 import Link from "next/link";
 import type { Dictionary, Locale } from "@/i18n";
 import type { ExamDetailDto, ExamSummaryDto, MeDto } from "@/lib/types";
-import { isNotesFirstExam } from "@/lib/study-notes";
+import { mockTestsComingSoon } from "@/lib/study-notes";
 
 type Mode = "quick" | "topic" | "mock" | "diagnostic" | "mistakes";
 
@@ -129,8 +129,8 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
   );
 
   const counts = mode === "diagnostic" || mode === "mistakes" ? [10] : [5, 10, 20];
-  const notesFirst = isNotesFirstExam(examSlug);
-  const mockComingSoon = notesFirst && mode === "mock";
+  const mocksComingSoon = mockTestsComingSoon(examSlug);
+  const mockComingSoon = mocksComingSoon && mode === "mock";
 
   async function start() {
     setError(null);
@@ -138,7 +138,7 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
       setError("Choose a topic to practise.");
       return;
     }
-    if (mode === "mock" && notesFirst) {
+    if (mode === "mock" && mocksComingSoon) {
       setError(dict.exams.mockComingSoonBody);
       return;
     }
@@ -252,7 +252,7 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
                     : "border-line/70 bg-white/30 text-ink-muted hover:border-brand-400/60 hover:bg-white/55 hover:text-ink dark:bg-white/5 dark:hover:bg-white/10",
                 )}
               >
-                {item.id === "mock" && notesFirst
+                {item.id === "mock" && mocksComingSoon
                   ? `${item.label} · ${dict.exams.mockComingSoon}`
                   : item.label}
               </button>
@@ -279,7 +279,7 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
           </div>
         ) : null}
 
-        {mode === "mock" && notesFirst ? (
+        {mode === "mock" && mocksComingSoon ? (
           <div className="mt-6 space-y-3">
             <Label>{dict.exams.mockTests}</Label>
             <div className="rounded-2xl border border-dashed border-accent-600/35 bg-accent-50/40 p-4 dark:bg-accent-900/10">

@@ -332,7 +332,7 @@ const en = {
     showTranscript: "Show transcript",
     hideTranscript: "Hide transcript",
     audioUnsupported:
-      "Audio playback is not supported in this browser. The transcript is shown instead.",
+      "Audio could not be played in this browser. The transcript is shown instead.",
   },
   results: {
     title: "Your result",
@@ -797,7 +797,7 @@ const ne: DictionaryShape = {
     stopAudio: "अडियो रोक्नुहोस्",
     showTranscript: "ट्रान्स्क्रिप्ट देखाउनुहोस्",
     hideTranscript: "ट्रान्स्क्रिप्ट लुकाउनुहोस्",
-    audioUnsupported: "यो ब्राउजरमा अडियो बज्न सक्दैन। ट्रान्स्क्रिप्ट देखाइएको छ।",
+    audioUnsupported: "यो ब्राउजरमा अडियो बजाउन सकिएन। ट्रान्स्क्रिप्ट देखाइएको छ।",
   },
   results: {
     title: "तपाईंको नतिजा",

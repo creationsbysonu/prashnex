@@ -553,7 +553,7 @@ export const TOEFL_INTERVIEW: ContentQuestion[] = [
 
 /**
  * Seven further listening items, so a full form reaches the official ~47 listening items
- * (four per practice set × ten sets, plus these). Transcripts stand in for audio.
+ * (four per practice set × ten sets, plus these). Each item also has a pre-generated audio file.
  */
 export const TOEFL_LISTENING_EXTRA: ContentQuestion[] = [
   {
