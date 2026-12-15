@@ -321,6 +321,147 @@ function ClockIcon({ className }: { className?: string }) {
   );
 }
 
+/**
+ * TOEFL listening items are delivered as transcripts because no recorded audio is bundled.
+ * Split the stem into the spoken script and the question so the runner can read the script
+ * aloud with the browser's speech synthesiser while the question stays visible.
+ */
+function parseListeningStem(stem: string): {
+  intro: string | null;
+  script: string;
+  question: string;
+} | null {
+  const trimmed = stem.trim();
+  // Extra listening items use "Script — ..." paragraphs with the question at the end.
+  if (trimmed.startsWith("Script —")) {
+    const body = trimmed.replace(/^Script —\s*/, "").trim();
+    const chooseReply = body.match(/^(.*?)\s*Choose the most appropriate reply\.?$/i);
+    if (chooseReply && chooseReply[1].trim()) {
+      return {
+        intro: null,
+        script: chooseReply[1].trim(),
+        question: "Choose the most appropriate reply.",
+      };
+    }
+    const split = body.match(
+      /^(.*)(\s+(?:What|Why|How|Which|When|Where|Who|Whom|Whose)\b[^?]*\?)\s*$/,
+    );
+    if (split && split[1].trim()) {
+      return { intro: null, script: split[1].trim(), question: split[2].trim() };
+    }
+    return null;
+  }
+  if (!/^Listen to/i.test(trimmed)) return null;
+  const blocks = trimmed
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+  if (blocks.length < 2) return null;
+  const first = blocks[0];
+  const last = blocks[blocks.length - 1];
+  const looksLikeQuestion =
+    /\?$/.test(last) || /^(What|Why|How|Which|When|Where|Who|Whom|Whose)\b/i.test(last);
+  if (blocks.length >= 3 && looksLikeQuestion) {
+    return {
+      intro: first,
+      script: blocks.slice(1, -1).join("\n\n"),
+      question: last,
+    };
+  }
+  if (blocks.length === 2) {
+    return { intro: null, script: blocks[1], question: first };
+  }
+  return { intro: null, script: blocks.slice(1).join("\n\n"), question: first };
+}
+
+function ListeningPrompt({ stem, dict }: { stem: string; dict: Dictionary }) {
+  const parsed = useMemo(() => parseListeningStem(stem), [stem]);
+  const [speaking, setSpeaking] = useState(false);
+  const [showTranscript, setShowTranscript] = useState(false);
+  const [unsupported, setUnsupported] = useState(false);
+
+  const stop = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+    setShowTranscript(false);
+    setUnsupported(false);
+  }, [stem]);
+
+  useEffect(() => stop, [stop]);
+
+  if (!parsed) return null;
+
+  function play() {
+    if (
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window) ||
+      typeof window.SpeechSynthesisUtterance === "undefined"
+    ) {
+      setUnsupported(true);
+      setShowTranscript(true);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new window.SpeechSynthesisUtterance(
+      parsed!.script.replace(/\s+/g, " ").trim(),
+    );
+    utterance.lang = "en-US";
+    utterance.rate = 0.95;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  return (
+    <div>
+      <h2 className="text-[15px] leading-7 text-[#111827] sm:text-[16px]">{parsed.question}</h2>
+      <div className="mt-4 border border-[#d6d6cf] bg-[#fafaf7] p-3.5 sm:p-4">
+        {parsed.intro && parsed.intro !== parsed.question ? (
+          <p className="text-[12px] leading-5 text-[#4b5563]">{parsed.intro}</p>
+        ) : null}
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={speaking ? stop : play}
+            className="inline-flex h-9 items-center justify-center gap-1.5 border border-[var(--exam-accent)] bg-[var(--exam-accent)] px-3.5 text-[12px] font-semibold text-white transition-colors hover:border-[var(--exam-accent-dark)] hover:bg-[var(--exam-accent-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--exam-accent)] focus-visible:ring-offset-1"
+          >
+            <span aria-hidden="true">{speaking ? "■" : "▶"}</span>
+            {speaking ? dict.runner.stopAudio : dict.runner.playAudio}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowTranscript((current) => !current)}
+            aria-expanded={showTranscript}
+            className="inline-flex h-9 items-center justify-center border border-[#b9b9b3] bg-[#f7f7f3] px-3.5 text-[12px] font-semibold text-[#1f2937] transition-colors hover:bg-[#ecece6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--exam-accent)] focus-visible:ring-offset-1"
+          >
+            {showTranscript ? dict.runner.hideTranscript : dict.runner.showTranscript}
+          </button>
+        </div>
+        {unsupported ? (
+          <p role="status" className="mt-2 text-[11px] text-[#8a5a1f]">
+            {dict.runner.audioUnsupported}
+          </p>
+        ) : null}
+        {showTranscript ? (
+          <p className="mt-3 whitespace-pre-line border-t border-[#e7e7e1] pt-3 text-[13px] leading-6 text-[#374151]">
+            {parsed.script}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function TestRunner({
   attemptId,
   locale,
@@ -837,6 +978,8 @@ export function TestRunner({
     "--exam-bar": exam === "toefl" ? "#0b3f63" : "#1f2f4d",
   } as CSSProperties;
   const timerWarning = remaining !== null && remaining <= 300;
+  const listeningPrompt =
+    exam === "toefl" && question.kind === "MCQ" ? parseListeningStem(question.stem) : null;
   const showCalculator =
     exam === "gre" && Boolean(activeSection?.name.toLowerCase().includes("quantitative"));
   const answeredInSection = sectionQuestions.filter((item) => {
@@ -995,12 +1138,16 @@ export function TestRunner({
           </div>
 
           <div className="max-w-[860px] px-4 py-5 sm:px-8 sm:py-7">
-            <h2
-              className="whitespace-pre-line text-[15px] leading-7 text-[#111827] sm:text-[16px] sm:leading-7"
-              lang={question.language}
-            >
-              {question.stem}
-            </h2>
+            {listeningPrompt && question.language === "en" ? (
+              <ListeningPrompt stem={question.stem} dict={dict} />
+            ) : (
+              <h2
+                className="whitespace-pre-line text-[15px] leading-7 text-[#111827] sm:text-[16px] sm:leading-7"
+                lang={question.language}
+              >
+                {question.stem}
+              </h2>
+            )}
 
             {question.assets.length > 0 ? (
               <div className="mt-4 space-y-3">

@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { formatNumber, getDictionary, isLocale, t } from "@/i18n";
 import { apiGet, getSessionUser } from "@/lib/api";
 import type { DashboardDto, RecommendationDto } from "@/lib/types";
+import { isNotesFirstExam } from "@/lib/study-notes";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { GoalCard } from "@/components/dashboard/goal-card";
 import { VocabCard } from "@/components/dashboard/vocab-card";
@@ -15,19 +16,23 @@ function recommendationHref(
   recommendation: RecommendationDto,
   locale: string,
   fallbackExam: string,
+  notesFirst: boolean,
 ): string {
+  const examSlug = recommendation.examSlug ?? fallbackExam;
   switch (recommendation.code) {
     case "diagnostic":
-      return `/${locale}/practice?exam=${recommendation.examSlug ?? fallbackExam}&mode=diagnostic`;
+      return `/${locale}/practice?exam=${examSlug}&mode=diagnostic`;
     case "review_mistakes":
     case "spaced_review":
       return `/${locale}/practice?mode=mistakes${fallbackExam ? `&exam=${fallbackExam}` : ""}`;
     case "weak_topic":
-      return `/${locale}/practice?mode=topic&exam=${recommendation.examSlug ?? fallbackExam}&topic=${recommendation.topicId ?? ""}`;
+      return `/${locale}/practice?mode=topic&exam=${examSlug}&topic=${recommendation.topicId ?? ""}`;
     case "exam_countdown":
-      return `/${locale}/practice?exam=${fallbackExam}&mode=mock`;
+      return notesFirst
+        ? `/${locale}/exams/${examSlug}#mock-tests`
+        : `/${locale}/practice?exam=${examSlug}&mode=mock`;
     default:
-      return `/${locale}/practice?exam=${fallbackExam}`;
+      return `/${locale}/practice?exam=${examSlug}`;
   }
 }
 
@@ -69,6 +74,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
 
   const primaryExam = data.exams[0];
   const examSlug = primaryExam?.slug ?? "";
+  const notesFirst = isNotesFirstExam(examSlug);
   const target = primaryExam?.daysUntilTarget;
   const exam = examSlug.startsWith("toefl") ? "toefl" : examSlug.startsWith("gre") ? "gre" : "generic";
   const brand = exam === "toefl" ? "TOEFL iBT" : exam === "gre" ? "GRE" : "PRASHNEX";
@@ -100,10 +106,14 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
             <span className="h-4 w-px bg-white/25" aria-hidden="true" />
             <p className="text-[12px] text-white/90">{dict.dashboard.subheading}</p>
             <Link
-              href={`/${locale}/practice?exam=${examSlug}`}
+              href={
+                notesFirst
+                  ? `/${locale}/exams/${examSlug}#notes`
+                  : `/${locale}/practice?exam=${examSlug}`
+              }
               className="ml-auto inline-flex h-8 items-center border border-white/45 px-3 text-[11.5px] font-semibold text-white transition-colors hover:bg-white/10"
             >
-              {dict.common.startPractice}
+              {notesFirst ? dict.exams.studyNotes : dict.common.startPractice}
             </Link>
           </div>
           <div className="flex flex-wrap items-start justify-between gap-4 px-4 py-5 sm:px-5">
@@ -170,15 +180,22 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
               { label: dict.dashboard.quickSet, mode: "quick" },
               { label: dict.dashboard.quickMistakes, mode: "mistakes" },
               { label: dict.dashboard.quickMock, mode: "mock" },
-            ].map((action) => (
-              <Link
-                key={action.mode}
-                href={`/${locale}/practice?exam=${examSlug}&mode=${action.mode}`}
-                className={secondaryAction}
-              >
-                {action.label}
-              </Link>
-            ))}
+            ].map((action) => {
+              const soon = notesFirst && action.mode === "mock";
+              return (
+                <Link
+                  key={action.mode}
+                  href={
+                    soon
+                      ? `/${locale}/exams/${examSlug}#mock-tests`
+                      : `/${locale}/practice?exam=${examSlug}&mode=${action.mode}`
+                  }
+                  className={secondaryAction}
+                >
+                  {soon ? `${action.label} · ${dict.exams.mockComingSoon}` : action.label}
+                </Link>
+              );
+            })}
           </div>
         </section>
 
@@ -249,7 +266,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                         </p>
                       </div>
                       <Link
-                        href={recommendationHref(recommendation, locale, examSlug)}
+                        href={recommendationHref(recommendation, locale, examSlug, notesFirst)}
                         className={secondaryAction}
                       >
                         {dict.common.startPractice}
@@ -477,6 +494,23 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
               cta={dict.dashboard.vocabCta}
               masteredLabel={dict.vocab.mastered}
             />
+
+            {notesFirst && examSlug ? (
+              <div className={panel}>
+                <h2 className="px-4 pt-3.5 text-[13px] font-semibold text-[#111827]">
+                  {dict.exams.studyNotes}
+                </h2>
+                <div className="px-4 pb-3.5 pt-1">
+                  <p className="text-[11.5px] leading-5 text-[#6b7280]">{dict.exams.notesBody}</p>
+                  <Link
+                    href={`/${locale}/exams/${examSlug}#notes`}
+                    className={`${ghostLink} mt-2.5 inline-flex`}
+                  >
+                    {dict.exams.downloadPdf} →
+                  </Link>
+                </div>
+              </div>
+            ) : null}
 
             <div className={panel}>
               <h2 className="px-4 pt-3.5 text-[13px] font-semibold text-[#111827]">

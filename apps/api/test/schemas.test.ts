@@ -54,6 +54,15 @@ describe("shared validation schemas", () => {
     assert.equal(startAttemptSchema.safeParse({ mode: "MOCK", count: 10 }).success, false);
   });
 
+  it("accepts full-length mock templates with more than 100 items", () => {
+    const parsed = startAttemptSchema.safeParse({
+      mode: "MOCK",
+      templateSlug: "toefl-mock-1",
+      count: 120,
+    });
+    assert.equal(parsed.success, true);
+  });
+
   it("accepts a minimal onboarding payload and applies defaults", () => {
     const parsed = onboardingSchema.safeParse({
       displayName: "Sita",

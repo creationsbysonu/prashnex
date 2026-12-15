@@ -22,6 +22,16 @@ const actionSecondary =
 const actionGhost = "border-transparent text-[#1e5aa8] hover:bg-[#eef4fb]";
 const actionDanger = "border-[#993b33] bg-[#993b33] text-white hover:bg-[#bf574c]";
 
+/** Text the browser should read aloud for a TOEFL speaking prompt. */
+function speakingPromptText(stem: string): string {
+  const repeat = stem.match(/Listen and repeat:\s*"([^"]+)"/i);
+  if (repeat) return repeat[1];
+  return stem
+    .replace(/^Interview question:\s*/i, "")
+    .replace(/\s*Answer in \d+ seconds.*$/i, "")
+    .trim();
+}
+
 /** Speaking task: microphone permission, optional camera check, timed recording and playback. */
 export function SpeakingTask({
   question,
@@ -34,7 +44,9 @@ export function SpeakingTask({
   value: OpenValue;
   onChange: (update: Partial<OpenValue>) => void;
 }) {
-  const [micState, setMicState] = useState<"idle" | "ready" | "denied" | "unsupported">("idle");
+  const [micState, setMicState] = useState<
+    "idle" | "requesting" | "ready" | "denied" | "unsupported"
+  >("idle");
   const [phase, setPhase] = useState<"idle" | "prep" | "record" | "recorded">(
     value.recordingSeconds !== null ? "recorded" : "idle",
   );
@@ -44,6 +56,9 @@ export function SpeakingTask({
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [promptSpeaking, setPromptSpeaking] = useState(false);
+  const [promptUnsupported, setPromptUnsupported] = useState(false);
+  const promptText = speakingPromptText(question.stem);
 
   const streamRef = useRef<MediaStream | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
@@ -54,35 +69,71 @@ export function SpeakingTask({
   const audioUrlRef = useRef<string | null>(null);
   const elapsedRef = useRef(0);
   const startedAtRef = useRef(0);
+  const startingRef = useRef(false);
 
   const stopTracks = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
   }, []);
 
+  const stopPrompt = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setPromptSpeaking(false);
+  }, []);
+
+  function playPrompt() {
+    if (
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window) ||
+      typeof window.SpeechSynthesisUtterance === "undefined"
+    ) {
+      setPromptUnsupported(true);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new window.SpeechSynthesisUtterance(promptText);
+    utterance.lang = "en-US";
+    utterance.rate = 0.95;
+    utterance.onend = () => setPromptSpeaking(false);
+    utterance.onerror = () => setPromptSpeaking(false);
+    setPromptSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  }
+
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
       if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+      stopPrompt();
       stopTracks();
       cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     };
-  }, [stopTracks]);
+  }, [stopPrompt, stopTracks]);
 
-  async function enableMic() {
-    setError(null);
+  async function requestMic(): Promise<boolean> {
+    if (streamRef.current) return true;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setMicState("unsupported");
-      return;
+      return false;
     }
+    setMicState("requesting");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       setMicState("ready");
+      return true;
     } catch {
       setMicState("denied");
+      return false;
     }
+  }
+
+  async function enableMic() {
+    setError(null);
+    await requestMic();
   }
 
   async function toggleCamera() {
@@ -108,64 +159,82 @@ export function SpeakingTask({
     }
   }
 
-  function startPrep() {
-    if ((question.prepSeconds ?? 0) > 0) {
-      setPhase("prep");
-      setSecondsLeft(question.prepSeconds ?? 0);
-    } else {
-      setPhase("record");
+  async function beginRecording() {
+    if (startingRef.current || recorderRef.current?.state === "recording") return;
+    startingRef.current = true;
+    try {
+      setError(null);
+      if (!(await requestMic()) || !streamRef.current) {
+        setPhase("idle");
+        return;
+      }
+      if (typeof MediaRecorder === "undefined") {
+        setMicState("unsupported");
+        setPhase("idle");
+        return;
+      }
+      chunksRef.current = [];
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(streamRef.current);
+      } catch {
+        setMicState("unsupported");
+        setPhase("idle");
+        return;
+      }
+      recorderRef.current = recorder;
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+        const url = URL.createObjectURL(blob);
+        audioUrlRef.current = url;
+        setAudioUrl(url);
+        const seconds = Math.max(elapsedRef.current, 1);
+        setRecordedSeconds(seconds);
+        setPhase("recorded");
+        onChange({ recordingSeconds: seconds });
+      };
+      elapsedRef.current = 0;
+      startedAtRef.current = Date.now();
+      recorder.start();
       setSecondsLeft(question.responseSeconds ?? 45);
+      setRecordedSeconds(0);
+      setPhase("record");
+    } finally {
+      startingRef.current = false;
+    }
+  }
+
+  async function startTask() {
+    setError(null);
+    // Ask for the microphone before the preparation timer so the permission prompt never
+    // eats into the response time, and so a denied prompt leaves the task idle.
+    if (!(await requestMic())) return;
+    if ((question.prepSeconds ?? 0) > 0) {
+      setSecondsLeft(question.prepSeconds ?? 0);
+      setPhase("prep");
+    } else {
+      await beginRecording();
     }
   }
 
   useEffect(() => {
     if (phase !== "prep") return;
     const timer = setInterval(() => {
-      setSecondsLeft((current) => {
-        if (current <= 1) {
-          clearInterval(timer);
-          setPhase("record");
-          return question.responseSeconds ?? 45;
-        }
-        return current - 1;
-      });
+      setSecondsLeft((current) => Math.max(0, current - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [phase, question.responseSeconds]);
+  }, [phase]);
 
-  async function startRecording() {
-    if (!streamRef.current) {
-      await enableMic();
-      if (!streamRef.current) return;
+  useEffect(() => {
+    if (phase === "prep" && secondsLeft <= 0) {
+      void beginRecording();
     }
-    if (typeof MediaRecorder === "undefined") {
-      setMicState("unsupported");
-      return;
-    }
-    chunksRef.current = [];
-    const recorder = new MediaRecorder(streamRef.current);
-    recorderRef.current = recorder;
-    recorder.ondataavailable = (event) => {
-      if (event.data.size > 0) chunksRef.current.push(event.data);
-    };
-    recorder.onstop = () => {
-      const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
-      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
-      const url = URL.createObjectURL(blob);
-      audioUrlRef.current = url;
-      setAudioUrl(url);
-      const seconds = Math.max(elapsedRef.current, 1);
-      setRecordedSeconds(seconds);
-      setPhase("recorded");
-      onChange({ recordingSeconds: seconds });
-    };
-    elapsedRef.current = 0;
-    startedAtRef.current = Date.now();
-    recorder.start();
-    setPhase("record");
-    setSecondsLeft(question.responseSeconds ?? 45);
-    setRecordedSeconds(0);
-  }
+    // beginRecording is intentionally read from the render that reached zero.
+  }, [phase, secondsLeft]);
 
   useEffect(() => {
     if (phase !== "record" || recorderRef.current?.state !== "recording") return;
@@ -210,6 +279,21 @@ export function SpeakingTask({
             {dict.runner.respond}: {question.responseSeconds ?? 45}s
           </span>
         </div>
+        {promptText ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className={`${actionBase} ${actionSecondary}`}
+              onClick={promptSpeaking ? stopPrompt : playPrompt}
+            >
+              <span aria-hidden="true">{promptSpeaking ? "■" : "▶"}</span>{" "}
+              {promptSpeaking ? dict.runner.stopAudio : dict.runner.playAudio}
+            </button>
+            {promptUnsupported ? (
+              <span className="text-[11px] text-[#8a5a1f]">{dict.runner.audioUnsupported}</span>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="border border-[#d6d6cf] bg-white p-4">
@@ -230,8 +314,9 @@ export function SpeakingTask({
                 type="button"
                 className={`${actionBase} ${actionSecondary}`}
                 onClick={() => void enableMic()}
+                disabled={micState === "requesting"}
               >
-                {dict.runner.micEnable}
+                {micState === "requesting" ? dict.common.loading : dict.runner.micEnable}
               </button>
             )}
             <button
@@ -265,7 +350,7 @@ export function SpeakingTask({
 
       <div className="border border-[#d6d6cf] bg-[#fafaf7] p-4">
         {phase === "idle" ? (
-          <button type="button" className={`${actionBase} ${actionPrimary}`} onClick={startPrep}>
+          <button type="button" className={`${actionBase} ${actionPrimary}`} onClick={() => void startTask()}>
             {dict.runner.record}
           </button>
         ) : null}
@@ -281,10 +366,7 @@ export function SpeakingTask({
             <button
               type="button"
               className={`${actionBase} ${actionSecondary} mt-3`}
-              onClick={() => {
-                setPhase("record");
-                setSecondsLeft(question.responseSeconds ?? 45);
-              }}
+              onClick={() => void beginRecording()}
             >
               {dict.runner.prepDone}
             </button>
@@ -326,7 +408,7 @@ export function SpeakingTask({
               <button
                 type="button"
                 className={`${actionBase} ${actionSecondary}`}
-                onClick={() => void startRecording()}
+                onClick={() => void beginRecording()}
               >
                 {dict.runner.reRecord}
               </button>

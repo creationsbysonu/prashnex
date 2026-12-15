@@ -7,8 +7,10 @@ import { cn } from "@prashnex/ui";
 import { LottiePlayer } from "@/components/motion/lottie-player";
 import studyLoader from "@/components/motion/animations/study-loader.json";
 import { ApiError, apiFetch } from "@/lib/client";
+import Link from "next/link";
 import type { Dictionary, Locale } from "@/i18n";
 import type { ExamDetailDto, ExamSummaryDto, MeDto } from "@/lib/types";
+import { isNotesFirstExam } from "@/lib/study-notes";
 
 type Mode = "quick" | "topic" | "mock" | "diagnostic" | "mistakes";
 
@@ -127,11 +129,17 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
   );
 
   const counts = mode === "diagnostic" || mode === "mistakes" ? [10] : [5, 10, 20];
+  const notesFirst = isNotesFirstExam(examSlug);
+  const mockComingSoon = notesFirst && mode === "mock";
 
   async function start() {
     setError(null);
     if (mode === "topic" && !topicId) {
       setError("Choose a topic to practise.");
+      return;
+    }
+    if (mode === "mock" && notesFirst) {
+      setError(dict.exams.mockComingSoonBody);
       return;
     }
     if (mode === "mock" && !selectedTemplate) {
@@ -147,7 +155,6 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
     if (mode === "mock") {
       body.templateSlug = selectedTemplate?.slug;
       body.examSlug = examSlug;
-      body.count = selectedTemplate?.questionCount ?? count;
     } else if (mode === "topic") {
       body.topicId = topicId;
       body.examSlug = examSlug;
@@ -245,7 +252,9 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
                     : "border-line/70 bg-white/30 text-ink-muted hover:border-brand-400/60 hover:bg-white/55 hover:text-ink dark:bg-white/5 dark:hover:bg-white/10",
                 )}
               >
-                {item.label}
+                {item.id === "mock" && notesFirst
+                  ? `${item.label} · ${dict.exams.mockComingSoon}`
+                  : item.label}
               </button>
             ))}
           </div>
@@ -270,7 +279,22 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
           </div>
         ) : null}
 
-        {mode === "mock" ? (
+        {mode === "mock" && notesFirst ? (
+          <div className="mt-6 space-y-3">
+            <Label>{dict.exams.mockTests}</Label>
+            <div className="rounded-2xl border border-dashed border-accent-600/35 bg-accent-50/40 p-4 dark:bg-accent-900/10">
+              <Badge tone="accent">{dict.exams.mockComingSoon}</Badge>
+              <p className="mt-2 text-sm font-semibold text-ink">{dict.exams.mockComingSoonTitle}</p>
+              <p className="mt-1 text-xs leading-5 text-ink-muted">{dict.exams.mockComingSoonBody}</p>
+              <Link
+                href={`/${locale}/exams/${examSlug}#notes`}
+                className="mt-3 inline-flex text-xs font-semibold text-accent-800 hover:text-accent-900 dark:text-accent-200"
+              >
+                {dict.exams.studyNotes} →
+              </Link>
+            </div>
+          </div>
+        ) : mode === "mock" ? (
           <div className="mt-6 space-y-3">
             <Label htmlFor="template-select">{dict.exams.mockTests}</Label>
             {detail?.templates.length ? (
@@ -348,11 +372,26 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
         ) : null}
 
         <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Button onClick={start} disabled={starting || (mode === "mock" && !selectedTemplate)}>
-            {starting ? dict.common.loading : dict.common.startPractice}
+          <Button
+            onClick={start}
+            disabled={
+              starting ||
+              (mode === "mock" && !selectedTemplate) ||
+              mockComingSoon
+            }
+          >
+            {mockComingSoon
+              ? dict.exams.mockComingSoon
+              : starting
+                ? dict.common.loading
+                : dict.common.startPractice}
           </Button>
           <span className="text-xs text-ink-muted">
-            {mode === "mock" ? dict.exams.integrityNote : dict.runner.keyboardHint}
+            {mode === "mock"
+              ? mockComingSoon
+                ? dict.exams.mockComingSoonTitle
+                : dict.exams.integrityNote
+              : dict.runner.keyboardHint}
           </span>
         </div>
       </Card>

@@ -161,7 +161,9 @@ export const startAttemptSchema = z
     topicId: uuidSchema.optional(),
     subtopicIds: z.array(uuidSchema).max(20).default([]),
     templateSlug: examSlugSchema.optional(),
-    count: z.number().int().min(1).max(100).default(10),
+    // Full-length mocks can exceed 100 items (the TOEFL form has 120); mock assembly
+    // ignores this value and uses each section's quota, so keep headroom for templates.
+    count: z.number().int().min(1).max(200).default(10),
     timeLimitMinutes: z.number().int().min(1).max(300).nullable().optional(),
     difficultyRange: z
       .object({ min: difficultySchema, max: difficultySchema })
