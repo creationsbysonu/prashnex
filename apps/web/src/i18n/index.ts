@@ -516,8 +516,8 @@ const en = {
   },
   support: {
     eyebrow: "Support",
-    title: "Want to donate if you liked it?",
-    snack: "Buy me a plate of snack.",
+    title: "To keep this platform free, donate me.",
+    snack: "Buy me a plate of momo.",
     body: "Prashnex stays free. If the notes, practice or a mock helped you, you can support the time and work behind it.",
     paymentLabel: "Queries, help and payment details",
     email: "worksbysonu@gmail.com",
@@ -527,7 +527,7 @@ const en = {
     hosting:
       "This project runs on free platforms (Vercel and Supabase). If the number of users grows, we will host it on our own domain and other infrastructure soon.",
     footerTitle: "Support this project",
-    footerBody: "Want to donate if you liked it? Buy me a plate of snack.",
+    footerBody: "To keep this platform free, donate me. Buy me a plate of momo.",
     footerLink: "Support and donation",
     readMore: "Read support details",
   },
@@ -1059,8 +1059,8 @@ const ne: DictionaryShape = {
   },
   support: {
     eyebrow: "सहयोग",
-    title: "मन पर्‍यो भने सहयोग गर्न चाहनुहुन्छ?",
-    snack: "मलाई एक प्लेट खाजा खुवाउनुहोस्।",
+    title: "यो प्लेटफर्म निःशुल्क राख्न मलाई चन्दा दिनुहोस्।",
+    snack: "मलाई एक प्लेट मम खुवाउनुहोस्।",
     body: "प्रश्नेक्स निःशुल्क छ। नोट्स, अभ्यास वा मोकले सहयोग गरेको भए यसको समय र श्रमलाई सहयोग गर्न सक्नुहुन्छ।",
     paymentLabel: "जिज्ञासा, सहयोग र भुक्तानी विवरण",
     email: "worksbysonu@gmail.com",
@@ -1070,7 +1070,7 @@ const ne: DictionaryShape = {
     hosting:
       "यो परियोजना निःशुल्क प्लेटफर्म (Vercel र Supabase) मा चलिरहेको छ। प्रयोगकर्ता बढेपछि छिट्टै आफ्नै डोमेन र अन्य पूर्वाधारमा सार्नेछौं।",
     footerTitle: "यो परियोजनालाई सहयोग गर्नुहोस्",
-    footerBody: "मन पर्‍यो भने सहयोग गर्न चाहनुहुन्छ? मलाई एक प्लेट खाजा खुवाउनुहोस्।",
+    footerBody: "यो प्लेटफर्म निःशुल्क राख्न मलाई चन्दा दिनुहोस्। मलाई एक प्लेट मम खुवाउनुहोस्।",
     footerLink: "सहयोग र चन्दा",
     readMore: "सहयोग विवरण पढ्नुहोस्",
   },
