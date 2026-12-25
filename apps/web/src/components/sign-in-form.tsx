@@ -70,7 +70,7 @@ export function SignInForm({
 
       <a
         href={`/api/v1/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`}
-        className="mt-8 flex h-12 w-full items-center justify-center gap-3 rounded-full border border-white/70 bg-white/45 px-5 text-sm font-semibold text-ink shadow-[0_18px_40px_-28px_rgb(23_42_32/0.5)] backdrop-blur-md transition-colors hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-page dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+        className="mt-8 flex h-11 w-full items-center justify-center gap-3 rounded-md border border-line bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-page"
       >
         <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
           <path

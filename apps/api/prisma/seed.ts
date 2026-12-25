@@ -803,8 +803,12 @@ async function seedRoles() {
   }
 }
 
+const EXAM_SORT_ORDER = ["computer-engineering", "nec-license", "loksewa", "toefl", "gre"];
+
 async function seedCatalog() {
-  for (const [examIndex, exam] of EXAMS.entries()) {
+  for (const exam of EXAMS) {
+    const orderIndex = EXAM_SORT_ORDER.indexOf(exam.slug);
+    const examIndex = orderIndex === -1 ? EXAM_SORT_ORDER.length : orderIndex;
     const examRow = await prisma.exam.upsert({
       where: { slug: exam.slug },
       update: {

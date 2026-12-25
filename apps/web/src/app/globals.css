@@ -16,25 +16,12 @@
     min-height: 100dvh;
     font-family: var(--font-sans);
     background-color: var(--color-page);
-    background-image:
-      radial-gradient(58rem 38rem at 8% -8%, rgb(191 212 199 / 0.5), transparent 66%),
-      radial-gradient(48rem 34rem at 98% 2%, rgb(232 204 176 / 0.36), transparent 68%),
-      radial-gradient(54rem 40rem at 52% 112%, rgb(216 215 200 / 0.54), transparent 70%);
-    background-attachment: fixed;
-    background-repeat: no-repeat;
-  }
-
-  .dark body {
-    background-image:
-      radial-gradient(58rem 38rem at 8% -8%, rgb(47 82 67 / 0.38), transparent 66%),
-      radial-gradient(48rem 34rem at 98% 2%, rgb(102 61 41 / 0.22), transparent 68%),
-      radial-gradient(54rem 40rem at 52% 112%, rgb(32 42 35 / 0.72), transparent 70%);
   }
 
   h1 {
     font-family: var(--font-display);
     font-weight: 500;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.025em;
   }
 
   h1,
@@ -62,10 +49,10 @@
 @utility page-container {
   margin-inline: auto;
   width: 100%;
-  max-width: 80rem;
-  padding-inline: 1rem;
+  max-width: 78rem;
+  padding-inline: 1.25rem;
   @media (min-width: 640px) {
-    padding-inline: 1.5rem;
+    padding-inline: 1.75rem;
   }
   @media (min-width: 1024px) {
     padding-inline: 2rem;
@@ -83,61 +70,16 @@
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.55rem;
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--color-ink-muted);
 }
 
-.eyebrow::before {
-  content: "";
-  width: 1.5rem;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.55;
-}
-
 .font-display {
   font-family: var(--font-display);
-}
-
-/*
- * The floating header sits above scrolling content. A translucent pill let section text read
- * through it (content appeared to overlap the header), so the bar is opaque and a page-coloured
- * scrim covers the gutter around it, fading out just below.
- */
-.site-header-surface {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-glass-border);
-  box-shadow: var(--shadow-lift);
-}
-
-.site-header-scrim {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: calc(100% + 0.85rem);
-  background: linear-gradient(
-    to bottom,
-    var(--color-page) 0,
-    var(--color-page) calc(100% - 0.85rem),
-    transparent 100%
-  );
-  pointer-events: none;
-}
-
-.hero-glow {
-  background:
-    radial-gradient(34rem 24rem at 78% 18%, rgb(255 252 244 / 0.72), transparent 70%),
-    radial-gradient(26rem 20rem at 6% 8%, rgb(191 212 199 / 0.28), transparent 72%);
-}
-
-.dark .hero-glow {
-  background:
-    radial-gradient(34rem 24rem at 78% 18%, rgb(39 67 55 / 0.3), transparent 70%),
-    radial-gradient(26rem 20rem at 6% 8%, rgb(47 82 67 / 0.22), transparent 72%);
 }
 
 .prose-legal h2 {

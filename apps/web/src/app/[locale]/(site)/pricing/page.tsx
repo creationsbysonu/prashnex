@@ -42,7 +42,7 @@ export default async function PricingPage({
               "English and Nepali interface",
             ].map((item) => (
               <li key={item} className="flex gap-2">
-                <span className="text-accent-700">✓</span>
+                <span className="text-ink-muted" aria-hidden="true">—</span>
                 {item}
               </li>
             ))}
@@ -63,7 +63,7 @@ export default async function PricingPage({
             <li>· Exam-series packs</li>
             <li>· Institution and classroom features</li>
           </ul>
-          <p className="mt-6 rounded-2xl border border-line/50 bg-white/25 px-4 py-3 text-xs leading-5 text-ink-muted dark:bg-white/5" lang="en">
+          <p className="mt-6 rounded-md border border-line bg-surface-muted px-4 py-3 text-xs leading-5 text-ink-muted" lang="en">
             No card details are collected in this version. Prices and terms will be announced and
             reviewed before launch.
           </p>

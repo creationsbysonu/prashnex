@@ -7,6 +7,7 @@ import { cn } from "@prashnex/ui";
 import { apiFetch } from "@/lib/client";
 import { t, type Dictionary, type Locale } from "@/i18n";
 import type { VocabExamDto, VocabWordDto } from "@/lib/types";
+import { sortByExamOrder } from "@/lib/study-notes";
 
 interface VocabResponse {
   exams: VocabExamDto[];
@@ -51,7 +52,7 @@ export function VocabView({ locale, dict }: { locale: Locale; dict: Dictionary }
       try {
         const data = await apiFetch<VocabResponse>("/vocab");
         if (!active) return;
-        setExams(data.exams);
+        setExams(sortByExamOrder(data.exams));
         const nextSlug =
           data.exams.find((exam) => exam.slug === requested)?.slug ?? data.exams[0]?.slug ?? "";
         setSlug((current) => current || nextSlug);

@@ -64,7 +64,7 @@ export function AccountMenu({
   }
 
   const itemClass =
-    "flex w-full items-center rounded-xl px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-white/60 dark:hover:bg-white/10";
+    "flex w-full items-center rounded-sm px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-surface-muted";
 
   return (
     <div ref={containerRef} className="relative">
@@ -75,8 +75,8 @@ export function AccountMenu({
         aria-expanded={open}
         aria-label={labels.menu}
         className={cn(
-          "flex h-9 items-center gap-2 rounded-full border border-line/70 bg-white/40 pl-1 pr-2.5 text-sm font-semibold text-ink backdrop-blur-md transition-colors hover:bg-white/70 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10",
-          open && "bg-white/70 dark:bg-white/10",
+          "flex h-8 items-center gap-2 rounded-md border border-line bg-surface pl-1 pr-2.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted",
+          open && "bg-surface-muted",
         )}
       >
         <span
@@ -95,7 +95,7 @@ export function AccountMenu({
         <div
           role="menu"
           aria-label={labels.menu}
-          className="absolute right-0 z-50 mt-2 w-[13rem] overflow-hidden rounded-2xl sm:w-60 border border-line/70 bg-page/95 p-1.5 shadow-[0_24px_60px_-30px_rgb(23_42_32/0.55)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0f1a14]/95"
+          className="absolute right-0 z-50 mt-2 w-[13rem] overflow-hidden rounded-md border border-line bg-surface p-1.5 shadow-[var(--shadow-lift)] sm:w-60"
         >
           <div className="border-b border-line/60 px-3 pb-2 pt-1.5">
             <p className="truncate text-sm font-semibold text-ink">{name}</p>

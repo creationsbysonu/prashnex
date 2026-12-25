@@ -28,6 +28,9 @@ test-results/
 .vscode/*
 !.vscode/extensions.json
 
+# Local study-note sources (large PDFs are uploaded to Supabase Storage)
+notes/
+
 # Logs and temp
 *.log
 npm-debug.log*

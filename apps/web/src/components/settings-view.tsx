@@ -170,7 +170,7 @@ export function SettingsView({ locale }: { locale: Locale }) {
               id="language"
               value={language}
               onChange={(event) => setLanguage(event.target.value as Locale)}
-              className="h-11 w-full rounded-xl border border-line/80 bg-white/55 px-4 text-sm text-ink backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 dark:bg-white/5"
+              className="h-10 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-600"
             >
               <option value="en">English</option>
               <option value="ne">नेपाली</option>

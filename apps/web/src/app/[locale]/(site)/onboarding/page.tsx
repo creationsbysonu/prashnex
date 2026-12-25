@@ -11,7 +11,7 @@ export default async function OnboardingPage({
   if (!isLocale(locale)) notFound();
 
   return (
-    <div className="hero-glow flex min-h-[80vh] items-center justify-center px-4 py-12">
+    <div className="flex min-h-[80vh] items-center justify-center px-4 py-12">
       <OnboardingWizard initialLocale={locale} />
     </div>
   );

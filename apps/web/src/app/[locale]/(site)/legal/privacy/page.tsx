@@ -24,7 +24,7 @@ export default async function PrivacyPage({
         </Alert>
       </div>
 
-      <div className="glass-panel prose-legal mt-7 rounded-3xl p-6 sm:p-9" lang="en">
+      <div className="prose-legal mt-7 rounded-lg border border-line bg-surface p-6 sm:p-9" lang="en">
         <h2>What we collect</h2>
         <ul>
           <li>

@@ -10,7 +10,7 @@ import { ApiError, apiFetch } from "@/lib/client";
 import Link from "next/link";
 import type { Dictionary, Locale } from "@/i18n";
 import type { ExamDetailDto, ExamSummaryDto, MeDto } from "@/lib/types";
-import { mockTestsComingSoon } from "@/lib/study-notes";
+import { mockTestsComingSoon, sortByExamOrder } from "@/lib/study-notes";
 
 type Mode = "quick" | "topic" | "mock" | "diagnostic" | "mistakes";
 
@@ -49,7 +49,7 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
           return;
         }
         setMe(meData);
-        setExams(catalog.exams);
+        setExams(sortByExamOrder(catalog.exams));
         const requestedExam = params.get("exam");
         const initialExam =
           catalog.exams.find((exam) => exam.slug === requestedExam)?.slug ??
@@ -223,7 +223,7 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
             id="exam-select"
             value={examSlug}
             onChange={(event) => setExamSlug(event.target.value)}
-            className="h-11 w-full rounded-xl border border-line/80 bg-white/55 px-4 text-sm text-ink backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 dark:bg-white/5"
+            className="h-10 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-600"
           >
             {exams.map((exam) => (
               <option key={exam.slug} value={exam.slug}>
@@ -267,7 +267,7 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
               id="topic-select"
               value={topicId}
               onChange={(event) => setTopicId(event.target.value)}
-              className="h-11 w-full rounded-xl border border-line/80 bg-white/55 px-4 text-sm text-ink backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 dark:bg-white/5"
+              className="h-10 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-600"
             >
               <option value="">—</option>
               {topics.map((topic) => (
@@ -306,7 +306,7 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
                     setTemplateSlug(event.target.value);
                     setIntegrityAck(false);
                   }}
-                  className="h-11 w-full rounded-xl border border-line/80 bg-white/55 px-4 text-sm text-ink backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 dark:bg-white/5"
+                  className="h-10 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-600"
                 >
                   {detail.templates.map((template) => (
                     <option key={template.slug} value={template.slug}>

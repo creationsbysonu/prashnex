@@ -26,51 +26,48 @@ export function SiteHeader({
   ];
 
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4 sm:pt-4">
-      <div className="site-header-scrim" aria-hidden="true" />
-      <div className="site-header-surface relative mx-auto w-full max-w-[80rem] rounded-[1.65rem]">
-        <div className="flex h-14 items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-5">
-          <Logo locale={locale} />
+    <header className="sticky top-0 z-40 border-b border-line/80 bg-page">
+      <div className="page-container flex h-16 items-center justify-between gap-4">
+        <Logo locale={locale} />
 
-          <nav aria-label="Main navigation" className="hidden items-center gap-0.5 lg:flex">
-            <NavLinks links={links} variant="desktop" />
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <LocaleSwitcher locale={locale} label={dict.common.language} />
-            {user ? (
-              <AccountMenu
-                locale={locale}
-                name={user.displayName}
-                email={user.email}
-                labels={{
-                  menu: dict.account.menu,
-                  dashboard: dict.account.dashboard,
-                  progress: dict.account.progress,
-                  saved: dict.account.saved,
-                  settings: dict.account.settings,
-                  signOut: dict.account.signOut,
-                }}
-              />
-            ) : (
-              <Link href={`/${locale}/sign-in`} className="inline-flex">
-                <Button size="sm" variant="ghost">
-                  {dict.nav.signIn}
-                </Button>
-              </Link>
-            )}
-            <Link href={`/${locale}/practice`} className="inline-flex shrink-0">
-              <Button size="sm">{dict.nav.practice}</Button>
-            </Link>
-          </div>
-        </div>
-
-        <nav aria-label="Compact navigation" className="border-t border-line/50 lg:hidden">
-          <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto px-2 py-1.5">
-            <NavLinks links={links} variant="compact" />
-          </div>
+        <nav aria-label="Main navigation" className="hidden items-center gap-6 lg:flex">
+          <NavLinks links={links} variant="desktop" />
         </nav>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <LocaleSwitcher locale={locale} label={dict.common.language} />
+          {user ? (
+            <AccountMenu
+              locale={locale}
+              name={user.displayName}
+              email={user.email}
+              labels={{
+                menu: dict.account.menu,
+                dashboard: dict.account.dashboard,
+                progress: dict.account.progress,
+                saved: dict.account.saved,
+                settings: dict.account.settings,
+                signOut: dict.account.signOut,
+              }}
+            />
+          ) : (
+            <Link href={`/${locale}/sign-in`} className="hidden sm:inline-flex">
+              <Button size="sm" variant="ghost">
+                {dict.nav.signIn}
+              </Button>
+            </Link>
+          )}
+          <Link href={`/${locale}/practice`} className="inline-flex shrink-0">
+            <Button size="sm">{dict.nav.practice}</Button>
+          </Link>
+        </div>
       </div>
+
+      <nav aria-label="Compact navigation" className="border-t border-line/60 lg:hidden">
+        <div className="no-scrollbar page-container flex items-center gap-1 overflow-x-auto py-1.5">
+          <NavLinks links={links} variant="compact" />
+        </div>
+      </nav>
     </header>
   );
 }

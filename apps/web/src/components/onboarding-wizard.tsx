@@ -9,6 +9,7 @@ import studyLoader from "@/components/motion/animations/study-loader.json";
 import { ApiError, apiFetch } from "@/lib/client";
 import { getDictionary, t, type Locale } from "@/i18n";
 import type { ExamSummaryDto, MeDto } from "@/lib/types";
+import { sortByExamOrder } from "@/lib/study-notes";
 
 interface StartedAttempt {
   id: string;
@@ -49,7 +50,7 @@ export function OnboardingWizard({ initialLocale }: { initialLocale: Locale }) {
         setLocale(me.locale);
         setWeeklyGoal(me.weeklyGoalMinutes || 300);
         setExamSlugs(me.exams.map((exam) => exam.slug));
-        setExams(catalog.exams);
+        setExams(sortByExamOrder(catalog.exams));
         setLoading(false);
       } catch (caught) {
         if (caught instanceof ApiError && caught.status === 401) {

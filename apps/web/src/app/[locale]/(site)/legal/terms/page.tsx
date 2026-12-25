@@ -24,7 +24,7 @@ export default async function TermsPage({
         </Alert>
       </div>
 
-      <div className="glass-panel prose-legal mt-7 rounded-3xl p-6 sm:p-9" lang="en">
+      <div className="prose-legal mt-7 rounded-lg border border-line bg-surface p-6 sm:p-9" lang="en">
         <h2>1. The service</h2>
         <p>
           Prashnex provides MCQ practice, timed mock tests, explanations, and progress information

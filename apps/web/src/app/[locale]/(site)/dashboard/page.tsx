@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { formatNumber, getDictionary, isLocale, t } from "@/i18n";
 import { apiGet, getSessionUser } from "@/lib/api";
 import type { DashboardDto, RecommendationDto } from "@/lib/types";
-import { isNotesFirstExam, mockTestsComingSoon } from "@/lib/study-notes";
+import { isNotesFirstExam, mockTestsComingSoon, sortByExamOrder } from "@/lib/study-notes";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { GoalCard } from "@/components/dashboard/goal-card";
 import { VocabCard } from "@/components/dashboard/vocab-card";
@@ -138,7 +138,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                 {t(dict.dashboard.greeting, { name: data.learner.displayName })}
               </h1>
               <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
-                {data.exams.map((item) => (
+                {sortByExamOrder(data.exams).map((item) => (
                   <span
                     key={item.slug}
                     className={

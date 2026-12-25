@@ -6,11 +6,11 @@ import { getDictionary, isLocale } from "@/i18n";
 const faqs = [
   {
     q: "Is Prashnex free?",
-    a: "Yes. Prashnex is free during the beta. We will announce pricing before any paid plan is introduced.",
+    a: "Yes. Prashnex is free during the beta. You can support it with a voluntary donation. We will announce any paid plan before it is introduced.",
   },
   {
     q: "Which exams are supported?",
-    a: "The catalog starts with Loksewa, Computer Engineering, GRE, and TOEFL, and is designed to add more exams and syllabus versions without code changes.",
+    a: "The catalog covers Computer Engineering, NEC License, Loksewa, TOEFL and GRE. Each exam has official syllabi, study notes, topic practice and mock tests where available.",
   },
   {
     q: "What happens if my internet drops during a test?",
@@ -18,7 +18,7 @@ const faqs = [
   },
   {
     q: "Do you use my camera or microphone?",
-    a: "No. Mock tests may record tab switches and disconnects when enabled, and this is disclosed before you start. We do not access your camera or microphone.",
+    a: "Most mock tests do not use your camera or microphone. TOEFL Speaking tasks record audio only inside your browser tab for practice; the recording is not uploaded. The camera check is optional and nothing is uploaded.",
   },
   {
     q: "How is my preparation level calculated?",
@@ -55,7 +55,7 @@ export default async function HelpPage({
 
       <div className="mt-8 space-y-2.5" data-reveal>
         {faqs.map((faq) => (
-          <details key={faq.q} className="group rounded-2xl border border-white/55 bg-white/25 px-5 py-4 dark:border-white/10 dark:bg-white/5">
+          <details key={faq.q} className="group rounded-md border border-line bg-surface px-5 py-4">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-ink">
               <span lang="en">{faq.q}</span>
               <span className="text-ink-muted group-open:hidden" aria-hidden="true">
@@ -72,13 +72,17 @@ export default async function HelpPage({
         ))}
       </div>
 
-      <div className="glass-panel mt-8 rounded-3xl p-6 text-sm text-ink-muted">
+      <div className="mt-8 rounded-lg border border-line bg-surface p-6 text-sm leading-6 text-ink-muted">
         <p lang="en">
-          Still stuck?{" "}
-          <Link href={`/${locale}/contact`} className="font-semibold text-brand-700 underline">
-            Contact support
-          </Link>{" "}
-          and include your account email and what you were doing when the issue occurred.
+          Still stuck? Write to{" "}
+          <a href={`mailto:${dict.support.email}`} className="font-semibold text-ink underline decoration-brand-700/35 underline-offset-4">
+            {dict.support.email}
+          </a>{" "}
+          or use the{" "}
+          <Link href={`/${locale}/contact`} className="font-semibold text-brand-700 underline underline-offset-4 dark:text-brand-200">
+            contact form
+          </Link>
+          . Include your account email and what you were doing when the issue occurred.
         </p>
       </div>
     </div>

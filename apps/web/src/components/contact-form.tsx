@@ -82,7 +82,7 @@ export function ContactForm({ dict }: { dict: Dictionary }) {
           id="category"
           value={category}
           onChange={(event) => setCategory(event.target.value)}
-          className="h-11 w-full rounded-xl border border-line/80 bg-white/55 px-4 text-sm text-ink backdrop-blur-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 dark:bg-white/5"
+          className="h-10 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-600"
         >
           <option value="account">Account or sign-in</option>
           <option value="content">Question or explanation</option>
@@ -102,7 +102,7 @@ export function ContactForm({ dict }: { dict: Dictionary }) {
           maxLength={5000}
           required
           rows={6}
-          className="w-full rounded-2xl border border-line/80 bg-white/55 px-4 py-3 text-sm text-ink backdrop-blur-sm placeholder:text-ink-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30 dark:bg-white/5"
+          className="w-full rounded-md border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-ink-muted/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-600"
           placeholder="Include exam, topic, and question ID where relevant."
         />
       </div>
