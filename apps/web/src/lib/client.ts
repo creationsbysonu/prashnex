@@ -8,12 +8,26 @@ export class ApiError extends Error {
   }
 }
 
+function readCookie(name: string): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  for (const part of document.cookie.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return undefined;
+}
+
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const csrf = UNSAFE_METHODS.has(method) ? readCookie("px_csrf") : undefined;
   const response = await fetch(`/api/v1${path}`, {
     ...init,
     credentials: "include",
     headers: {
       ...(init.body ? { "content-type": "application/json" } : {}),
+      ...(csrf ? { "x-csrf-token": csrf } : {}),
       ...init.headers,
     },
   });

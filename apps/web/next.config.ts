@@ -4,24 +4,39 @@ import type { NextConfig } from "next";
 // vercel.json), so /api/v1 is routed by Vercel and never reaches Next. This rewrite exists only
 // so `next dev` can talk to a locally running API.
 const apiInternalUrl = process.env.API_INTERNAL_URL;
+const isProd = process.env.NODE_ENV === "production";
 
 // Next's development runtime evaluates code with `eval` for fast refresh, so the strict CSP is
 // relaxed there only. The production policy keeps `unsafe-eval` out.
-const scriptSrc = `script-src 'self' 'unsafe-inline'${
-  process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"
-}`;
+const scriptSrc = `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`;
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()",
+  },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+  { key: "X-DNS-Prefetch-Control", value: "off" },
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+  ...(isProd
+    ? [
+        {
+          key: "Strict-Transport-Security",
+          value: "max-age=63072000; includeSubDomains; preload",
+        },
+      ]
+    : []),
   {
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
       "img-src 'self' data: https:",
       scriptSrc,
+      "script-src-attr 'none'",
       "style-src 'self' 'unsafe-inline'",
       "font-src 'self' data:",
       "connect-src 'self' https:",
@@ -30,6 +45,10 @@ const securityHeaders = [
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
+      "object-src 'none'",
+      "manifest-src 'self'",
+      "worker-src 'self'",
+      ...(isProd ? ["upgrade-insecure-requests"] : []),
     ].join("; "),
   },
 ];
@@ -38,6 +57,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@prashnex/ui"],
   poweredByHeader: false,
+  compress: true,
+  productionBrowserSourceMaps: false,
+  experimental: {
+    optimizePackageImports: ["@prashnex/ui"],
+  },
   async rewrites() {
     if (!apiInternalUrl) {
       return [];
@@ -55,6 +79,10 @@ const nextConfig: NextConfig = {
       {
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
+      },
+      {
+        source: "/.well-known/security.txt",
+        headers: [{ key: "Content-Type", value: "text/plain; charset=utf-8" }],
       },
     ];
   },

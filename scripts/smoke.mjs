@@ -9,12 +9,20 @@ import assert from "node:assert/strict";
 const base = process.argv[2] ?? process.env.API_URL ?? "http://localhost:4000/api/v1";
 let cookie = "";
 
+function cookieValue(name) {
+  const match = cookie.match(new RegExp(`(?:^|; )${name}=([^;]+)`));
+  return match?.[1];
+}
+
 async function request(path, init = {}) {
+  const method = (init.method ?? "GET").toUpperCase();
+  const csrf = !["GET", "HEAD", "OPTIONS"].includes(method) ? cookieValue("px_csrf") : undefined;
   const response = await fetch(`${base}${path}`, {
     ...init,
     headers: {
       ...(init.body ? { "content-type": "application/json" } : {}),
       ...(cookie ? { cookie } : {}),
+      ...(csrf ? { "x-csrf-token": csrf } : {}),
       ...init.headers,
     },
   });

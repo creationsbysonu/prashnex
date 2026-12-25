@@ -1,8 +1,6 @@
 "use client";
 
-import { useRef } from "react";
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
+import { useEffect, useRef } from "react";
 import { cn } from "@prashnex/ui";
 
 interface AnimatedNumberProps {
@@ -13,6 +11,7 @@ interface AnimatedNumberProps {
   className?: string;
 }
 
+/** Small requestAnimationFrame counter. No animation library. */
 export function AnimatedNumber({
   value,
   locale = "en",
@@ -28,29 +27,30 @@ export function AnimatedNumber({
       maximumFractionDigits: decimals,
     }).format(input)}${suffix}`;
 
-  useGSAP(
-    () => {
-      const element = numberRef.current;
-      if (!element) return;
+  useEffect(() => {
+    const element = numberRef.current;
+    if (!element) return;
 
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        element.textContent = format(value);
-        return;
-      }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      element.textContent = format(value);
+      return;
+    }
 
-      const counter = { amount: 0 };
-      element.textContent = format(0);
-      gsap.to(counter, {
-        amount: value,
-        duration: 1.35,
-        ease: "power3.out",
-        onUpdate: () => {
-          element.textContent = format(counter.amount);
-        },
-      });
-    },
-    { dependencies: [value, decimals, locale, suffix] },
-  );
+    const duration = 900;
+    const startedAt = performance.now();
+    let frame = 0;
+
+    function tick(now: number) {
+      const progress = Math.min(1, (now - startedAt) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      element!.textContent = format(value * eased);
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    }
+
+    element.textContent = format(0);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value, decimals, locale, suffix]);
 
   return (
     <span className={cn("tabular-nums", className)}>

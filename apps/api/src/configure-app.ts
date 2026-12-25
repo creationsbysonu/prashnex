@@ -32,8 +32,27 @@ export function configureApp(app: NestExpressApplication): void {
 
   app.use(
     helmet({
-      contentSecurityPolicy: env.NODE_ENV === "production" ? undefined : false,
+      contentSecurityPolicy:
+        env.NODE_ENV === "production"
+          ? {
+              useDefaults: false,
+              directives: {
+                defaultSrc: ["'none'"],
+                frameAncestors: ["'none'"],
+                baseUri: ["'none'"],
+                formAction: ["'none'"],
+              },
+            }
+          : false,
+      frameguard: { action: "deny" },
       crossOriginResourcePolicy: { policy: "cross-origin" },
+      crossOriginOpenerPolicy: { policy: "same-origin" },
+      referrerPolicy: { policy: "no-referrer" },
+      hsts: {
+        maxAge: 63072000,
+        includeSubDomains: true,
+        preload: true,
+      },
     }),
   );
   app.use(cookieParser());
@@ -44,8 +63,14 @@ export function configureApp(app: NestExpressApplication): void {
     origin: allowedOrigins,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["content-type", "authorization", "x-request-id", "idempotency-key"],
-    exposedHeaders: ["x-request-id", "retry-after"],
+    allowedHeaders: [
+      "content-type",
+      "authorization",
+      "x-request-id",
+      "idempotency-key",
+      "x-csrf-token",
+    ],
+    exposedHeaders: ["x-request-id", "retry-after", "x-ratelimit-limit", "x-ratelimit-remaining"],
     maxAge: 600,
   });
 

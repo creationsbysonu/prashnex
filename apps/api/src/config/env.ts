@@ -28,6 +28,9 @@ const envSchema = z
       .optional()
       .transform((value) => value || undefined),
     SESSION_SECRET: z.string().min(32).default(DEV_SECRET),
+    // Sessions expire after this much inactivity, and always after the absolute lifetime.
+    SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(60 * 24 * 30).default(12 * 60),
+    SESSION_ABSOLUTE_DAYS: z.coerce.number().int().min(1).max(90).default(30),
     DEV_AUTH_ENABLED: z
       .enum(["true", "false"])
       .default("false")
@@ -51,6 +54,13 @@ const envSchema = z
       .default("question-assets"),
   })
   .superRefine((value, ctx) => {
+    if (value.SESSION_IDLE_MINUTES > value.SESSION_ABSOLUTE_DAYS * 24 * 60) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["SESSION_IDLE_MINUTES"],
+        message: "SESSION_IDLE_MINUTES cannot exceed SESSION_ABSOLUTE_DAYS.",
+      });
+    }
     if (Boolean(value.SUPABASE_URL) !== Boolean(value.SUPABASE_SERVICE_ROLE_KEY)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

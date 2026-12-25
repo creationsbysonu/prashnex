@@ -1,15 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
 import { cn } from "@prashnex/ui";
 import { AnimatedNumber } from "@/components/motion/animated-number";
+import { StudyLoader } from "@/components/motion/study-loader";
 import { SavedQuestionActions } from "@/components/saved-question-actions";
-import { LottiePlayer } from "@/components/motion/lottie-player";
-import studyLoader from "@/components/motion/animations/study-loader.json";
 import { ApiError, apiFetch } from "@/lib/client";
 import { formatNumber, t, type Dictionary, type Locale } from "@/i18n";
 import type { ResultDto, ToeflReportDto } from "@/lib/types";
@@ -312,7 +309,6 @@ export function ResultView({
   const [result, setResult] = useState<ResultDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
-  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -348,30 +344,6 @@ export function ResultView({
     return result.review;
   }, [filter, result]);
 
-  useGSAP(
-    () => {
-      if (!result || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      gsap.from("[data-result-hero]", {
-        y: 14,
-        autoAlpha: 0,
-        duration: 0.6,
-        stagger: 0.06,
-        ease: "power3.out",
-        clearProps: "opacity,visibility,transform",
-      });
-      gsap.from("[data-result-card]", {
-        y: 20,
-        autoAlpha: 0,
-        duration: 0.7,
-        stagger: 0.08,
-        delay: 0.1,
-        ease: "power3.out",
-        clearProps: "opacity,visibility,transform",
-      });
-    },
-    { dependencies: [result], scope: rootRef },
-  );
-
   if (error) {
     return (
       <div className="mx-auto w-full max-w-[1180px] px-4 py-12 sm:px-6">
@@ -388,7 +360,7 @@ export function ResultView({
   if (!result) {
     return (
       <div className="flex flex-col items-center gap-4 py-20 text-center">
-        <LottiePlayer animationData={studyLoader} className="size-24 dark:brightness-150" loop />
+        <StudyLoader className="size-10" />
         <p className="text-sm text-ink-muted" role="status">
           {dict.common.loading}
         </p>
@@ -428,7 +400,6 @@ export function ResultView({
 
   return (
     <div
-      ref={rootRef}
       className="min-h-[80vh] bg-[#f1f1ed] text-[#111827]"
       style={{ ...examVars, fontFamily: "Arial, 'Helvetica Neue', Helvetica, sans-serif" }}
     >

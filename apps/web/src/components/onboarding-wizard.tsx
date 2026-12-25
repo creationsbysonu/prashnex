@@ -4,8 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Card, Input, Label } from "@prashnex/ui";
 import { cn } from "@prashnex/ui";
-import { LottiePlayer } from "@/components/motion/lottie-player";
-import studyLoader from "@/components/motion/animations/study-loader.json";
+import { StudyLoader } from "@/components/motion/study-loader";
 import { ApiError, apiFetch } from "@/lib/client";
 import { getDictionary, t, type Locale } from "@/i18n";
 import type { ExamSummaryDto, MeDto } from "@/lib/types";
@@ -128,7 +127,7 @@ export function OnboardingWizard({ initialLocale }: { initialLocale: Locale }) {
   if (loading) {
     return (
       <div className="flex flex-col items-center gap-3">
-        <LottiePlayer animationData={studyLoader} className="size-20 dark:brightness-150" loop />
+        <StudyLoader className="size-10" />
         <p className="text-center text-sm text-ink-muted" role="status">
           {dict.onboarding.loading}
         </p>

@@ -4,8 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Alert, Badge, Button, Card, Label } from "@prashnex/ui";
 import { cn } from "@prashnex/ui";
-import { LottiePlayer } from "@/components/motion/lottie-player";
-import studyLoader from "@/components/motion/animations/study-loader.json";
+import { StudyLoader } from "@/components/motion/study-loader";
 import { ApiError, apiFetch } from "@/lib/client";
 import Link from "next/link";
 import type { Dictionary, Locale } from "@/i18n";
@@ -185,7 +184,7 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
   if (loading) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
-        <LottiePlayer animationData={studyLoader} className="size-24 dark:brightness-150" loop />
+        <StudyLoader className="size-10" />
         <p className="text-sm text-ink-muted" role="status">
           {dict.common.loading}
         </p>

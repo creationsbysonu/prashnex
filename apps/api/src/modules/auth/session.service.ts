@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Response } from "express";
 import type { Role } from "@prashnex/types";
 import { PrismaService } from "../../infra/prisma.service";
@@ -8,8 +8,14 @@ import { env } from "../../config/env";
 import type { RequestWithContext, SessionUser } from "../../common/request-types";
 
 export const SESSION_COOKIE = "px_session";
+export const CSRF_COOKIE = "px_csrf";
+export const CSRF_HEADER = "x-csrf-token";
 export const OAUTH_COOKIE = "px_oauth";
-export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+export const SESSION_IDLE_MS = env.SESSION_IDLE_MINUTES * 60 * 1000;
+export const SESSION_ABSOLUTE_MS = env.SESSION_ABSOLUTE_DAYS * 24 * 60 * 60 * 1000;
+/** Backwards-compatible alias for the maximum session lifetime. */
+export const SESSION_TTL_MS = SESSION_ABSOLUTE_MS;
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 
 /**
@@ -19,6 +25,18 @@ const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 export function sessionCookieOptions() {
   return {
     httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+    priority: "high" as const,
+    ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
+  };
+}
+
+/** Readable by same-origin script so it can echo the token in `x-csrf-token`. */
+export function csrfCookieOptions() {
+  return {
+    httpOnly: false,
     secure: env.NODE_ENV === "production",
     sameSite: "lax" as const,
     path: "/",
@@ -33,30 +51,71 @@ export function clearCookieOptions() {
   };
 }
 
+/** CSRF token bound to the raw session token with a server-side key. */
+export function csrfTokenForSession(token: string): string {
+  return createHmac("sha256", env.SESSION_SECRET).update(`csrf:${token}`).digest("base64url");
+}
+
+export function verifyCsrfToken(sessionToken: string, supplied: string | undefined): boolean {
+  if (!supplied) return false;
+  const expected = Buffer.from(csrfTokenForSession(sessionToken));
+  const actual = Buffer.from(supplied);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+export interface SessionTiming {
+  createdAt: Date;
+  lastSeenAt: Date;
+  expiresAt: Date;
+  revokedAt?: Date | null;
+}
+
+/** A session ends at the fixed `expiresAt` deadline or after the idle window, whichever is first. */
+export function isSessionExpired(session: SessionTiming, now: Date): boolean {
+  return (
+    Boolean(session.revokedAt) ||
+    session.expiresAt <= now ||
+    now.getTime() - session.lastSeenAt.getTime() >= SESSION_IDLE_MS
+  );
+}
+
+export function nextSessionDeadline(createdAt: Date, now: Date): Date {
+  const idleDeadline = now.getTime() + SESSION_IDLE_MS;
+  const absoluteDeadline = createdAt.getTime() + SESSION_ABSOLUTE_MS;
+  return new Date(Math.min(idleDeadline, absoluteDeadline));
+}
+
 @Injectable()
 export class SessionService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(userId: string, request: RequestWithContext, response: Response): Promise<string> {
     const token = randomBytes(32).toString("base64url");
+    const now = new Date();
     await this.prisma.session.create({
       data: {
         userId,
         tokenHash: hashToken(token),
         userAgent: request.header("user-agent")?.slice(0, 512),
         ipHash: hashIp(request.ip),
-        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        createdAt: now,
+        lastSeenAt: now,
+        expiresAt: nextSessionDeadline(now, now),
       },
     });
 
     response.cookie(SESSION_COOKIE, token, {
       ...sessionCookieOptions(),
-      maxAge: SESSION_TTL_MS,
+      maxAge: SESSION_ABSOLUTE_MS,
+    });
+    response.cookie(CSRF_COOKIE, csrfTokenForSession(token), {
+      ...csrfCookieOptions(),
+      maxAge: SESSION_ABSOLUTE_MS,
     });
     return token;
   }
 
-  async resolve(token: string): Promise<SessionUser | null> {
+  async resolve(token: string, response?: Response): Promise<SessionUser | null> {
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: hashToken(token) },
       include: {
@@ -73,19 +132,35 @@ export class SessionService {
     const now = new Date();
     if (
       !session ||
-      session.revokedAt ||
-      session.expiresAt <= now ||
+      isSessionExpired(session, now) ||
+      now.getTime() - session.lastSeenAt.getTime() >= SESSION_IDLE_MS ||
       session.user.status !== "ACTIVE" ||
       session.user.deletedAt
     ) {
+      if (session && !session.revokedAt) {
+        // Best-effort revocation of expired or idle sessions.
+        void this.prisma.session
+          .updateMany({
+            where: { id: session.id, revokedAt: null },
+            data: { revokedAt: now },
+          })
+          .catch(() => undefined);
+      }
       return null;
     }
 
     if (now.getTime() - session.lastSeenAt.getTime() > TOUCH_INTERVAL_MS) {
-      // Last-seen updates are best-effort and never block a request.
+      // Sliding expiry (capped by the absolute lifetime). Best-effort and never blocks a request.
+      const expiresAt = nextSessionDeadline(session.createdAt, now);
       void this.prisma.session
-        .update({ where: { id: session.id }, data: { lastSeenAt: now } })
+        .update({ where: { id: session.id }, data: { lastSeenAt: now, expiresAt } })
         .catch(() => undefined);
+      if (response) {
+        response.cookie(SESSION_COOKIE, token, {
+          ...sessionCookieOptions(),
+          maxAge: Math.max(0, expiresAt.getTime() - now.getTime()),
+        });
+      }
     }
 
     return {
@@ -102,7 +177,12 @@ export class SessionService {
 
   async list(userId: string, currentSessionId: string) {
     const sessions = await this.prisma.session.findMany({
-      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      where: {
+        userId,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+        lastSeenAt: { gt: new Date(Date.now() - SESSION_IDLE_MS) },
+      },
       orderBy: { lastSeenAt: "desc" },
       select: {
         id: true,
@@ -138,5 +218,6 @@ export class SessionService {
 
   clearCookie(response: Response): void {
     response.clearCookie(SESSION_COOKIE, clearCookieOptions());
+    response.clearCookie(CSRF_COOKIE, clearCookieOptions());
   }
 }

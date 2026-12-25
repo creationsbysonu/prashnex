@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Post, Query, Req, Res } from "@ne
 import type { Response } from "express";
 import { z } from "zod";
 import { env } from "../../config/env";
+import { AuditService } from "../../common/audit.service";
 import { CurrentUser, Public, RateLimit } from "../../common/decorators";
 import type { RequestWithContext, SessionUser } from "../../common/request-types";
 import { ZodPipe } from "../../common/zod.pipe";
@@ -23,6 +24,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionService,
+    private readonly audit: AuditService,
   ) {}
 
   @Public()
@@ -102,27 +104,42 @@ export class AuthController {
   async revokeSession(
     @CurrentUser() user: SessionUser,
     @Param("id") id: string,
+    @Req() request: RequestWithContext,
   ): Promise<{ revoked: true }> {
     await this.sessions.revoke(user.id, id);
+    void this.audit
+      .record(
+        { actorId: user.id, action: "auth.session_revoked", targetType: "session", targetId: id },
+        request,
+      )
+      .catch(() => undefined);
     return { revoked: true };
   }
 
   @Post("logout")
   async logout(
     @CurrentUser() user: SessionUser,
+    @Req() request: RequestWithContext,
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ ok: true }> {
-    await this.auth.logout(user.id, user.sessionId, response);
+    await this.auth.logout(user.id, user.sessionId, response, request);
     return { ok: true };
   }
 
   @Post("logout-all")
   async logoutAll(
     @CurrentUser() user: SessionUser,
+    @Req() request: RequestWithContext,
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ ok: true }> {
     await this.sessions.revokeAll(user.id);
     this.sessions.clearCookie(response);
+    void this.audit
+      .record(
+        { actorId: user.id, action: "auth.logout_all", targetType: "auth", targetId: user.id },
+        request,
+      )
+      .catch(() => undefined);
     return { ok: true };
   }
 }

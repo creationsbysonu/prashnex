@@ -66,6 +66,11 @@ export function SiteFooter({ locale, dict }: { locale: string; dict: Dictionary 
                 </Link>
               </li>
               <li>
+                <Link className={linkClass} href={`/${locale}/security`}>
+                  {dict.footer.security}
+                </Link>
+              </li>
+              <li>
                 <Link className={linkClass} href={`/${locale}/support`}>
                   {dict.support.footerLink}
                 </Link>

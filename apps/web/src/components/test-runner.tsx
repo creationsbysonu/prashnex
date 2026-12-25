@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ButtonHTMLAttributes, CSSProperties } from "react";
 import { cn } from "@prashnex/ui";
-import { LottiePlayer } from "@/components/motion/lottie-player";
-import studyLoader from "@/components/motion/animations/study-loader.json";
+import { StudyLoader } from "@/components/motion/study-loader";
 import { ApiError, apiFetch } from "@/lib/client";
 import { toeflAudioSrc } from "@/lib/toefl-audio";
 import { t, type Dictionary, type Locale } from "@/i18n";
@@ -986,7 +985,7 @@ export function TestRunner({
     return (
       <div className="grid min-h-[70vh] place-items-center">
         <div className="flex flex-col items-center gap-4">
-          <LottiePlayer animationData={studyLoader} className="size-24 dark:brightness-150" loop />
+          <StudyLoader className="size-10" />
           <p className="text-sm text-ink-muted" role="status">
             {dict.runner.loading}
           </p>

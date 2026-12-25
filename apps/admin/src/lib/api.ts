@@ -16,13 +16,27 @@ export class AdminApiError extends Error {
   }
 }
 
+function readCookie(name: string): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  for (const part of document.cookie.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return undefined;
+}
+
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
 export async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const csrf = UNSAFE_METHODS.has(method) ? readCookie("px_csrf") : undefined;
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     credentials: "include",
     headers: {
       // FormData must set its own multipart boundary; only string bodies are JSON.
       ...(typeof init.body === "string" ? { "content-type": "application/json" } : {}),
+      ...(csrf ? { "x-csrf-token": csrf } : {}),
       ...init.headers,
     },
   });

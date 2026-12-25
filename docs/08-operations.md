@@ -58,11 +58,13 @@ be the repository root).
 Required production variables: `DATABASE_URL`, `REDIS_URL`, `SESSION_SECRET` (≥ 32 random bytes),
 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `APP_URL`, `WEB_ORIGIN`,
 `ADMIN_ORIGIN`, `COOKIE_DOMAIN` (when web/admin use subdomains), storage credentials, `SENTRY_DSN`
-(optional). `DEV_AUTH_ENABLED` must be false; the
+(optional). Session timeouts use `SESSION_IDLE_MINUTES` (default 720) and `SESSION_ABSOLUTE_DAYS`
+(default 30); the idle window cannot exceed the absolute lifetime. `DEV_AUTH_ENABLED` must be false; the
 API refuses to boot in production with it enabled or with the development session secret.
 
 Secrets are rotated on a schedule and immediately after any suspected exposure. Rotating
-`SESSION_SECRET` invalidates peppered IP hashes (not sessions themselves) and should be coordinated.
+`SESSION_SECRET` invalidates peppered IP hashes and session-bound CSRF tokens (sessions themselves
+stay valid, and the browser receives a fresh CSRF cookie on its next request); rotate it as one step.
 
 ## 5. Health, monitoring and alerts
 

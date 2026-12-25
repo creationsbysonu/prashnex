@@ -14,4 +14,5 @@ export interface SessionUser {
 export interface RequestWithContext extends Request {
   requestId: string;
   user?: SessionUser;
+  authMethod?: "cookie" | "bearer";
 }

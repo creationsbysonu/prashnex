@@ -12,6 +12,7 @@ import type { Role } from "@prashnex/types";
 import { PrismaService } from "../../infra/prisma.service";
 import { allowedOrigins, env } from "../../config/env";
 import type { RequestWithContext } from "../../common/request-types";
+import { AuditService } from "../../common/audit.service";
 import { GoogleOidcService } from "./google-oidc.service";
 import {
   clearCookieOptions,
@@ -40,6 +41,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly google: GoogleOidcService,
     private readonly sessions: SessionService,
+    private readonly audit?: AuditService,
   ) {}
 
   async beginGoogle(returnTo: string | undefined, response: Response): Promise<{ url: string }> {
@@ -108,6 +110,12 @@ export class AuthService {
     }
 
     await this.sessions.create(user.id, input.request, input.response);
+    void this.audit
+      ?.record(
+        { actorId: user.id, action: "auth.sign_in", targetType: "auth", targetId: user.id },
+        input.request,
+      )
+      .catch(() => undefined);
 
     return {
       userId: user.id,
@@ -235,6 +243,12 @@ export class AuthService {
       data: { lastLoginAt: new Date() },
     });
     await this.sessions.create(user.id, request, response);
+    void this.audit
+      ?.record(
+        { actorId: user.id, action: "auth.sign_in", targetType: "auth", targetId: user.id },
+        request,
+      )
+      .catch(() => undefined);
 
     return {
       userId: user.id,
@@ -244,9 +258,20 @@ export class AuthService {
     };
   }
 
-  async logout(userId: string, sessionId: string, response: Response): Promise<void> {
+  async logout(
+    userId: string,
+    sessionId: string,
+    response: Response,
+    request?: RequestWithContext,
+  ): Promise<void> {
     await this.sessions.revoke(userId, sessionId);
     this.sessions.clearCookie(response);
+    void this.audit
+      ?.record(
+        { actorId: userId, action: "auth.sign_out", targetType: "session", targetId: sessionId },
+        request,
+      )
+      .catch(() => undefined);
   }
 
   async roles(userId: string): Promise<Role[]> {
