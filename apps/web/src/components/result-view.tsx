@@ -11,10 +11,277 @@ import { SavedQuestionActions } from "@/components/saved-question-actions";
 import { LottiePlayer } from "@/components/motion/lottie-player";
 import studyLoader from "@/components/motion/animations/study-loader.json";
 import { ApiError, apiFetch } from "@/lib/client";
-import { formatNumber, type Dictionary, type Locale } from "@/i18n";
-import type { ResultDto } from "@/lib/types";
+import { formatNumber, t, type Dictionary, type Locale } from "@/i18n";
+import type { ResultDto, ToeflReportDto } from "@/lib/types";
 
 type Filter = "all" | "incorrect" | "skipped";
+
+function formatBand(band: number | null, locale: Locale): string {
+  if (band === null) return "—";
+  return formatNumber(band, locale);
+}
+
+/** ETS-style TOEFL iBT 2026 score report: overall band, CEFR, four section bands. */
+function ToeflReportPanel({
+  report,
+  result,
+  locale,
+  dict,
+  score,
+}: {
+  report: ToeflReportDto;
+  result: ResultDto;
+  locale: Locale;
+  dict: Dictionary;
+  score: ResultDto["score"];
+}) {
+  const overall = report.overall;
+  return (
+    <>
+      <div className="border-b border-[#e7e7e1] px-4 py-4 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div data-result-hero>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6b7280]">
+              {dict.results.toeflOverall}
+            </p>
+            <p className="mt-1 flex flex-wrap items-baseline gap-2">
+              <span className="text-[52px] font-bold leading-none tabular-nums tracking-[-0.02em] text-[#111827]">
+                {formatBand(overall.band, locale)}
+              </span>
+              <span className="text-[15px] font-semibold text-[#4b5563]">
+                {dict.results.toeflBandOf}
+              </span>
+              {overall.cefr ? (
+                <span className="border border-[var(--exam-accent)]/30 bg-[#eef4fb] px-2 py-0.5 text-[12px] font-bold text-[var(--exam-accent)]">
+                  CEFR {overall.cefr}
+                </span>
+              ) : null}
+            </p>
+            {overall.comparable120 !== null ? (
+              <p className="mt-2 text-[11px] text-[#4b5563]">
+                {dict.results.toeflComparable}:{" "}
+                <span className="font-semibold tabular-nums text-[#111827]">
+                  {formatNumber(overall.comparable120, locale)}
+                </span>
+                {overall.legacyMin !== null && overall.legacyMax !== null ? (
+                  <span className="text-[#6b7280]">
+                    {" "}
+                    ({overall.legacyMin}–{overall.legacyMax})
+                  </span>
+                ) : null}
+              </p>
+            ) : (
+              <p className="mt-2 text-[11px] text-[#8a5a1f]">{dict.results.toeflOverallPending}</p>
+            )}
+          </div>
+          <dl className="flex flex-wrap gap-x-8 gap-y-3 text-[11px]" data-result-hero>
+            <div>
+              <dt className="font-semibold uppercase tracking-[0.13em] text-[#6b7280]">
+                {dict.results.testDate}
+              </dt>
+              <dd className="mt-0.5 text-[13px] font-semibold tabular-nums text-[#111827]">
+                {formatDate(result.submittedAt, locale)}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold uppercase tracking-[0.13em] text-[#6b7280]">
+                {dict.results.time}
+              </dt>
+              <dd className="mt-0.5 text-[13px] font-semibold tabular-nums text-[#111827]">
+                {formatTime(score.timeSpentSeconds)}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold uppercase tracking-[0.13em] text-[#6b7280]">
+                {dict.results.accuracy}
+              </dt>
+              <dd className="mt-0.5 text-[13px] font-semibold tabular-nums text-[#111827]">
+                {formatNumber(score.accuracy, locale)}%
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px]" data-result-hero>
+          {overall.status === "scored" && report.validated ? (
+            <span className="border border-[#2f6b47]/30 bg-[#eef6ef] px-2 py-0.5 font-semibold text-[#2f6b47]">
+              ✓ {dict.results.toeflValidated}
+            </span>
+          ) : null}
+          {report.validationIssues.length > 0 ? (
+            <span
+              role="alert"
+              className="border border-[#b3261e]/30 bg-[#fdf3f2] px-2 py-0.5 font-semibold text-[#b3261e]"
+            >
+              {dict.results.toeflInvalid}: {report.validationIssues.join(" ")}
+            </span>
+          ) : null}
+          <p className="text-[#6b7280]">{dict.results.toeflStandardNote}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 divide-x divide-y divide-[#e7e7e1] border-b border-[#e7e7e1] sm:grid-cols-4 sm:divide-y-0">
+        {report.sections.map((section) => {
+          const rated = section.openTasks.filter((task) => task.selfScore !== null).length;
+          return (
+            <div key={section.key} className="px-4 py-4 sm:px-6" data-result-card>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-[#6b7280]">
+                  {section.label}
+                </p>
+                {section.cefr ? (
+                  <span className="text-[10px] font-bold text-[var(--exam-accent)]">
+                    {section.cefr}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1.5 flex items-baseline gap-1">
+                <span className="text-[30px] font-bold leading-none tabular-nums text-[#111827]">
+                  {formatBand(section.band, locale)}
+                </span>
+                <span className="text-[11px] font-semibold text-[#6b7280]">
+                  / 6
+                </span>
+              </p>
+              {section.band !== null ? (
+                <div className="mt-2 h-1.5 w-full bg-[#ecece6]" aria-hidden="true">
+                  <div
+                    className="h-full bg-[var(--exam-accent)]"
+                    style={{ width: `${Math.max(0, Math.min(100, (section.band / 6) * 100))}%` }}
+                  />
+                </div>
+              ) : null}
+              {section.status === "pending_review" ? (
+                <p className="mt-2 text-[10.5px] leading-4 text-[#8a5a1f]">
+                  {dict.results.toeflPending}
+                </p>
+              ) : null}
+              {section.raw !== null ? (
+                <p className="mt-1.5 text-[10.5px] tabular-nums text-[#6b7280]">
+                  {dict.results.toeflRaw}: {section.raw}/{section.maxRaw}
+                </p>
+              ) : null}
+              {section.openTasks.length > 0 ? (
+                <p className="mt-1 text-[10.5px] tabular-nums text-[#6b7280]">
+                  {t(dict.results.toeflOpenTasksProgress, {
+                    scored: rated,
+                    total: section.openTasks.length,
+                  })}
+                </p>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/** Learner records an ETS 0–5 rubric score for a TOEFL speaking or writing response. */
+function OpenSelfAssessment({
+  attemptId,
+  item,
+  dict,
+  onSaved,
+}: {
+  attemptId: string;
+  item: ResultDto["review"][number];
+  dict: Dictionary;
+  onSaved: (result: ResultDto) => void;
+}) {
+  const rubricLabels = [
+    dict.results.toeflRubric0,
+    dict.results.toeflRubric1,
+    dict.results.toeflRubric2,
+    dict.results.toeflRubric3,
+    dict.results.toeflRubric4,
+    dict.results.toeflRubric5,
+  ];
+  const [selected, setSelected] = useState<number | null>(item.selfScore);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelected(item.selfScore);
+  }, [item.selfScore]);
+
+  async function save() {
+    if (selected === null) return;
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const updated = await apiFetch<ResultDto>(
+        `/attempts/${attemptId}/open-responses/${item.attemptQuestionId}/score`,
+        { method: "PUT", body: JSON.stringify({ score: selected }) },
+      );
+      onSaved(updated);
+      setNotice(dict.results.toeflSelfSaved);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : dict.results.toeflSelfError);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div>
+      <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[var(--exam-accent)]">
+        {dict.results.toeflSelfAssessTitle}
+      </p>
+      <p className="mt-1 text-[11.5px] leading-5 text-[#4b5563]">
+        {dict.results.toeflSelfAssessHint}
+      </p>
+      <div role="radiogroup" aria-label={dict.results.toeflSelfAssessTitle} className="mt-2 flex flex-wrap gap-1.5">
+        {rubricLabels.map((label, value) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={selected === value}
+            title={label}
+            onClick={() => {
+              setSelected(value);
+              setNotice(null);
+              setError(null);
+            }}
+            className={cn(
+              "h-8 min-w-9 border px-2.5 text-[12px] font-bold tabular-nums transition-colors",
+              selected === value
+                ? "border-[var(--exam-accent)] bg-[var(--exam-accent)] text-white"
+                : "border-[#c9c9c2] bg-white text-[#1f2937] hover:bg-[#ecece6]",
+            )}
+          >
+            {value}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1.5 text-[11px] text-[#6b7280]">
+        {selected === null ? dict.results.toeflSelfAssessHint : rubricLabels[selected]}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={selected === null || saving}
+          className="inline-flex h-8 items-center justify-center border border-[var(--exam-accent)] bg-[var(--exam-accent)] px-3.5 text-[11.5px] font-semibold text-white transition-colors hover:border-[var(--exam-accent-dark)] hover:bg-[var(--exam-accent-dark)] disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {saving ? dict.results.toeflSelfSaving : dict.results.toeflSelfSave}
+        </button>
+        {notice ? (
+          <span role="status" className="text-[11px] font-semibold text-[#2f6b47]">
+            {notice}
+          </span>
+        ) : null}
+        {error ? (
+          <span role="alert" className="text-[11px] font-semibold text-[#b3261e]">
+            {error}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
 function formatTime(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
@@ -131,13 +398,24 @@ export function ResultView({
 
   const { score } = result;
   const slug = result.template?.slug ?? "";
-  const exam = slug.startsWith("toefl") ? "toefl" : slug.startsWith("gre") ? "gre" : "generic";
-  const brand = exam === "toefl" ? "TOEFL iBT" : exam === "gre" ? "GRE" : "PRASHNEX";
+  const exam =
+    slug.startsWith("toefl")
+      ? "toefl"
+      : slug.startsWith("gre")
+        ? "gre"
+        : slug.startsWith("nec")
+          ? "nec"
+          : "generic";
+  const brand =
+    exam === "toefl" ? "TOEFL iBT" : exam === "gre" ? "GRE" : exam === "nec" ? "NEC License" : "PRASHNEX";
   const examVars = {
-    "--exam-accent": exam === "toefl" ? "#0072bc" : "#1e5aa8",
-    "--exam-accent-dark": exam === "toefl" ? "#005c98" : "#174a8b",
-    "--exam-bar": exam === "toefl" ? "#0b3f63" : "#1f2f4d",
+    "--exam-accent":
+      exam === "toefl" ? "#0072bc" : exam === "nec" ? "#8f1d3a" : "#1e5aa8",
+    "--exam-accent-dark":
+      exam === "toefl" ? "#005c98" : exam === "nec" ? "#72162e" : "#174a8b",
+    "--exam-bar": exam === "toefl" ? "#0b3f63" : exam === "nec" ? "#4a1024" : "#1f2f4d",
   } as CSSProperties;
+  const necPassed = exam === "nec" && score.percentage >= 50;
   const incorrectCount = result.review.filter(
     (item) => item.kind === "MCQ" && item.selectedOptionId !== null && !item.isCorrect,
   ).length;
@@ -161,7 +439,13 @@ export function ResultView({
             <div className="flex items-baseline gap-2">
               <span className="text-[17px] font-bold tracking-[0.14em]">{brand}</span>
               <span className="hidden text-[10px] uppercase tracking-[0.16em] text-white/65 sm:inline">
-                {exam === "toefl" ? "Practice Test" : exam === "gre" ? "General Test" : "Practice"}
+                {exam === "toefl"
+                  ? "Practice Test"
+                  : exam === "gre"
+                    ? "General Test"
+                    : exam === "nec"
+                      ? "Licence Exam"
+                      : "Practice"}
               </span>
             </div>
             <span className="h-4 w-px bg-white/25" aria-hidden="true" />
@@ -173,6 +457,16 @@ export function ResultView({
             </span>
           </header>
 
+          {result.toefl ? (
+            <ToeflReportPanel
+              report={result.toefl}
+              result={result}
+              locale={locale}
+              dict={dict}
+              score={score}
+            />
+          ) : (
+            <>
           <div className="border-b border-[#e7e7e1] px-4 py-4 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div data-result-hero>
@@ -216,9 +510,26 @@ export function ResultView({
                 </div>
               </dl>
             </div>
-            <p className="mt-3 text-[10.5px] text-[#6b7280]" data-result-hero>
-              {dict.results.scoreReportNote}
-            </p>
+            {exam === "nec" ? (
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px]" data-result-hero>
+                <span
+                  className={cn(
+                    "border px-2 py-0.5 font-semibold",
+                    necPassed
+                      ? "border-[#2f6b47]/30 bg-[#eef6ef] text-[#2f6b47]"
+                      : "border-[#b3261e]/30 bg-[#fdf3f2] text-[#b3261e]",
+                  )}
+                >
+                  {necPassed ? dict.results.necPass : dict.results.necFail}
+                </span>
+                <span className="text-[#4b5563]">{dict.results.necPassMark}</span>
+                <span className="text-[#6b7280]">{dict.results.necStandardNote}</span>
+              </div>
+            ) : (
+              <p className="mt-3 text-[10.5px] text-[#6b7280]" data-result-hero>
+                {dict.results.scoreReportNote}
+              </p>
+            )}
           </div>
 
           {/* Score band table */}
@@ -239,6 +550,8 @@ export function ResultView({
               </div>
             ))}
           </div>
+            </>
+          )}
         </div>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.15fr_0.85fr]">
@@ -462,6 +775,16 @@ export function ResultView({
                       </p>
                       {item.recordingSeconds !== null ? (
                         <p className="mt-2 text-[11px] text-[#6b7280]">{dict.results.audioNote}</p>
+                      ) : null}
+                      {result.toefl ? (
+                        <div className="mt-3 border-t border-[#e7e7e1] pt-3">
+                          <OpenSelfAssessment
+                            attemptId={attemptId}
+                            item={item}
+                            dict={dict}
+                            onSaved={setResult}
+                          />
+                        </div>
                       ) : null}
                     </div>
                   ) : (

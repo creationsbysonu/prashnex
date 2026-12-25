@@ -231,6 +231,48 @@ export interface AttemptDto {
   questions: RunnerQuestion[];
 }
 
+export type ToeflSectionKey = "reading" | "listening" | "writing" | "speaking";
+
+export interface ToeflOpenTaskDto {
+  attemptQuestionId: string;
+  kind: "SPEAKING" | "WRITING";
+  label: string;
+  selfScore: number | null;
+  maxScore: number;
+}
+
+export interface ToeflSectionReportDto {
+  key: ToeflSectionKey;
+  label: string;
+  status: "scored" | "pending_review";
+  band: number | null;
+  cefr: string | null;
+  legacyScaled: number | null;
+  raw: number | null;
+  maxRaw: number;
+  correct: number | null;
+  total: number | null;
+  openTasks: ToeflOpenTaskDto[];
+}
+
+export interface ToeflReportDto {
+  scale: string;
+  step: number;
+  standard: string;
+  validated: boolean;
+  validationIssues: string[];
+  sections: ToeflSectionReportDto[];
+  overall: {
+    status: "scored" | "pending_review";
+    band: number | null;
+    cefr: string | null;
+    average: number | null;
+    comparable120: number | null;
+    legacyMin: number | null;
+    legacyMax: number | null;
+  };
+}
+
 export interface ResultDto {
   attemptId: string;
   mode: string;
@@ -241,6 +283,7 @@ export interface ResultDto {
     name: string;
     durationMinutes: number;
   } | null;
+  toefl?: ToeflReportDto | null;
   score: {
     score: number;
     maxScore: number;
@@ -280,6 +323,7 @@ export interface ResultDto {
     selectedOptionId: string | null;
     responseText: string | null;
     recordingSeconds: number | null;
+    selfScore: number | null;
     correctOptionId: string | null;
     isCorrect: boolean;
     markedForReview: boolean;

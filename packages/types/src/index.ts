@@ -219,6 +219,12 @@ export const submitAttemptSchema = z.object({
 });
 export type SubmitAttemptInput = z.infer<typeof submitAttemptSchema>;
 
+/** ETS rubric score (0–5) for a TOEFL speaking or writing open response. */
+export const openSelfScoreSchema = z.object({
+  score: z.number().int().min(0).max(5),
+});
+export type OpenSelfScoreInput = z.infer<typeof openSelfScoreSchema>;
+
 /* ─────────────────────────── Saved questions ───────────────────────────── */
 
 export const personalNoteSchema = z.object({

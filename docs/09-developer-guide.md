@@ -81,7 +81,7 @@ accounts: `learner@prashnex.dev`, `contributor@prashnex.dev`, `reviewer@prashnex
 - `GET /attempts/:id/result` respects the template's release policy.
 - `GET /learning/dashboard` aggregates results, mastery, due reviews and recommendations.
 
-## 5a. GRE and TOEFL mock blueprints
+## 5a. GRE, TOEFL and NEC mock blueprints
 
 Full mocks follow the official ETS structures rather than a generic section list. Section order,
 item counts, timing and score scales are pinned in the template definition and mirrored into
@@ -91,6 +91,7 @@ item counts, timing and score scales are pinned in the template definition and m
 |---|---|---|---|---|
 | GRE General Test | Analytical Writing (1 essay), Verbal 1 (12), Verbal 2 (15), Quant 1 (12), Quant 2 (15) | 55 | 30 + 18 + 23 + 21 + 26 = 118 min | AWA 0–6; Verbal and Quant 130–170 |
 | TOEFL iBT 2026 | Reading modules 1–2, Listening modules 1–2, Writing, Speaking | 25 + 25 + 24 + 23 + 12 + 11 = 120 | 15 + 15 + 15 + 14 + 23 + 8 = 90 min | 1.0–6.0 per skill |
+| NEC Licence (Computer Engineering, ACtE) | One paper covering all 10 chapters | 100 | 120 min | 100 marks (1 per question; pass 50; no negative marking) |
 
 - GRE content lives in `apps/api/prisma/gre-content.ts` (blueprint and mock assembly),
   `gre-verbal.ts` and `gre-quant.ts` (items). Section 1 of each measure carries the easier half of the
@@ -102,6 +103,19 @@ item counts, timing and score scales are pinned in the template definition and m
   discussion; Speaking is seven Listen and Repeat items plus four interview questions.
 - Changing a blueprint means editing the mock assembler and re-running `npm run db:seed`; the seed
   re-creates sections and pins the resolved question ids.
+- TOEFL scores use the ETS 1–6 band scale in `packages/content-engine/src/toefl-scoring.ts`
+  (0.5 increments, overall = rounded average of the four sections, CEFR mapping and comparable
+  0–120 midpoint). Reading and Listening come from server-scored MCQs; Writing adds the ten Build
+  a Sentence items and two 0–5 rubric ratings; Speaking sums eleven 0–5 rubric ratings. Learners
+  save rubric ratings after submission through `PUT /attempts/:id/open-responses/:attemptQuestionId/score`
+  (stored in `attempt_answers.selfScore`). `GET /attempts/:id/result` returns `toefl` with the
+  validated section and overall report.
+- NEC content lives in `apps/api/prisma/nec-content.ts`: the 10-chapter, 60-sub-section Computer
+  Engineering syllabus, a 120-question bank with two items per sub-section, and ten mock forms
+  (`nec-mock-1` … `nec-mock-10`). Each mock pins 100 questions (ten from each chapter) and uses
+  the NEC pattern of 1 mark per question, 2 hours, pass mark 50, no negative marking. The seed
+  creates the `nec-license` exam and all ten templates; the result view adds NEC branding and the
+  Pass/Fail label against 50/100.
 
 ## 6. OAuth setup
 

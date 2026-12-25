@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   createQuestionSchema,
   onboardingSchema,
+  openSelfScoreSchema,
   personalNoteSchema,
   startAttemptSchema,
 } from "@prashnex/types";
@@ -88,5 +89,13 @@ describe("shared validation schemas", () => {
     const parsed = personalNoteSchema.safeParse({ body: "  Watch the negation.  " });
     assert.equal(parsed.success, true);
     if (parsed.success) assert.equal(parsed.data.body, "Watch the negation.");
+  });
+
+  it("accepts only a whole ETS rubric score from 0 to 5", () => {
+    assert.equal(openSelfScoreSchema.safeParse({ score: 0 }).success, true);
+    assert.equal(openSelfScoreSchema.safeParse({ score: 5 }).success, true);
+    assert.equal(openSelfScoreSchema.safeParse({ score: 6 }).success, false);
+    assert.equal(openSelfScoreSchema.safeParse({ score: -1 }).success, false);
+    assert.equal(openSelfScoreSchema.safeParse({ score: 3.5 }).success, false);
   });
 });

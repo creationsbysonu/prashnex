@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   answerSubmissionSchema,
   attemptEventSchema,
+  openSelfScoreSchema,
   startAttemptSchema,
   submitAttemptSchema,
 } from "@prashnex/types";
@@ -49,6 +50,17 @@ export class AttemptsController {
     @Body(new ZodPipe(answerSubmissionSchema)) body: z.infer<typeof answerSubmissionSchema>,
   ) {
     return this.attempts.saveAnswer(user, id, attemptQuestionId, body);
+  }
+
+  @Put(":id/open-responses/:attemptQuestionId/score")
+  @RateLimit({ limit: 120, windowMs: 60_000, scope: "user" })
+  openScore(
+    @CurrentUser() user: SessionUser,
+    @Param("id") id: string,
+    @Param("attemptQuestionId") attemptQuestionId: string,
+    @Body(new ZodPipe(openSelfScoreSchema)) body: z.infer<typeof openSelfScoreSchema>,
+  ) {
+    return this.attempts.saveOpenSelfScore(user, id, attemptQuestionId, body);
   }
 
   @Post(":id/events")

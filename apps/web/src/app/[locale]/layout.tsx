@@ -23,8 +23,8 @@ export async function generateMetadata({
       template: "%s · Prashnex",
     },
     description: isNe
-      ? "लोकसेवा, कम्प्युटर इन्जिनियरिङ, GRE र TOEFL का लागि गुणस्तरीय MCQ अभ्यास, मोक परीक्षा र प्रगति विश्लेषण।"
-      : "Focused MCQ practice, timed mock tests and honest progress for Loksewa, Computer Engineering, GRE and TOEFL.",
+      ? "लोकसेवा, कम्प्युटर इन्जिनियरिङ, NEC लाइसेन्स, GRE र TOEFL का लागि गुणस्तरीय MCQ अभ्यास, मोक परीक्षा र प्रगति विश्लेषण।"
+      : "Focused MCQ practice, timed mock tests and honest progress for Loksewa, Computer Engineering, NEC License, GRE and TOEFL.",
     manifest: "/manifest.webmanifest",
     applicationName: "Prashnex",
     icons: { icon: "/icon.svg" },

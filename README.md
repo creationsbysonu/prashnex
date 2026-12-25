@@ -115,10 +115,20 @@ GRE ships **five full mocks** (`gre-mock-1` … `gre-mock-5`) with Analytical Wr
 Issue and Analyze an Argument), Verbal Reasoning (text completion, sentence equivalence, reading
 comprehension) and Quantitative Reasoning (arithmetic, algebra, geometry, data analysis).
 
+NEC License Preparation ships **ten full mocks** (`nec-mock-1` … `nec-mock-10`) for Computer
+Engineering (ACtE) on the current NEC pattern: 100 multiple-choice questions of 1 mark each across
+all 10 syllabus chapters and their 60 sub-sections, 2 hours, pass mark 50/100, no negative marking.
+A 120-question bank carries two items for every sub-section, and each mock takes ten items from each
+chapter in a rotating window. The result page shows the marks and a Pass/Fail label against the
+50-mark pass line.
+
 Every section pins its exact questions, so a mock is the same form for every learner. Listening
 items are delivered as transcripts rather than audio. Speaking tasks ask for microphone access and
 record locally in the browser (optional camera check included); writing tasks are typed. Open
-responses are saved on the attempt, shown in results and **never auto-scored**. Microphone use
+responses are saved on the attempt, shown in results and **never auto-scored**; after submission
+the learner rates each response on the ETS 0–5 rubric so Writing and Speaking get TOEFL 1–6
+section bands. The result page shows the ETS-style TOEFL score report: four section bands,
+overall band (average rounded to the nearest half band), CEFR level and comparable 0–120 estimate. Microphone use
 requires HTTPS or localhost, so it works on the Vercel deployment and in local development.
 
 Vocabulary flashcards live at `/vocab` for the two English admissions exams: **270 GRE** words

@@ -778,6 +778,9 @@ model AttemptAnswer {
   // Written response for writing tasks and a short note for recorded speaking tasks.
   responseText     String?  @db.Text
   recordingSeconds Int?
+  // Learner self-rating (0–5 ETS rubric) for a TOEFL speaking or writing open response.
+  selfScore        Int?
+  selfScoredAt     DateTime?
   markedForReview  Boolean  @default(false)
   confidence       Int?
   revision         Int      @default(0)

@@ -56,7 +56,16 @@ export function ExamGlyph({ slug, className }: { slug: string; className?: strin
         </>
       ) : null}
 
-      {!["loksewa", "computer-engineering", "gre", "toefl"].includes(slug) ? (
+      {slug === "nec-license" ? (
+        <>
+          <path d="M32 10l15 6v11c0 10-6 18-15 22-9-4-15-12-15-22V16l15-6Z" />
+          <path d="M25 31l5 5 9-11" />
+          <path d="M23 51h18" opacity="0.45" />
+          {accent}
+        </>
+      ) : null}
+
+      {!["loksewa", "computer-engineering", "gre", "toefl", "nec-license"].includes(slug) ? (
         <>
           <circle cx="32" cy="32" r="17" opacity="0.35" />
           <circle cx="32" cy="32" r="9" />

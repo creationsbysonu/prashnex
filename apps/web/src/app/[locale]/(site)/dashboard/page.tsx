@@ -77,12 +77,22 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const notesFirst = isNotesFirstExam(examSlug);
   const mocksComingSoon = mockTestsComingSoon(examSlug);
   const target = primaryExam?.daysUntilTarget;
-  const exam = examSlug.startsWith("toefl") ? "toefl" : examSlug.startsWith("gre") ? "gre" : "generic";
-  const brand = exam === "toefl" ? "TOEFL iBT" : exam === "gre" ? "GRE" : "PRASHNEX";
+  const exam =
+    examSlug.startsWith("toefl")
+      ? "toefl"
+      : examSlug.startsWith("gre")
+        ? "gre"
+        : examSlug.startsWith("nec")
+          ? "nec"
+          : "generic";
+  const brand =
+    exam === "toefl" ? "TOEFL iBT" : exam === "gre" ? "GRE" : exam === "nec" ? "NEC License" : "PRASHNEX";
   const examVars = {
-    "--exam-accent": exam === "toefl" ? "#0072bc" : exam === "gre" ? "#1e5aa8" : "#1e5aa8",
-    "--exam-accent-dark": exam === "toefl" ? "#005c98" : "#174a8b",
-    "--exam-bar": exam === "toefl" ? "#0b3f63" : "#1f2f4d",
+    "--exam-accent":
+      exam === "toefl" ? "#0072bc" : exam === "nec" ? "#8f1d3a" : "#1e5aa8",
+    "--exam-accent-dark":
+      exam === "toefl" ? "#005c98" : exam === "nec" ? "#72162e" : "#174a8b",
+    "--exam-bar": exam === "toefl" ? "#0b3f63" : exam === "nec" ? "#4a1024" : "#1f2f4d",
   } as CSSProperties;
 
   return (
@@ -101,7 +111,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                   ? "Practice Test"
                   : exam === "gre"
                     ? "General Test"
-                    : dict.common.appName}
+                    : exam === "nec"
+                      ? "Licence Exam"
+                      : dict.common.appName}
               </span>
             </div>
             <span className="h-4 w-px bg-white/25" aria-hidden="true" />

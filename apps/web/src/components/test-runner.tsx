@@ -37,9 +37,10 @@ interface SectionView {
 
 const draftKey = (id: string) => `prashnex:attempt:${id}`;
 
-function examKindFromSlug(slug?: string | null): "gre" | "toefl" | "generic" {
+function examKindFromSlug(slug?: string | null): "gre" | "toefl" | "nec" | "generic" {
   if (slug?.startsWith("gre")) return "gre";
   if (slug?.startsWith("toefl")) return "toefl";
+  if (slug?.startsWith("nec")) return "nec";
   return "generic";
 }
 
@@ -501,6 +502,7 @@ export function TestRunner({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [endSectionOpen, setEndSectionOpen] = useState(false);
   const [directionsOpen, setDirectionsOpen] = useState(false);
   const [calculatorOpen, setCalculatorOpen] = useState(false);
   const [sectionStarts, setSectionStarts] = useState<Record<string, number>>({});
@@ -695,6 +697,7 @@ export function TestRunner({
       return current[key] ? current : { ...current, [key]: Date.now() };
     });
     setReviewOpen(false);
+    setEndSectionOpen(false);
     setDirectionsOpen(false);
   }, [attempt, sections, sectionIndex]);
 
@@ -870,6 +873,14 @@ export function TestRunner({
     sectionRemaining,
   ]);
 
+  // When the final section clock reaches zero, submit the attempt automatically.
+  useEffect(() => {
+    if (!attempt || attempt.status !== "IN_PROGRESS") return;
+    if (sectionRemaining !== null && sectionRemaining <= 0 && !hasNextSection) {
+      void submit(true);
+    }
+  }, [attempt, hasNextSection, sectionRemaining, submit]);
+
   useEffect(() => {
     function onOnline() {
       setOffline(false);
@@ -919,7 +930,8 @@ export function TestRunner({
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (confirmOpen || reviewOpen || directionsOpen || !attempt || !question) return;
+      if (confirmOpen || reviewOpen || directionsOpen || endSectionOpen || !attempt || !question)
+        return;
       const target = event.target as HTMLElement | null;
       if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
 
@@ -948,6 +960,7 @@ export function TestRunner({
     attempt,
     confirmOpen,
     directionsOpen,
+    endSectionOpen,
     goToSectionPosition,
     listeningLocked,
     question,
@@ -990,9 +1003,9 @@ export function TestRunner({
     revision: 0,
   };
   const examVars = {
-    "--exam-accent": exam === "toefl" ? "#0072bc" : "#1e5aa8",
-    "--exam-accent-dark": exam === "toefl" ? "#005c98" : "#174a8b",
-    "--exam-bar": exam === "toefl" ? "#0b3f63" : "#1f2f4d",
+    "--exam-accent": exam === "toefl" ? "#0072bc" : exam === "nec" ? "#8f1d3a" : "#1e5aa8",
+    "--exam-accent-dark": exam === "toefl" ? "#005c98" : exam === "nec" ? "#72162e" : "#174a8b",
+    "--exam-bar": exam === "toefl" ? "#0b3f63" : exam === "nec" ? "#4a1024" : "#1f2f4d",
   } as CSSProperties;
   const timerWarning = remaining !== null && remaining <= 300;
   const listeningPrompt =
@@ -1020,14 +1033,22 @@ export function TestRunner({
           <div className="mx-auto flex h-11 w-full max-w-[1180px] items-center gap-3 px-4">
             <div className="flex items-baseline gap-2">
               <span className="text-[15px] font-bold tracking-[0.16em]">
-                {exam === "gre" ? "GRE" : exam === "toefl" ? "TOEFL iBT" : "PRASHNEX"}
+                {exam === "gre"
+                  ? "GRE"
+                  : exam === "toefl"
+                    ? "TOEFL iBT"
+                    : exam === "nec"
+                      ? "NEC License"
+                      : "PRASHNEX"}
               </span>
               <span className="hidden text-[10px] uppercase tracking-[0.16em] text-white/65 sm:inline">
                 {exam === "gre"
                   ? "General Test"
                   : exam === "toefl"
                     ? "Practice Test"
-                    : dict.runner.practiceMode}
+                    : exam === "nec"
+                      ? "Licence Exam"
+                      : dict.runner.practiceMode}
               </span>
             </div>
             <span className="h-4 w-px bg-white/25" aria-hidden="true" />
@@ -1430,7 +1451,16 @@ export function TestRunner({
               </ExamButton>
               <div className="flex flex-wrap gap-2">
                 {hasNextSection ? (
-                  <ExamButton tone="primary" onClick={openNextSection}>
+                  <ExamButton
+                    tone="primary"
+                    onClick={() => {
+                      if (exam === "toefl") {
+                        setEndSectionOpen(true);
+                        return;
+                      }
+                      openNextSection();
+                    }}
+                  >
                     {dict.runner.endSection} →
                   </ExamButton>
                 ) : (
@@ -1509,6 +1539,46 @@ export function TestRunner({
           closeLabel={dict.common.close}
           onClose={() => setCalculatorOpen(false)}
         />
+      ) : null}
+
+      {endSectionOpen ? (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0f172a]/50 p-4"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setEndSectionOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="end-section-title"
+            className="w-full max-w-md border border-[#cfcfc8] bg-white shadow-[0_24px_70px_-30px_rgba(15,23,42,0.6)]"
+          >
+            <div className="border-b border-[#dcdcd5] bg-[#f6f6f2] px-5 py-3">
+              <h2 id="end-section-title" className="text-[14px] font-bold text-[#111827]">
+                {dict.runner.endSectionTitle}
+              </h2>
+            </div>
+            <div className="px-5 py-4">
+              <p className="text-[12.5px] leading-6 text-[#4b5563]">
+                {dict.runner.endSectionBody}
+              </p>
+              {activeSection?.name ? (
+                <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280]">
+                  {activeSection.name} → {sections[sectionIndex + 1]?.name}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-[#dcdcd5] bg-[#f9f9f5] px-5 py-3">
+              <ExamButton tone="secondary" onClick={() => setEndSectionOpen(false)}>
+                {dict.common.cancel}
+              </ExamButton>
+              <ExamButton tone="primary" onClick={openNextSection}>
+                {dict.runner.endSectionConfirm} →
+              </ExamButton>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {confirmOpen ? (

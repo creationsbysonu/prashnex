@@ -8,6 +8,7 @@ import { PrismaClient } from "@prisma/client";
 import { ROLE_PERMISSIONS, ROLE_LABELS, ROLES } from "@prashnex/types";
 import { TOEFL_QUESTIONS, TOEFL_SETS, TOEFL_SUBJECTS } from "./toefl-content";
 import { GRE_MOCKS, GRE_QUESTIONS, GRE_SUBJECTS } from "./gre-content";
+import { NEC_MOCKS, NEC_QUESTIONS, NEC_SUBJECTS } from "./nec-content";
 import {
   TOEFL_BUILD_SENTENCE,
   TOEFL_INTERVIEW,
@@ -215,6 +216,18 @@ const EXAMS: ExamSeed[] = [
       "Ten fixed practice sets plus five full ETS-format mocks covering reading, listening, writing (sentence building, email and academic discussion) and speaking (listen and repeat, interview) with microphone practice. Listening and speaking items include generated audio and transcripts; open speaking and writing responses are saved but not auto-scored.",
     version: "2026",
     subjects: TOEFL_SUBJECTS,
+  },
+  {
+    slug: "nec-license",
+    name: "NEC License Preparation",
+    nameNe: "एनईसी लाइसेन्स तयारी",
+    tagline: "Nepal Engineering Council Registration Examination",
+    description:
+      "Ten full NEC Licence Examination mocks for Computer Engineering (ACtE): 100 multiple-choice questions of 1 mark each, 2 hours, pass mark 50/100, no negative marking. Covers all 10 syllabus chapters and their 60 sub-sections, with topic practice and worked explanations.",
+    descriptionNe:
+      "कम्प्युटर इन्जिनियरिङ (ACtE) का लागि दस पूर्ण NEC लाइसेन्स परीक्षा मोक: १०० बहुवैकल्पिक प्रश्न, प्रत्येक १ अंक, २ घण्टा, उत्तीर्ण अंक ५०/१००, नेगेटिभ मार्किङ छैन। पाठ्यक्रमका सबै १० अध्याय र ६० उपखण्ड समेटिएको।",
+    version: "2026",
+    subjects: NEC_SUBJECTS,
   },
 ];
 
@@ -506,6 +519,8 @@ const QUESTIONS: DemoQuestion[] = [
   ...TOEFL_LISTEN_REPEAT,
   ...TOEFL_LISTENING_EXTRA,
   ...TOEFL_INTERVIEW,
+  // NEC Licence Computer Engineering bank: 120 items covering all 60 syllabus sub-sections.
+  ...NEC_QUESTIONS,
 ];
 
 const TEMPLATES: TemplateSeed[] = [
@@ -621,6 +636,25 @@ const TEMPLATES: TemplateSeed[] = [
   ...GRE_MOCKS.map((mock) => ({
     slug: mock.slug,
     examSlug: "gre",
+    name: mock.name,
+    description: mock.description,
+    durationMinutes: mock.durationMinutes,
+    sections: mock.sections.map((section) => ({
+      name: section.name,
+      instructions: section.instructions,
+      questionCount: section.questionPublicIds.length,
+      marksPerQuestion: 1,
+      negativeMarksPerWrong: 0,
+      topicKeys: section.topicKeys,
+      questionPublicIds: section.questionPublicIds,
+      durationMinutes: section.durationMinutes,
+      scoring: section.scoring,
+    })),
+  })),
+  // Ten NEC Licence Examination forms: 100 MCQs of 1 mark each, 2 hours, pass mark 50/100.
+  ...NEC_MOCKS.map((mock) => ({
+    slug: mock.slug,
+    examSlug: "nec-license",
     name: mock.name,
     description: mock.description,
     durationMinutes: mock.durationMinutes,

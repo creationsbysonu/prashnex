@@ -104,4 +104,17 @@ export const demoExams = [
     topicCount: 12,
     languages: ["en"],
   },
+  {
+    id: "demo-nec-license",
+    slug: "nec-license",
+    name: "NEC License Preparation",
+    nameNe: "एनईसी लाइसेन्स तयारी",
+    tagline: "Nepal Engineering Council Registration Examination",
+    description:
+      "Ten full NEC Licence Examination mocks for Computer Engineering (ACtE): 100 multiple-choice questions of 1 mark each, 2 hours, pass mark 50/100, no negative marking. Covers all 10 syllabus chapters and their 60 sub-sections.",
+    version: "2026",
+    questionCount: 120,
+    topicCount: 60,
+    languages: ["en", "ne"],
+  },
 ] as const;

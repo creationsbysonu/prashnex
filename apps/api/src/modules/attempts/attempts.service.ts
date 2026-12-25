@@ -7,17 +7,27 @@ import {
 } from "@nestjs/common";
 import {
   assembleQuestions,
+  combineToeflSections,
   computePercentile,
   scheduleReview,
   scoreAttempt,
+  scoreToeflRawSection,
+  scoreToeflReceptiveSection,
+  scoreToeflSpeaking,
+  scoreToeflWriting,
   updateMastery,
+  validateToeflReport,
   type MasteryState,
   type PoolQuestion,
   type ScoredQuestion,
+  type ToeflScoreReport,
+  type ToeflSectionKey,
+  type ToeflSectionResult,
 } from "@prashnex/content-engine";
 import type {
   AnswerSubmissionInput,
   AttemptEventInput,
+  OpenSelfScoreInput,
   StartAttemptInput,
   SubmitAttemptInput,
 } from "@prashnex/types";
@@ -46,6 +56,46 @@ export interface TopicBreakdownEntry {
   accuracy: number;
   score: number;
   maxScore: number;
+}
+
+export interface ToeflOpenTaskReport {
+  attemptQuestionId: string;
+  kind: "SPEAKING" | "WRITING";
+  label: string;
+  selfScore: number | null;
+  maxScore: number;
+}
+
+export interface ToeflSectionReport {
+  key: ToeflSectionKey;
+  label: string;
+  status: "scored" | "pending_review";
+  band: number | null;
+  cefr: string | null;
+  legacyScaled: number | null;
+  raw: number | null;
+  maxRaw: number;
+  correct: number | null;
+  total: number | null;
+  openTasks: ToeflOpenTaskReport[];
+}
+
+export interface ToeflScoreReportDto {
+  scale: string;
+  step: number;
+  standard: string;
+  validated: boolean;
+  validationIssues: string[];
+  sections: ToeflSectionReport[];
+  overall: {
+    status: "scored" | "pending_review";
+    band: number | null;
+    cefr: string | null;
+    average: number | null;
+    comparable120: number | null;
+    legacyMin: number | null;
+    legacyMax: number | null;
+  };
 }
 
 const QUESTION_GRACE_MS = 5_000;
@@ -686,6 +736,290 @@ export class AttemptsService {
     return this.getResult(user, attemptId);
   }
 
+  /** Save the learner's ETS 0–5 rubric score for a TOEFL speaking or writing response. */
+  async saveOpenSelfScore(
+    user: SessionUser,
+    attemptId: string,
+    attemptQuestionId: string,
+    input: OpenSelfScoreInput,
+  ) {
+    const attempt = await this.prisma.testAttempt.findFirst({
+      where: { id: attemptId, userId: user.id },
+      include: {
+        questions: {
+          where: { id: attemptQuestionId },
+          select: {
+            id: true,
+            question: { select: { kind: true } },
+          },
+        },
+      },
+    });
+    if (!attempt) throw new NotFoundException("Attempt not found.");
+    if (attempt.status === "IN_PROGRESS") {
+      throw new ConflictException("Submit the test before scoring open responses.");
+    }
+    const entry = attempt.questions[0];
+    if (!entry) throw new NotFoundException("Question not found in this attempt.");
+    if (entry.question.kind === "MCQ") {
+      throw new BadRequestException(
+        "Only speaking and writing responses can be scored on the rubric.",
+      );
+    }
+    const score = Math.round(input.score);
+    if (score < 0 || score > 5) {
+      throw new BadRequestException("Rubric scores must be between 0 and 5.");
+    }
+    await this.prisma.attemptAnswer.upsert({
+      where: { attemptQuestionId: entry.id },
+      update: { selfScore: score, selfScoredAt: new Date() },
+      create: { attemptQuestionId: entry.id, selfScore: score, selfScoredAt: new Date() },
+    });
+    return this.getResult(user, attemptId);
+  }
+
+  private toeflSectionKeyFromName(name: string): ToeflSectionKey | null {
+    const lower = name.trim().toLowerCase();
+    if (lower.startsWith("reading")) return "reading";
+    if (lower.startsWith("listening")) return "listening";
+    if (lower.startsWith("writing")) return "writing";
+    if (lower.startsWith("speaking")) return "speaking";
+    return null;
+  }
+
+  /**
+   * Build the ETS-standard TOEFL iBT 2026 score report from server-persisted answers only.
+   * Reading and Listening are scored from correct MCQ answers. Writing combines the ten
+   * Build a Sentence items with the learner's 0–5 rubric ratings for Write an Email and
+   * Write for an Academic Discussion (raw 0–20). Speaking sums the eleven 0–5 task ratings
+   * (raw 0–55). The overall score is the average of the four section bands rounded to the
+   * nearest half band. Scores are validated before they are returned.
+   */
+  private buildToeflReport(attempt: {
+    template: { sections: Array<{ id: string; name: string; sortOrder: number }> } | null;
+    questions: Array<{
+      id: string;
+      position: number;
+      sectionId: string | null;
+      answer: { selectedOptionId: string | null; selfScore: number | null } | null;
+      question: {
+        kind: "MCQ" | "SPEAKING" | "WRITING";
+        publicId: string;
+        correctOptionId: string | null;
+        topic: { name: string };
+        options: Array<{ id: string; isCorrect: boolean }>;
+      };
+    }>;
+  }): ToeflScoreReportDto {
+    const labels: Record<ToeflSectionKey, string> = {
+      reading: "Reading",
+      listening: "Listening",
+      writing: "Writing",
+      speaking: "Speaking",
+    };
+    const sectionKeyById = new Map<string, ToeflSectionKey>();
+    for (const section of [...(attempt.template?.sections ?? [])].sort(
+      (a, b) => a.sortOrder - b.sortOrder,
+    )) {
+      const key = this.toeflSectionKeyFromName(section.name);
+      if (key) sectionKeyById.set(section.id, key);
+    }
+    const buckets: Record<ToeflSectionKey, typeof attempt.questions> = {
+      reading: [],
+      listening: [],
+      writing: [],
+      speaking: [],
+    };
+    for (const entry of [...attempt.questions].sort((a, b) => a.position - b.position)) {
+      if (!entry.sectionId) continue;
+      const key = sectionKeyById.get(entry.sectionId);
+      if (key) buckets[key].push(entry);
+    }
+
+    const isCorrect = (entry: (typeof attempt.questions)[number]): boolean => {
+      const correctOptionId =
+        entry.question.correctOptionId ??
+        entry.question.options.find((option) => option.isCorrect)?.id ??
+        null;
+      return Boolean(
+        correctOptionId &&
+          entry.answer?.selectedOptionId !== null &&
+          entry.answer?.selectedOptionId === correctOptionId,
+      );
+    };
+    const toOpenTask = (
+      entry: (typeof attempt.questions)[number],
+    ): ToeflOpenTaskReport => ({
+      attemptQuestionId: entry.id,
+      kind: entry.question.kind === "SPEAKING" ? "SPEAKING" : "WRITING",
+      label: entry.question.topic.name,
+      selfScore: entry.answer?.selfScore ?? null,
+      maxScore: 5,
+    });
+
+    const receptive = (key: "reading" | "listening") => {
+      const entries = buckets[key].filter((entry) => entry.question.kind === "MCQ");
+      const correct = entries.filter(isCorrect).length;
+      const result =
+        entries.length > 0 ? scoreToeflReceptiveSection(key, correct, entries.length) : null;
+      return { result, correct, total: entries.length };
+    };
+    const reading = receptive("reading");
+    const listening = receptive("listening");
+
+    // Writing: Build a Sentence (1 point each) plus two open tasks rated 0–5.
+    const writingEntries = buckets.writing;
+    const buildSentenceEntries = writingEntries.filter(
+      (entry) => entry.question.kind === "MCQ",
+    );
+    const buildSentenceCorrect = buildSentenceEntries.filter(isCorrect).length;
+    const writingOpenEntries = writingEntries.filter((entry) => entry.question.kind !== "MCQ");
+    const emailEntry =
+      writingOpenEntries.find(
+        (entry) =>
+          /email/i.test(entry.question.topic.name) || /WR-EMAIL/i.test(entry.question.publicId),
+      ) ??
+      writingOpenEntries[0] ??
+      null;
+    const discussionEntry =
+      writingOpenEntries.find(
+        (entry) =>
+          entry !== emailEntry &&
+          (/discussion/i.test(entry.question.topic.name) || /WR-DISC/i.test(entry.question.publicId)),
+      ) ??
+      writingOpenEntries.find((entry) => entry !== emailEntry) ??
+      null;
+    let writingResult: ToeflSectionResult | null = null;
+    const hasOpenWriting = writingOpenEntries.length > 0;
+    if (hasOpenWriting) {
+      if (
+        emailEntry?.answer?.selfScore !== null &&
+        emailEntry?.answer?.selfScore !== undefined &&
+        discussionEntry?.answer?.selfScore !== null &&
+        discussionEntry?.answer?.selfScore !== undefined
+      ) {
+        writingResult = scoreToeflWriting({
+          buildSentenceCorrect,
+          buildSentenceTotal: buildSentenceEntries.length,
+          emailScore: emailEntry.answer.selfScore,
+          discussionScore: discussionEntry.answer.selfScore,
+        });
+      }
+    } else if (buildSentenceEntries.length > 0) {
+      writingResult = scoreToeflRawSection(
+        "writing",
+        buildSentenceCorrect,
+        buildSentenceEntries.length,
+      );
+    }
+    const writingOpenTasks = writingOpenEntries.map(toOpenTask);
+    const writingMaxRaw =
+      buildSentenceEntries.length + (hasOpenWriting ? writingOpenEntries.length * 5 : 0);
+
+    // Speaking: eleven tasks rated 0–5 each (raw 0–55).
+    const speakingEntries = buckets.speaking;
+    const speakingScores = speakingEntries.map((entry) => entry.answer?.selfScore ?? null);
+    const speakingResult =
+      speakingEntries.length === 11 && speakingScores.every((score) => score !== null)
+        ? scoreToeflSpeaking(speakingScores as number[])
+        : null;
+    const speakingOpenTasks = speakingEntries.map(toOpenTask);
+
+    const sectionReport = (
+      key: ToeflSectionKey,
+      result: ToeflSectionResult | null,
+      correct: number | null,
+      total: number | null,
+      maxRaw: number,
+      openTasks: ToeflOpenTaskReport[],
+    ): ToeflSectionReport => ({
+      key,
+      label: labels[key],
+      status: result ? "scored" : "pending_review",
+      band: result?.band ?? null,
+      cefr: result?.cefr ?? null,
+      legacyScaled: result?.legacyScaled ?? null,
+      raw: result?.raw ?? null,
+      maxRaw: result?.maxRaw ?? maxRaw,
+      correct,
+      total,
+      openTasks,
+    });
+
+    const sections: ToeflSectionReport[] = [
+      sectionReport(
+        "reading",
+        reading.result,
+        reading.result?.raw ?? null,
+        reading.total > 0 ? reading.total : null,
+        reading.total,
+        [],
+      ),
+      sectionReport(
+        "listening",
+        listening.result,
+        listening.result?.raw ?? null,
+        listening.total > 0 ? listening.total : null,
+        listening.total,
+        [],
+      ),
+      sectionReport(
+        "writing",
+        writingResult,
+        buildSentenceEntries.length > 0 ? buildSentenceCorrect : null,
+        buildSentenceEntries.length > 0 ? buildSentenceEntries.length : null,
+        writingMaxRaw,
+        writingOpenTasks,
+      ),
+      sectionReport(
+        "speaking",
+        speakingResult,
+        null,
+        speakingEntries.length > 0 ? speakingEntries.length : null,
+        speakingEntries.length * 5,
+        speakingOpenTasks,
+      ),
+    ];
+
+    let fullReport: ToeflScoreReport | null = null;
+    let validation: { valid: boolean; issues: string[] } = { valid: false, issues: [] };
+    if (reading.result && listening.result && writingResult && speakingResult) {
+      fullReport = {
+        reading: reading.result,
+        listening: listening.result,
+        writing: writingResult,
+        speaking: speakingResult,
+        overall: combineToeflSections({
+          reading: reading.result,
+          listening: listening.result,
+          writing: writingResult,
+          speaking: speakingResult,
+        }),
+      };
+      validation = validateToeflReport(fullReport);
+      // Never report a score that fails the ETS consistency checks.
+      if (!validation.valid) fullReport = null;
+    }
+
+    return {
+      scale: "1–6",
+      step: 0.5,
+      standard: "ETS TOEFL iBT 2026 band scale",
+      validated: fullReport !== null && validation.valid,
+      validationIssues: validation.issues,
+      sections,
+      overall: {
+        status: fullReport ? "scored" : "pending_review",
+        band: fullReport?.overall.band ?? null,
+        cefr: fullReport?.overall.cefr ?? null,
+        average: fullReport?.overall.average ?? null,
+        comparable120: fullReport?.overall.comparable120 ?? null,
+        legacyMin: fullReport?.overall.legacyMin ?? null,
+        legacyMax: fullReport?.overall.legacyMax ?? null,
+      },
+    };
+  }
+
   private async finalize(user: SessionUser, attemptId: string, expired: boolean): Promise<void> {
     const attempt = await this.prisma.testAttempt.findFirst({
       where: { id: attemptId, userId: user.id },
@@ -902,7 +1236,7 @@ export class AttemptsService {
       where: { id: attemptId, userId: user.id },
       include: {
         result: true,
-        template: true,
+        template: { include: { sections: { orderBy: { sortOrder: "asc" } } } },
         questions: {
           orderBy: { position: "asc" },
           include: {
@@ -1004,6 +1338,9 @@ export class AttemptsService {
         percentile,
         topics: attempt.result.topicBreakdown as unknown as TopicBreakdownEntry[],
       },
+      toefl: attempt.template?.slug.startsWith("toefl")
+        ? this.buildToeflReport(attempt)
+        : null,
       reviewAvailable: releaseAllowed,
       releasesAt: releaseAt?.toISOString() ?? null,
       review: releaseAllowed
@@ -1028,6 +1365,7 @@ export class AttemptsService {
               selectedOptionId: selected,
               responseText: entry.answer?.responseText ?? null,
               recordingSeconds: entry.answer?.recordingSeconds ?? null,
+              selfScore: entry.answer?.selfScore ?? null,
               correctOptionId: correct,
               isCorrect: entry.question.kind === "MCQ" && selected !== null && selected === correct,
               markedForReview: entry.answer?.markedForReview ?? false,
