@@ -11,14 +11,8 @@
     },
     "api": {
       "root": "apps/api/",
-      "entrypoint": "dist/server.js",
-      "buildCommand": "npm run build",
-      "functions": {
-        "dist/server.js": {
-          "maxDuration": 60,
-          "regions": ["sin1"]
-        }
-      }
+      "framework": "nestjs",
+      "entrypoint": "src/server.ts"
     }
   },
   "rewrites": [
