@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Button } from "@prashnex/ui";
 import { getDictionary, isLocale, t } from "@/i18n";
 import { apiGet, demoExams } from "@/lib/api";
-import type { ExamSummaryDto } from "@/lib/types";
+import type { ExamSummaryDto, NoticeDto } from "@/lib/types";
+import { NoticeCard } from "@/components/notice-card";
 import { ExamCard } from "@/components/exam-card";
 import { SupportNote } from "@/components/support-note";
 import { sortByExamOrder } from "@/lib/study-notes";
@@ -13,7 +14,11 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
 
-  const data = await apiGet<{ exams: ExamSummaryDto[] }>("/exams");
+  const [data, noticeData] = await Promise.all([
+    apiGet<{ exams: ExamSummaryDto[] }>("/exams"),
+    apiGet<{ notices: NoticeDto[] }>("/notices"),
+  ]);
+  const notices = (noticeData?.notices ?? []).slice(0, 3);
   const exams: ExamSummaryDto[] = sortByExamOrder(
     data?.exams && data.exams.length > 0
       ? data.exams
@@ -184,6 +189,33 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           </p>
         </div>
       </section>
+
+      {notices.length > 0 ? (
+        <section className="border-y border-line bg-surface/60">
+          <div className="page-container py-14 sm:py-20">
+            <div className="flex flex-wrap items-end justify-between gap-5">
+              <div className="max-w-2xl">
+                <p className="eyebrow">{dict.notices.eyebrow}</p>
+                <h2 className="mt-3 font-display text-3xl leading-[1.08] tracking-[-0.025em] text-ink sm:text-[2.4rem]">
+                  {dict.notices.homeTitle}
+                </h2>
+                <p className="mt-3 text-sm leading-7 text-ink-muted">{dict.notices.homeBody}</p>
+              </div>
+              <Link
+                href={`/${locale}/notices`}
+                className="text-xs font-semibold text-brand-800 underline decoration-brand-700/25 underline-offset-4 hover:decoration-brand-700 dark:text-brand-200"
+              >
+                {dict.notices.viewAll} →
+              </Link>
+            </div>
+            <div className="mt-7 rounded-lg border border-line bg-surface p-5 sm:p-7">
+              {notices.map((notice) => (
+                <NoticeCard key={notice.id} notice={notice} dict={dict} compact />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <SupportNote dict={dict} id="support" />
 

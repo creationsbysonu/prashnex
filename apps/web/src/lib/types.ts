@@ -1,3 +1,19 @@
+export interface NoticeDto {
+  id: string;
+  title: string;
+  body: string;
+  category: "UPDATE" | "BLOG" | "ANNOUNCEMENT" | string;
+  status: string;
+  pinned: boolean;
+  attachmentUrl: string | null;
+  attachmentName: string | null;
+  attachmentMime: string | null;
+  attachmentSize: number | null;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ExamSummaryDto {
   id: string;
   slug: string;

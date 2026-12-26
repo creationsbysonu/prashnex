@@ -38,6 +38,11 @@ export function SiteFooter({ locale, dict }: { locale: string; dict: Dictionary 
                 </Link>
               </li>
               <li>
+                <Link className={linkClass} href={`/${locale}/notices`}>
+                  {dict.footer.notices}
+                </Link>
+              </li>
+              <li>
                 <Link className={linkClass} href={`/${locale}/vocab`}>
                   {dict.nav.vocab}
                 </Link>
@@ -100,6 +105,19 @@ export function SiteFooter({ locale, dict }: { locale: string; dict: Dictionary 
               </li>
             </ul>
           </div>
+        </div>
+
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-lg border border-line/70 bg-surface px-5 py-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-sm font-semibold text-ink">{dict.footer.adminTitle}</h2>
+            <p className="mt-1 text-xs leading-5 text-ink-muted">{dict.footer.adminBody}</p>
+          </div>
+          <a
+            href="/admin"
+            className="inline-flex h-9 shrink-0 items-center rounded-md border border-line bg-white px-4 text-xs font-semibold text-ink transition-colors hover:border-brand-700 hover:text-brand-800 dark:bg-white/5 dark:hover:text-brand-200"
+          >
+            {dict.footer.adminLogin} →
+          </a>
         </div>
 
         <div className="mt-10 grid gap-5 border-t border-line/70 pt-7 sm:grid-cols-[1.1fr_1fr] sm:gap-10">

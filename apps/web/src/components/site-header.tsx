@@ -6,6 +6,7 @@ import { AccountMenu } from "./account-menu";
 import { Logo } from "./logo";
 import { LocaleSwitcher } from "./locale-switcher";
 import { NavLinks, type NavLink } from "./nav-links";
+import { DonationBanner } from "./donation-banner";
 
 export function SiteHeader({
   locale,
@@ -18,6 +19,7 @@ export function SiteHeader({
 }) {
   const links: NavLink[] = [
     { href: `/${locale}/exams`, label: dict.nav.exams },
+    { href: `/${locale}/notices`, label: dict.nav.notices },
     { href: `/${locale}/vocab`, label: dict.nav.vocab },
     { href: `/${locale}/saved`, label: dict.nav.saved },
     { href: `/${locale}/features`, label: dict.nav.features, compactHidden: true },
@@ -68,6 +70,7 @@ export function SiteHeader({
           <NavLinks links={links} variant="compact" />
         </div>
       </nav>
+      <DonationBanner locale={locale} dict={dict} />
     </header>
   );
 }

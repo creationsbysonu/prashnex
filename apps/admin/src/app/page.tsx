@@ -13,12 +13,31 @@ interface Me {
 
 interface Overview {
   users: number;
+  newUsers7d: number;
+  disabledUsers: number;
   activeUsers24h: number;
   completedAttempts: number;
+  attempts7d: number;
+  publishedNotices: number;
   questionsByStatus: Record<string, number>;
   openReports: number;
   pendingReview: number;
   openSupportRequests: number;
+}
+
+interface AdminNotice {
+  id: string;
+  title: string;
+  body: string;
+  category: string;
+  status: string;
+  pinned: boolean;
+  attachmentUrl: string | null;
+  attachmentName: string | null;
+  attachmentMime: string | null;
+  publishedAt: string | null;
+  createdAt: string;
+  author: string | null;
 }
 
 interface QueueQuestion {
@@ -124,6 +143,15 @@ export default function AdminPage() {
   const [userSearch, setUserSearch] = useState("");
   const [opsBusy, setOpsBusy] = useState<string | null>(null);
   const [opsLoaded, setOpsLoaded] = useState(false);
+  const [notices, setNotices] = useState<AdminNotice[]>([]);
+  const [noticeTitle, setNoticeTitle] = useState("");
+  const [noticeBody, setNoticeBody] = useState("");
+  const [noticeCategory, setNoticeCategory] = useState("UPDATE");
+  const [noticeStatus, setNoticeStatus] = useState("PUBLISHED");
+  const [noticePinned, setNoticePinned] = useState(false);
+  const [noticeFile, setNoticeFile] = useState<File | null>(null);
+  const [noticeBusy, setNoticeBusy] = useState(false);
+  const [noticeError, setNoticeError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setError(null);
@@ -153,19 +181,25 @@ export default function AdminPage() {
     const canUsers = roles.some(
       (role) => role === "SUPPORT" || role === "ADMIN" || role === "SUPER_ADMIN",
     );
+    const canNotices = roles.some((role) => role === "ADMIN" || role === "SUPER_ADMIN");
     const results = await Promise.allSettled([
       canFlags ? adminFetch<{ flags: FeatureFlag[] }>("/admin/flags") : Promise.resolve(null),
       canAudit ? adminFetch<{ logs: AuditLog[] }>("/admin/audit?limit=25") : Promise.resolve(null),
       canUsers
         ? adminFetch<{ users: AdminUser[] }>("/admin/users?limit=10")
         : Promise.resolve(null),
+      canNotices
+        ? adminFetch<{ notices: AdminNotice[] }>("/admin/notices")
+        : Promise.resolve(null),
     ]);
-    const [flagResult, auditResult, userResult] = results;
+    const [flagResult, auditResult, userResult, noticeResult] = results;
     if (flagResult.status === "fulfilled" && flagResult.value) setFlags(flagResult.value.flags);
     if (auditResult.status === "fulfilled" && auditResult.value)
       setAuditLogs(auditResult.value.logs);
     if (userResult.status === "fulfilled" && userResult.value)
       setAdminUsers(userResult.value.users);
+    if (noticeResult.status === "fulfilled" && noticeResult.value)
+      setNotices(noticeResult.value.notices);
     setOpsLoaded(true);
   }, []);
 
@@ -357,6 +391,96 @@ export default function AdminPage() {
     }
   }
 
+  async function refreshNotices() {
+    const data = await adminFetch<{ notices: AdminNotice[] }>("/admin/notices");
+    setNotices(data.notices);
+  }
+
+  async function createNotice(event: React.FormEvent) {
+    event.preventDefault();
+    setNoticeError(null);
+    setNoticeBusy(true);
+    try {
+      const form = new FormData();
+      form.append("title", noticeTitle.trim());
+      form.append("body", noticeBody.trim());
+      form.append("category", noticeCategory);
+      form.append("status", noticeStatus);
+      form.append("pinned", noticePinned ? "true" : "false");
+      if (noticeFile) form.append("file", noticeFile);
+      await adminFetch<AdminNotice>("/admin/notices", { method: "POST", body: form });
+      setNoticeTitle("");
+      setNoticeBody("");
+      setNoticeCategory("UPDATE");
+      setNoticeStatus("PUBLISHED");
+      setNoticePinned(false);
+      setNoticeFile(null);
+      setNotice("Notice saved.");
+      await refreshNotices();
+      await loadData();
+    } catch (caught) {
+      setNoticeError(caught instanceof AdminApiError ? caught.message : "Could not save notice.");
+    } finally {
+      setNoticeBusy(false);
+    }
+  }
+
+  async function updateNotice(notice: AdminNotice, patch: { status?: string; pinned?: boolean }) {
+    setOpsBusy(`notice:${notice.id}`);
+    setError(null);
+    try {
+      await adminFetch<AdminNotice>(`/admin/notices/${notice.id}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      await refreshNotices();
+    } catch (caught) {
+      setError(caught instanceof AdminApiError ? caught.message : "Could not update notice.");
+    } finally {
+      setOpsBusy(null);
+    }
+  }
+
+  async function removeNotice(notice: AdminNotice) {
+    if (!window.confirm(`Delete notice "${notice.title}"?`)) return;
+    setOpsBusy(`notice:${notice.id}`);
+    setError(null);
+    try {
+      await adminFetch(`/admin/notices/${notice.id}`, { method: "DELETE" });
+      setNotice("Notice deleted.");
+      await refreshNotices();
+      await loadData();
+    } catch (caught) {
+      setError(caught instanceof AdminApiError ? caught.message : "Could not delete notice.");
+    } finally {
+      setOpsBusy(null);
+    }
+  }
+
+  async function setUserStatus(user: AdminUser, status: "ACTIVE" | "DISABLED") {
+    if (status === "DISABLED" && !window.confirm(`Block ${user.displayName ?? "this user"}?`)) {
+      return;
+    }
+    setOpsBusy(`user:${user.id}`);
+    setError(null);
+    try {
+      const updated = await adminFetch<{ id: string; status: string }>(
+        `/admin/users/${user.id}/status`,
+        { method: "PATCH", body: JSON.stringify({ status }) },
+      );
+      setAdminUsers((current) =>
+        current.map((entry) =>
+          entry.id === updated.id ? { ...entry, status: updated.status } : entry,
+        ),
+      );
+      setNotice(`${user.displayName ?? "User"}: ${status === "DISABLED" ? "blocked" : "unblocked"}.`);
+    } catch (caught) {
+      setError(caught instanceof AdminApiError ? caught.message : "Could not update user.");
+    } finally {
+      setOpsBusy(null);
+    }
+  }
+
   async function logout() {
     try {
       await adminFetch("/auth/logout", { method: "POST", body: JSON.stringify({}) });
@@ -424,6 +548,7 @@ export default function AdminPage() {
   }
 
   const canManageFlags = me.roles.some((role) => role === "ADMIN" || role === "SUPER_ADMIN");
+  const canManageUsers = canManageFlags;
   const canReadUsers = me.roles.some(
     (role) => role === "SUPPORT" || role === "ADMIN" || role === "SUPER_ADMIN",
   );
@@ -483,6 +608,22 @@ export default function AdminPage() {
             <div className="card">
               <p className="muted">Open support</p>
               <p className="stat-value">{overview.openSupportRequests}</p>
+            </div>
+            <div className="card">
+              <p className="muted">New users (7d)</p>
+              <p className="stat-value">{overview.newUsers7d}</p>
+            </div>
+            <div className="card">
+              <p className="muted">Attempts (7d)</p>
+              <p className="stat-value">{overview.attempts7d}</p>
+            </div>
+            <div className="card">
+              <p className="muted">Published notices</p>
+              <p className="stat-value">{overview.publishedNotices}</p>
+            </div>
+            <div className="card">
+              <p className="muted">Blocked users</p>
+              <p className="stat-value">{overview.disabledUsers}</p>
             </div>
           </section>
         ) : null}
@@ -685,6 +826,175 @@ export default function AdminPage() {
           </section>
         ) : null}
 
+        {opsLoaded && canManageFlags ? (
+          <section className="card" style={{ marginTop: "1rem" }}>
+            <div className="stack" style={{ justifyContent: "space-between" }}>
+              <h2>Notices and updates</h2>
+              <span className="badge">{notices.length} notices</span>
+            </div>
+            <p className="muted">
+              Publish announcements, blogs and website updates. Attachments are optional: PNG, JPEG,
+              WebP, GIF, PDF, Word, Excel, PowerPoint or TXT (4 MB maximum).
+            </p>
+            {noticeError ? <div className="alert">{noticeError}</div> : null}
+            <form onSubmit={createNotice} style={{ marginBottom: "1.5rem" }}>
+              <div className="field">
+                <label htmlFor="notice-title">Title</label>
+                <input
+                  id="notice-title"
+                  className="input"
+                  value={noticeTitle}
+                  onChange={(event) => setNoticeTitle(event.target.value)}
+                  minLength={2}
+                  maxLength={200}
+                  required
+                  disabled={noticeBusy}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="notice-body">Message</label>
+                <textarea
+                  id="notice-body"
+                  className="input"
+                  rows={4}
+                  value={noticeBody}
+                  onChange={(event) => setNoticeBody(event.target.value)}
+                  minLength={2}
+                  maxLength={20000}
+                  required
+                  disabled={noticeBusy}
+                />
+              </div>
+              <div className="stack" style={{ alignItems: "flex-end" }}>
+                <div className="field">
+                  <label htmlFor="notice-category">Category</label>
+                  <select
+                    id="notice-category"
+                    className="input"
+                    value={noticeCategory}
+                    onChange={(event) => setNoticeCategory(event.target.value)}
+                    disabled={noticeBusy}
+                  >
+                    <option value="UPDATE">Update</option>
+                    <option value="BLOG">Blog</option>
+                    <option value="ANNOUNCEMENT">Announcement</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="notice-status">Status</label>
+                  <select
+                    id="notice-status"
+                    className="input"
+                    value={noticeStatus}
+                    onChange={(event) => setNoticeStatus(event.target.value)}
+                    disabled={noticeBusy}
+                  >
+                    <option value="PUBLISHED">Published</option>
+                    <option value="DRAFT">Draft</option>
+                  </select>
+                </div>
+                <label className="stack" style={{ gap: "0.4rem" }}>
+                  <input
+                    type="checkbox"
+                    checked={noticePinned}
+                    onChange={(event) => setNoticePinned(event.target.checked)}
+                    disabled={noticeBusy}
+                  />
+                  Pin to top
+                </label>
+              </div>
+              <div className="field">
+                <label htmlFor="notice-file">Attachment (optional)</label>
+                <input
+                  id="notice-file"
+                  className="input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
+                  onChange={(event) => setNoticeFile(event.target.files?.[0] ?? null)}
+                  disabled={noticeBusy}
+                />
+              </div>
+              <button className="btn btn-primary" type="submit" disabled={noticeBusy}>
+                {noticeBusy ? "Publishing…" : "Publish notice"}
+              </button>
+            </form>
+
+            {notices.length === 0 ? (
+              <p className="muted">No notices yet.</p>
+            ) : (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Notice</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Pinned</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {notices.map((notice) => (
+                    <tr key={notice.id}>
+                      <td>
+                        <strong>{notice.title}</strong>
+                        <div className="muted">
+                          {formatDate(notice.publishedAt ?? notice.createdAt)}
+                          {notice.attachmentUrl ? (
+                            <>
+                              {" · "}
+                              <a href={notice.attachmentUrl} target="_blank" rel="noreferrer">
+                                {notice.attachmentName ?? "Attachment"}
+                              </a>
+                            </>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td>{notice.category}</td>
+                      <td>
+                        <span className={`badge ${notice.status === "PUBLISHED" ? "success" : ""}`}>
+                          {notice.status}</span>
+                      </td>
+                      <td>{notice.pinned ? "Yes" : "No"}</td>
+                      <td>
+                        <div className="stack">
+                          <button
+                            className="btn"
+                            type="button"
+                            disabled={opsBusy === `notice:${notice.id}`}
+                            onClick={() =>
+                              void updateNotice(notice, {
+                                status: notice.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED",
+                              })
+                            }
+                          >
+                            {notice.status === "PUBLISHED" ? "Unpublish" : "Publish"}
+                          </button>
+                          <button
+                            className="btn"
+                            type="button"
+                            disabled={opsBusy === `notice:${notice.id}`}
+                            onClick={() => void updateNotice(notice, { pinned: !notice.pinned })}
+                          >
+                            {notice.pinned ? "Unpin" : "Pin"}
+                          </button>
+                          <button
+                            className="btn"
+                            type="button"
+                            disabled={opsBusy === `notice:${notice.id}`}
+                            onClick={() => void removeNotice(notice)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        ) : null}
+
         {canImport ? <ImportWizard /> : null}
 
         {opsLoaded && canManageFlags ? (
@@ -764,6 +1074,7 @@ export default function AdminPage() {
                     <th>Status</th>
                     <th>Attempts</th>
                     <th>Last sign-in</th>
+                    {canManageUsers ? <th>Actions</th> : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -791,6 +1102,33 @@ export default function AdminPage() {
                         <div className="muted">{user.authoredQuestions} authored</div>
                       </td>
                       <td className="muted">{formatDate(user.lastLoginAt)}</td>
+                      {canManageUsers ? (
+                        <td>
+                          {user.id === me.id ? (
+                            <span className="muted">You</span>
+                          ) : user.status === "DISABLED" ? (
+                            <button
+                              className="btn"
+                              type="button"
+                              disabled={opsBusy === `user:${user.id}`}
+                              onClick={() => void setUserStatus(user, "ACTIVE")}
+                            >
+                              Unblock
+                            </button>
+                          ) : user.status === "ACTIVE" ? (
+                            <button
+                              className="btn"
+                              type="button"
+                              disabled={opsBusy === `user:${user.id}`}
+                              onClick={() => void setUserStatus(user, "DISABLED")}
+                            >
+                              Block
+                            </button>
+                          ) : (
+                            <span className="muted">{user.status}</span>
+                          )}
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>

@@ -81,6 +81,52 @@ export class SupabaseStorageService {
     }
   }
 
+  /** Public bucket used for study notes and notice attachments. */
+  private readonly publicBucket = "study-notes";
+
+  isManagedPublicKey(key: string): boolean {
+    return /^notices\/[0-9a-f-]{36}\.(png|jpg|jpeg|webp|gif|pdf|doc|docx|xls|xlsx|ppt|pptx|txt)$/i.test(key);
+  }
+
+  publicObjectUrl(key: string): string {
+    const base = env.SUPABASE_URL?.replace(/\/+$/, "") ?? "";
+    return `${base}/storage/v1/object/public/${this.publicBucket}/${encodeKey(key)}`;
+  }
+
+  async uploadPublicObject(input: StoredObjectInput): Promise<void> {
+    const response = await this.request(
+      `/object/${this.publicBucket}/${encodeKey(input.key)}`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": input.contentType,
+          "cache-control": "public, max-age=31536000, immutable",
+          "x-upsert": "false",
+        },
+        body: input.body,
+      },
+    );
+    if (!response.ok) {
+      this.logger.error(
+        JSON.stringify({ event: "public_storage_upload_failed", status: response.status, key: input.key }),
+      );
+      throw new ServiceUnavailableException("Attachment storage is unavailable. Please try again.");
+    }
+  }
+
+  async removePublicObject(key: string): Promise<void> {
+    if (!this.isManagedPublicKey(key)) return;
+    const response = await this.request(
+      `/object/${this.publicBucket}/${encodeKey(key)}`,
+      { method: "DELETE" },
+    );
+    if (!response.ok && response.status !== 404) {
+      this.logger.warn(
+        JSON.stringify({ event: "public_storage_delete_failed", status: response.status, key }),
+      );
+    }
+  }
+
   async removeObject(key: string): Promise<void> {
     if (!this.isManagedKey(key)) return;
     const response = await this.request(`/object/${this.bucket}/${encodeKey(key)}`, {

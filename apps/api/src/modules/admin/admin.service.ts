@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { maskEmail } from "../../common/privacy";
 import { AuditService } from "../../common/audit.service";
 import { PrismaService } from "../../infra/prisma.service";
@@ -13,24 +13,44 @@ export class AdminService {
 
   async overview() {
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const [users, attempts, questions, openReports, pendingReview, recentErrors, activeUsers] =
-      await Promise.all([
-        this.prisma.user.count({ where: { status: "ACTIVE", deletedAt: null } }),
-        this.prisma.testAttempt.count({ where: { status: "SUBMITTED" } }),
-        this.prisma.question.groupBy({ by: ["status"], _count: { _all: true } }),
-        this.prisma.questionReport.count({ where: { status: "OPEN" } }),
-        this.prisma.question.count({ where: { status: "IN_REVIEW" } }),
-        this.prisma.supportRequest.count({ where: { status: "OPEN" } }),
-        this.prisma.activityEvent.groupBy({
-          by: ["userId"],
-          where: { occurredAt: { gte: since24h }, userId: { not: null } },
-        }),
-      ]);
+    const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const [
+      users,
+      newUsers7d,
+      attempts,
+      attempts7d,
+      questions,
+      openReports,
+      pendingReview,
+      recentErrors,
+      activeUsers,
+      disabledUsers,
+      publishedNotices,
+    ] = await Promise.all([
+      this.prisma.user.count({ where: { status: "ACTIVE", deletedAt: null } }),
+      this.prisma.user.count({ where: { createdAt: { gte: since7d }, deletedAt: null } }),
+      this.prisma.testAttempt.count({ where: { status: "SUBMITTED" } }),
+      this.prisma.testAttempt.count({ where: { status: "SUBMITTED", submittedAt: { gte: since7d } } }),
+      this.prisma.question.groupBy({ by: ["status"], _count: { _all: true } }),
+      this.prisma.questionReport.count({ where: { status: "OPEN" } }),
+      this.prisma.question.count({ where: { status: "IN_REVIEW" } }),
+      this.prisma.supportRequest.count({ where: { status: "OPEN" } }),
+      this.prisma.activityEvent.groupBy({
+        by: ["userId"],
+        where: { occurredAt: { gte: since24h }, userId: { not: null } },
+      }),
+      this.prisma.user.count({ where: { status: "DISABLED", deletedAt: null } }),
+      this.prisma.notice.count({ where: { status: "PUBLISHED" } }),
+    ]);
 
     return {
       users,
+      newUsers7d,
+      disabledUsers,
       activeUsers24h: activeUsers.length,
       completedAttempts: attempts,
+      attempts7d,
+      publishedNotices,
       questionsByStatus: Object.fromEntries(
         questions.map((row) => [row.status, row._count._all]),
       ),
@@ -39,6 +59,49 @@ export class AdminService {
       openSupportRequests: recentErrors,
       generatedAt: new Date().toISOString(),
     };
+  }
+
+  async updateUserStatus(
+    actor: SessionUser,
+    userId: string,
+    status: "ACTIVE" | "DISABLED",
+    request: RequestWithContext,
+  ) {
+    if (actor.id === userId && status === "DISABLED") {
+      throw new ForbiddenException("You cannot block your own account.");
+    }
+    const existing = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, status: true, deletedAt: true },
+    });
+    if (!existing || existing.deletedAt) throw new NotFoundException("User not found.");
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { status },
+      select: { id: true, status: true },
+    });
+    if (status === "DISABLED") {
+      await this.prisma.session.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+
+    await this.audit.record(
+      {
+        actorId: actor.id,
+        actorRole: actor.roles[0] ?? "ADMIN",
+        action: status === "DISABLED" ? "user.blocked" : "user.unblocked",
+        targetType: "User",
+        targetId: userId,
+        before: { status: existing.status },
+        after: { status: updated.status },
+      },
+      request,
+    );
+
+    return updated;
   }
 
   async users(query: { search?: string; cursor?: string; limit: number }) {

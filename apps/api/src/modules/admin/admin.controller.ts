@@ -21,6 +21,10 @@ const flagSchema = z.object({
   rolloutPercentage: z.number().int().min(0).max(100).optional(),
 });
 
+const userStatusSchema = z.object({
+  status: z.enum(["ACTIVE", "DISABLED"]),
+});
+
 @Controller("admin")
 export class AdminController {
   constructor(private readonly admin: AdminService) {}
@@ -35,6 +39,17 @@ export class AdminController {
   @Get("users")
   users(@Query(new ZodPipe(usersQuerySchema)) query: z.infer<typeof usersQuerySchema>) {
     return this.admin.users(query);
+  }
+
+  @RequirePermissions("user:manage")
+  @Patch("users/:id/status")
+  updateUserStatus(
+    @CurrentUser() user: SessionUser,
+    @Param("id") id: string,
+    @Body(new ZodPipe(userStatusSchema)) body: z.infer<typeof userStatusSchema>,
+    @Req() request: RequestWithContext,
+  ) {
+    return this.admin.updateUserStatus(user, id, body.status, request);
   }
 
   @RequirePermissions("flag:manage")
