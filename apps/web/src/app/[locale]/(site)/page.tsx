@@ -197,6 +197,55 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
+      <section className="border-b border-line" aria-labelledby="start-here-title">
+        <div className="page-container py-8 sm:py-10">
+          <h2
+            id="start-here-title"
+            className="font-display text-2xl leading-tight tracking-[-0.02em] text-ink"
+          >
+            {locale === "ne" ? "आवश्यक विषयबाट सुरु गर्नुहोस्" : "Start with the section you need"}
+          </h2>
+          <ul className="mt-4 flex flex-wrap gap-2.5">
+            {[
+              {
+                href: `/${locale}/notes`,
+                label:
+                  locale === "ne"
+                    ? "लोकसेवा, NEC, GRE र TOEFL का अध्ययन नोट्स"
+                    : "Study Notes for Loksewa, NEC, GRE and TOEFL",
+              },
+              {
+                href: `/${locale}/practice`,
+                label:
+                  locale === "ne"
+                    ? "व्याख्या र स्रोतसहितका अभ्यास प्रश्न"
+                    : "Practice Questions with explanations and sources",
+              },
+              {
+                href: `/${locale}/exams`,
+                label: locale === "ne" ? "परीक्षाअनुसार मोक परीक्षा" : "Timed Mock Tests by exam",
+              },
+              {
+                href: `/${locale}/sign-in`,
+                label:
+                  locale === "ne"
+                    ? "प्रगति सुरक्षित गर्न साइन इन गर्नुहोस्"
+                    : "Sign in to save your progress",
+              },
+            ].map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="inline-flex rounded-md border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-brand-600/50 hover:text-brand-800 dark:hover:text-brand-200"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section className="border-y border-line bg-surface/60">
         <div className="page-container py-14 sm:py-20">
           <div className="max-w-2xl">

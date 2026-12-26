@@ -130,15 +130,30 @@ export function organizationJsonLd() {
   };
 }
 
-export function websiteJsonLd(locale: Locale) {
+export function websiteJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": `${SITE_URL}/#website`,
     name: SITE_NAME,
-    url: absolutePath(locale, "/"),
-    inLanguage: locale === "ne" ? "ne-NP" : "en-NP",
+    alternateName: "Prashnex Nepal",
+    url: SITE_URL,
+    inLanguage: ["en-NP", "ne-NP"],
     publisher: { "@id": `${SITE_URL}/#organization` },
+  };
+}
+
+export function siteNavigationJsonLd(
+  locale: Locale,
+  items: Array<{ name: string; path: string }>,
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "SiteNavigationElement",
+    "@id": `${SITE_URL}/${locale}#site-navigation`,
+    name: items.map((item) => item.name),
+    url: items.map((item) => absolutePath(locale, item.path)),
+    inLanguage: locale === "ne" ? "ne-NP" : "en-NP",
   };
 }
 

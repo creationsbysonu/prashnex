@@ -9,6 +9,7 @@ import {
   SITE_NAME,
   SITE_URL,
   organizationJsonLd,
+  siteNavigationJsonLd,
   websiteJsonLd,
 } from "@/lib/seo";
 
@@ -68,6 +69,17 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const navigation = [
+    { name: dict.nav.exams, path: "/exams" },
+    { name: dict.nav.notes, path: "/notes" },
+    { name: dict.nav.vocab, path: "/vocab" },
+    { name: dict.nav.saved, path: "/saved" },
+    { name: dict.nav.notices, path: "/notices" },
+    { name: dict.nav.features, path: "/features" },
+    { name: dict.nav.pricing, path: "/pricing" },
+    { name: dict.nav.help, path: "/help" },
+    { name: dict.nav.signIn, path: "/sign-in" },
+  ];
 
   return (
     <html lang={locale} className="h-full">
@@ -80,7 +92,13 @@ export default async function LocaleLayout({
         </a>
         {children}
         <RegisterServiceWorker />
-        <JsonLd data={[organizationJsonLd(), websiteJsonLd(locale)]} />
+        <JsonLd
+          data={[
+            organizationJsonLd(),
+            websiteJsonLd(),
+            siteNavigationJsonLd(locale, navigation),
+          ]}
+        />
         <span className="sr-only">{dict.common.tagline}</span>
       </body>
     </html>
