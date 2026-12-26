@@ -525,6 +525,9 @@ const en = {
     contactNote:
       "Email worksbysonu@gmail.com for any question, help request or payment-related message.",
     cta: "Email about support",
+    qrTitle: "Scan to donate with eSewa",
+    qrAlt: "eSewa QR code for Sonu Kumar Gupta (9819094640)",
+    qrNote: "Open your eSewa app and scan this QR code to send a donation.",
     hosting:
       "This project runs on free platforms (Vercel and Supabase). If the number of users grows, we will host it on our own domain and other infrastructure soon.",
     footerTitle: "Support this project",
@@ -1090,6 +1093,9 @@ const ne: DictionaryShape = {
     contactNote:
       "कुनै प्रश्न, सहयोग वा भुक्तानीसम्बन्धी कुराका लागि worksbysonu@gmail.com मा इमेल गर्नुहोस्।",
     cta: "सहयोगबारे इमेल गर्नुहोस्",
+    qrTitle: "eSewa बाट चन्दा दिन QR स्क्यान गर्नुहोस्",
+    qrAlt: "सोनु कुमार गुप्ता (९८१९०९४६४०) को eSewa QR कोड",
+    qrNote: "eSewa एप खोलेर यो QR कोड स्क्यान गरी चन्दा पठाउनुहोस्।",
     hosting:
       "यो परियोजना निःशुल्क प्लेटफर्म (Vercel र Supabase) मा चलिरहेको छ। प्रयोगकर्ता बढेपछि छिट्टै आफ्नै डोमेन र अन्य पूर्वाधारमा सार्नेछौं।",
     footerTitle: "यो परियोजनालाई सहयोग गर्नुहोस्",

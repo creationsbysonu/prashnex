@@ -27,6 +27,20 @@ export function SupportNote({ dict, id }: { dict: Dictionary; id?: string }) {
             {s.email}
           </a>
           <p className="mt-2 text-xs leading-6 text-ink-muted">{s.contactNote}</p>
+          <div className="mt-5 border-t border-line/70 pt-4">
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+              {s.qrTitle}
+            </p>
+            <img
+              src="/esewa-qr.jpeg"
+              alt={s.qrAlt}
+              width={972}
+              height={1513}
+              loading="lazy"
+              className="mt-3 w-full max-w-[260px] rounded-md border border-line bg-white"
+            />
+            <p className="mt-2 text-xs leading-6 text-ink-muted">{s.qrNote}</p>
+          </div>
           <p className="mt-5 border-t border-line/70 pt-4 text-xs leading-6 text-ink-muted">
             {s.hosting}
           </p>
