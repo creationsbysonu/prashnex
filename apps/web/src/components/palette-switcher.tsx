@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@prashnex/ui";
 
 export const PALETTE_STORAGE_KEY = "px_palette";
+const PALETTE_EVENT = "px:palette";
 
 export const PALETTES = [
   { id: "cream", swatch: "#416453", backdrop: "#f4f1e8" },
@@ -18,7 +19,7 @@ function isPalette(value: string | null): value is PaletteId {
   return value === "cream" || value === "blue" || value === "opal" || value === "red";
 }
 
-interface PaletteLabels {
+export interface PaletteLabels {
   label: string;
   cream: string;
   blue: string;
@@ -30,17 +31,48 @@ interface PaletteLabels {
   redTone: string;
 }
 
-export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+function readSavedPalette(): PaletteId {
+  try {
+    const saved = window.localStorage.getItem(PALETTE_STORAGE_KEY);
+    return isPalette(saved) ? saved : "cream";
+  } catch {
+    return "cream";
+  }
+}
+
+function applyPalette(next: PaletteId) {
+  document.documentElement.dataset.palette = next;
+  try {
+    window.localStorage.setItem(PALETTE_STORAGE_KEY, next);
+  } catch {
+    // Storage can be blocked in private mode. The theme still applies for this visit.
+  }
+  window.dispatchEvent(new CustomEvent<PaletteId>(PALETTE_EVENT, { detail: next }));
+}
+
+function usePalette() {
   const [palette, setPalette] = useState<PaletteId>("cream");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(PALETTE_STORAGE_KEY);
-    const next = isPalette(saved) ? saved : "cream";
-    setPalette(next);
-    document.documentElement.dataset.palette = next;
+    const initial = readSavedPalette();
+    setPalette(initial);
+    document.documentElement.dataset.palette = initial;
+
+    function onPaletteChange(event: Event) {
+      const next = (event as CustomEvent<PaletteId>).detail;
+      if (isPalette(next)) setPalette(next);
+    }
+    window.addEventListener(PALETTE_EVENT, onPaletteChange);
+    return () => window.removeEventListener(PALETTE_EVENT, onPaletteChange);
   }, []);
+
+  return [palette, applyPalette] as const;
+}
+
+export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [palette, choose] = usePalette();
 
   useEffect(() => {
     if (!open) return;
@@ -59,17 +91,6 @@ export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
-
-  function choose(next: PaletteId) {
-    setPalette(next);
-    document.documentElement.dataset.palette = next;
-    try {
-      window.localStorage.setItem(PALETTE_STORAGE_KEY, next);
-    } catch {
-      // Storage can be blocked in private mode. The theme still applies for this visit.
-    }
-    setOpen(false);
-  }
 
   const toneKey = `${palette}Tone` as keyof Pick<
     PaletteLabels,
@@ -123,7 +144,10 @@ export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
                 type="button"
                 role="menuitemradio"
                 aria-checked={active}
-                onClick={() => choose(item.id)}
+                onClick={() => {
+                  choose(item.id);
+                  setOpen(false);
+                }}
                 className={cn(
                   "flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left transition-colors hover:bg-surface-muted",
                   active && "bg-surface-muted",
@@ -134,10 +158,7 @@ export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
                   className="flex size-6 shrink-0 items-center justify-center rounded-full border border-black/10"
                   style={{ backgroundColor: item.backdrop }}
                 >
-                  <span
-                    className="size-3 rounded-full"
-                    style={{ backgroundColor: item.swatch }}
-                  />
+                  <span className="size-3 rounded-full" style={{ backgroundColor: item.swatch }} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs font-semibold text-ink">
@@ -151,6 +172,49 @@ export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
           })}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+export function PalettePicker({ labels }: { labels: PaletteLabels }) {
+  const [palette, choose] = usePalette();
+
+  return (
+    <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label={labels.label}>
+      {PALETTES.map((item) => {
+        const active = palette === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={active}
+            onClick={() => choose(item.id)}
+            className={cn(
+              "flex items-center gap-2.5 rounded-md border px-3 py-2 text-left transition-colors",
+              active
+                ? "border-brand-700 bg-brand-700 text-white"
+                : "border-line/70 bg-surface text-ink hover:border-brand-500/50 hover:bg-surface-muted",
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className="flex size-6 shrink-0 items-center justify-center rounded-full border border-black/10"
+              style={{ backgroundColor: item.backdrop }}
+            >
+              <span className="size-3 rounded-full" style={{ backgroundColor: item.swatch }} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold">
+                {labels[item.id]}
+                {active ? <span aria-hidden="true"> ✓</span> : null}
+              </span>
+              <span className={cn("block truncate text-[10.5px]", active ? "text-white/75" : "text-ink-muted")}>
+                {labels[`${item.id}Tone`]}
+              </span>
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -505,6 +505,7 @@ const en = {
     themeSystem: "System",
     themeLight: "Light",
     themeDark: "Dark",
+    paletteNote: "Color theme saves on this device and applies right away.",
     goal: "Weekly goal (minutes)",
     consent: "Product analytics",
     consentBody:
@@ -1131,6 +1132,7 @@ const ne: DictionaryShape = {
     themeSystem: "सिस्टम",
     themeLight: "उज्यालो",
     themeDark: "अँध्यारो",
+    paletteNote: "रङ थिम यही यन्त्रमा सुरक्षित हुन्छ र तुरुन्त लागू हुन्छ।",
     goal: "साप्ताहिक लक्ष्य (मिनेट)",
     consent: "उत्पादन विश्लेषण",
     consentBody:

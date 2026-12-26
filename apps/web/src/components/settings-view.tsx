@@ -7,6 +7,7 @@ import { cn } from "@prashnex/ui";
 import { ApiError, apiFetch, setLocaleCookie } from "@/lib/client";
 import { formatDate, getDictionary, type Locale } from "@/i18n";
 import type { MeDto, SessionDto } from "@/lib/types";
+import { PalettePicker } from "./palette-switcher";
 
 export function SettingsView({ locale }: { locale: Locale }) {
   const router = useRouter();
@@ -206,6 +207,12 @@ export function SettingsView({ locale }: { locale: Locale }) {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="sm:col-span-2">
+            <span className="mb-1.5 block text-sm font-medium text-ink">{dict.palette.label}</span>
+            <PalettePicker labels={dict.palette} />
+            <p className="mt-1.5 text-xs text-ink-muted">{dict.settings.paletteNote}</p>
           </div>
 
           <div>
