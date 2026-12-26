@@ -9,10 +9,12 @@ import {
   isNotesFirstExam,
   mockTestsComingSoon,
   studyNotesForSection,
+  studyNotesForSubject,
   toClientStudyNote,
 } from "@/lib/study-notes";
 import { ExamGlyph } from "@/components/graphics/exam-glyph";
 import { NotesLibrary, type NotesLibraryLabels } from "@/components/notes-library";
+import type { StudyNote } from "@/lib/study-notes";
 
 export const dynamic = "force-dynamic";
 
@@ -31,16 +33,36 @@ export default async function ExamDetailPage({
   const localizedName = locale === "ne" && exam.nameNe ? exam.nameNe : exam.name;
   const notesFirst = isNotesFirstExam(exam.slug);
   const comingSoon = mockTestsComingSoon(exam.slug);
+  // Show each note only once: a note placed on several sections stays in the first one.
+  const seenNotes = new Set<string>();
+  const takeOnce = (note: StudyNote): boolean => {
+    if (seenNotes.has(note.slug)) return false;
+    seenNotes.add(note.slug);
+    return true;
+  };
   const noteSubjects = exam.subjects.map((subject) => ({
     slug: subject.slug,
     name: locale === "ne" && subject.nameNe ? subject.nameNe : subject.name,
+    notes: studyNotesForSubject(exam.slug, subject.slug)
+      .filter(takeOnce)
+      .map(toClientStudyNote),
     sections: subject.sections.map((section) => ({
       slug: section.slug,
       name: locale === "ne" && section.nameNe ? section.nameNe : section.name,
-      notes: studyNotesForSection(exam.slug, subject.slug, section.slug).map(toClientStudyNote),
+      notes: studyNotesForSection(exam.slug, subject.slug, section.slug)
+        .filter(takeOnce)
+        .map(toClientStudyNote),
     })),
   }));
-  const extraNotes = extraStudyNotesForExam(exam.slug).map(toClientStudyNote);
+  const sectionNoteCounts = new Map<string, number>();
+  for (const subject of noteSubjects) {
+    for (const section of subject.sections) {
+      sectionNoteCounts.set(`${subject.slug}:${section.slug}`, section.notes.length);
+    }
+  }
+  const extraNotes = extraStudyNotesForExam(exam.slug)
+    .filter(takeOnce)
+    .map(toClientStudyNote);
   const noteLabels: NotesLibraryLabels = {
     eyebrow: dict.exams.notesEyebrow,
     title: dict.exams.notesTitle,
@@ -242,11 +264,7 @@ export default async function ExamDetailPage({
               </summary>
               <div className="border-t border-line px-4 py-3">
                 {subject.sections.map((section) => {
-                  const sectionNoteCount = studyNotesForSection(
-                    exam.slug,
-                    subject.slug,
-                    section.slug,
-                  ).length;
+                  const sectionNoteCount = sectionNoteCounts.get(`${subject.slug}:${section.slug}`) ?? 0;
                   return (
                     <div key={section.slug} className="py-2 first:pt-0 last:pb-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -14,6 +14,7 @@ export interface NotesLibrarySection {
 export interface NotesLibrarySubject {
   slug: string;
   name: string;
+  notes?: ClientStudyNote[];
   sections: NotesLibrarySection[];
 }
 
@@ -105,6 +106,7 @@ export function NotesLibrary({
   const totalCount = useMemo(() => {
     const slugs = new Set<string>();
     for (const subject of subjects) {
+      for (const note of subject.notes ?? []) slugs.add(note.slug);
       for (const section of subject.sections) {
         for (const note of section.notes) slugs.add(note.slug);
       }
@@ -307,6 +309,9 @@ export function NotesLibrary({
               <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
                 {subject.name}
               </h3>
+              {subject.notes && subject.notes.length > 0 ? (
+                <ul className="mt-3">{subject.notes.map(renderNoteRow)}</ul>
+              ) : null}
               <div className="mt-3 space-y-5">
                 {subject.sections.map((section) => (
                   <div

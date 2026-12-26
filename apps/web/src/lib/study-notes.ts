@@ -103,6 +103,7 @@ function note(
 }
 
 const PSC_REVISION_SOURCE = "notes/loksewa_computer_engineering/notes_psc/notes_revision";
+const CE_FUNDAMENTALS_SOURCE = "notes/computer_engineering/notes_psc_web";
 const PSC_SYLLABUS_SOURCE = "notes/loksewa_computer_engineering/Syllabus";
 const PSC_BANK_SOURCE = "notes/loksewa_computer_engineering/question_bank";
 const NEC_SOURCE = "notes/nec_license";
@@ -176,6 +177,126 @@ const COMPUTER_ENGINEERING_NOTES: StudyNote[] = [
     "computer-engineering/official-psc-syllabus-2nd-paper.pdf",
     `${PSC_SYLLABUS_SOURCE}/psc_computer_engineer_2nd_paper_syllabus.pdf`,
     { category: "syllabus" },
+  ),
+  note(
+    "ce-notes-computer-networks",
+    "Computer Networks — Complete Notes",
+    "Full PSC Computer Networks notes: network models, layers, addressing, routing, transport protocols and network security.",
+    "computer-engineering/fundamentals/01-computer-networks.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/01_Insights_on_Computer_Networks_1680315871004.pdf`,
+    { placements: [{ subjectSlug: "computer-networks", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-computer-organization-architecture",
+    "Computer Organization and Architecture — Complete Notes",
+    "CPU organization, instruction sets, computer arithmetic, memory hierarchy, pipelining, I/O and multiprocessor basics.",
+    "computer-engineering/fundamentals/02-computer-organization-architecture.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/02_computer_organization_and_architecture_notes.pdf`,
+    { placements: [{ subjectSlug: "computer-organization-architecture", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-digital-logic",
+    "Digital Logic — Complete Notes",
+    "Number systems, Boolean algebra, logic gates, K-maps, combinational and sequential circuits, flip-flops and counters.",
+    "computer-engineering/fundamentals/03-digital-logic.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/03_Insights-on-Digital-Logic-1.pdf`,
+    { placements: [{ subjectSlug: "digital-logic", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-basic-electrical-engineering",
+    "Basic Electrical Engineering — Complete Notes",
+    "Circuit laws, network theorems, AC fundamentals, transformers, machines and worked numerical solutions.",
+    "computer-engineering/fundamentals/04-basic-electrical-engineering.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/04_Basic Electrical Engineering Solution Book _ Notes IOE.pdf`,
+    { placements: [{ subjectSlug: "basic-electrical-engineering", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-data-communication",
+    "Data Communication — Complete Notes",
+    "Signals, modulation, multiplexing, transmission media, switching, error control and data communication systems.",
+    "computer-engineering/fundamentals/05-data-communication.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/05_Data Communication Insight IOE _ Notes IOE.pdf`,
+    { placements: [{ subjectSlug: "data-communication", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-oop-cpp",
+    "Structured and Object-Oriented Programming (C++) — Complete Notes",
+    "Structured programming, pointers, structures, C++ classes, inheritance, polymorphism, operator overloading and exceptions.",
+    "computer-engineering/fundamentals/06-oop-cpp.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/06_OOP (C++) Insight.pdf`,
+    { placements: [{ subjectSlug: "oop-cpp", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-data-structures-algorithms",
+    "Data Structures and Algorithms — Complete Notes",
+    "Arrays, stacks, queues, linked lists, trees, graphs, searching, sorting, hashing and complexity analysis.",
+    "computer-engineering/fundamentals/07-dsa.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/07_DSA Insight.pdf`,
+    { placements: [{ subjectSlug: "data-structures", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-software-engineering",
+    "Software Engineering — Complete Notes",
+    "Process models, requirements, system analysis and design, testing, maintenance and project management.",
+    "computer-engineering/fundamentals/08-software-engineering.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/08_software_engineering.pdf`,
+    { placements: [{ subjectSlug: "software-engineering", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-dbms",
+    "Database Management System — Complete Notes",
+    "Data models, ER diagrams, relational algebra, normalization, SQL, transactions, recovery and concurrency control.",
+    "computer-engineering/fundamentals/09-dbms.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/09_dbms.pdf`,
+    { placements: [{ subjectSlug: "dbms", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-operating-system",
+    "Operating System — Complete Notes",
+    "Processes, threads, scheduling, synchronization, deadlock, memory management, file systems and I/O.",
+    "computer-engineering/fundamentals/10-operating-system.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/10_operating_system.pdf`,
+    { placements: [{ subjectSlug: "operating-system", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-artificial-intelligence",
+    "Artificial Intelligence — Complete Notes",
+    "AI foundations, search and game playing, knowledge representation, reasoning, learning and neural networks.",
+    "computer-engineering/fundamentals/11-artificial-intelligence.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/11_Artificial Intelligence AI Insight.pdf`,
+    { placements: [{ subjectSlug: "artificial-intelligence", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-theory-of-computation",
+    "Theory of Computation — Complete Notes",
+    "Finite automata, regular languages, context-free grammars, pushdown automata, Turing machines and decidability.",
+    "computer-engineering/fundamentals/12-theory-of-computation.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/12_theory_of_computation.pdf`,
+    { placements: [{ subjectSlug: "theory-of-computation", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-compiler-design",
+    "Compiler Design and Construction — Complete Notes",
+    "Lexical analysis, parsing, syntax-directed translation, intermediate code, code generation and optimization.",
+    "computer-engineering/fundamentals/13-compiler-design.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/13_Compiler Design and Construction Note.pdf`,
+    { placements: [{ subjectSlug: "compiler-design", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-compiler-design-handwritten",
+    "Compiler Design and Construction — Handwritten Notes",
+    "Handwritten compiler construction notes covering analysis, parsing techniques, translation and optimization.",
+    "computer-engineering/fundamentals/13-compiler-design-handwritten.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/13_Compiler Design and Construction Handwritten Note.pdf`,
+    { placements: [{ subjectSlug: "compiler-design", sectionSlugs: ["complete-notes"] }] },
+  ),
+  note(
+    "ce-notes-computer-graphics",
+    "Computer Graphics — Complete Notes",
+    "Graphics hardware, rasterization, transformations, clipping, projections, curves and hidden-surface removal.",
+    "computer-engineering/fundamentals/14-computer-graphics.pdf",
+    `${CE_FUNDAMENTALS_SOURCE}/14_computer_graphics.pdf`,
+    { placements: [{ subjectSlug: "computer-graphics", sectionSlugs: ["complete-notes"] }] },
   ),
 ];
 
@@ -1065,27 +1186,36 @@ export function toClientStudyNote(note: StudyNote): ClientStudyNote {
   };
 }
 
-/** Notes attached to a syllabus section. */
+/**
+ * Notes attached to one syllabus section. Exam-wide books (`allSubjects`) and subject-wide
+ * notes are not repeated here, so each note is shown only once in the notes library.
+ */
 export function studyNotesForSection(
   examSlug: string,
   subjectSlug: string,
   sectionSlug: string,
 ): StudyNote[] {
-  return studyNotesForExam(examSlug).filter((note) => {
-    if (note.allSubjects) return true;
-    return (note.placements ?? []).some(
+  return studyNotesForExam(examSlug).filter((note) =>
+    (note.placements ?? []).some(
       (placement) =>
         placement.subjectSlug === subjectSlug &&
-        (!placement.sectionSlugs || placement.sectionSlugs.includes(sectionSlug)),
-    );
-  });
+        Boolean(placement.sectionSlugs?.includes(sectionSlug)),
+    ),
+  );
 }
 
-/** Notes and materials that are not tied to a single syllabus section. */
-export function extraStudyNotesForExam(examSlug: string): StudyNote[] {
-  return studyNotesForExam(examSlug).filter(
-    (note) => !note.allSubjects && (note.placements?.length ?? 0) === 0,
+/** Notes attached to a whole subject (no section given). */
+export function studyNotesForSubject(examSlug: string, subjectSlug: string): StudyNote[] {
+  return studyNotesForExam(examSlug).filter((note) =>
+    (note.placements ?? []).some(
+      (placement) => placement.subjectSlug === subjectSlug && !placement.sectionSlugs?.length,
+    ),
   );
+}
+
+/** Exam-wide materials that are not tied to a subject or section (includes `allSubjects` books). */
+export function extraStudyNotesForExam(examSlug: string): StudyNote[] {
+  return studyNotesForExam(examSlug).filter((note) => (note.placements?.length ?? 0) === 0);
 }
 
 /** True when at least one note exists for every section of the exam. */

@@ -167,6 +167,11 @@ const EXAMS: ExamSeed[] = [
               { slug: "traversals", name: "Traversals", nameNe: "ट्राभर्सल" },
             ],
           },
+          {
+            slug: "complete-notes",
+            name: "Complete Notes",
+            topics: [],
+          },
         ],
       },
       {
@@ -179,6 +184,11 @@ const EXAMS: ExamSeed[] = [
             name: "Protocols",
             nameNe: "प्रोटोकल",
             topics: [{ slug: "tcp-ip", name: "TCP/IP", nameNe: "टीसीपी/आईपी" }],
+          },
+          {
+            slug: "complete-notes",
+            name: "Complete Notes",
+            topics: [],
           },
         ],
       },
@@ -193,7 +203,67 @@ const EXAMS: ExamSeed[] = [
             nameNe: "डेटाबेस डिजाइन",
             topics: [{ slug: "normalization", name: "Normalization", nameNe: "सामान्यीकरण" }],
           },
+          {
+            slug: "complete-notes",
+            name: "Complete Notes",
+            topics: [],
+          },
         ],
+      },
+      {
+        slug: "computer-organization-architecture",
+        name: "Computer Organization and Architecture",
+        sections: [{ slug: "complete-notes", name: "Complete Notes", topics: [] }],
+      },
+      {
+        slug: "digital-logic",
+        name: "Digital Logic",
+        sections: [{ slug: "complete-notes", name: "Complete Notes", topics: [] }],
+      },
+      {
+        slug: "basic-electrical-engineering",
+        name: "Basic Electrical Engineering",
+        sections: [{ slug: "complete-notes", name: "Complete Notes", topics: [] }],
+      },
+      {
+        slug: "data-communication",
+        name: "Data Communication",
+        sections: [{ slug: "complete-notes", name: "Complete Notes", topics: [] }],
+      },
+      {
+        slug: "oop-cpp",
+        name: "OOP with C++",
+        sections: [{ slug: "complete-notes", name: "Complete Notes", topics: [] }],
+      },
+      {
+        slug: "software-engineering",
+        name: "Software Engineering",
+        sections: [{ slug: "complete-notes", name: "Complete Notes", topics: [] }],
+      },
+      {
+        slug: "operating-system",
+        name: "Operating System",
+        sections: [{ slug: "complete-notes", name: "Complete Notes", topics: [] }],
+      },
+      {
+        slug: "artificial-intelligence",
+        name: "Artificial Intelligence",
+        sections: [{ slug: "complete-notes", name: "Complete Notes", topics: [] }],
+      },
+      {
+        slug: "theory-of-computation",
+        name: "Theory of Computation",
+        sections: [{ slug: "complete-notes", name: "Complete Notes", topics: [] }],
+      },
+      {
+        slug: "compiler-design",
+        name: "Compiler Design and Construction",
+        sections: [{ slug: "complete-notes", name: "Complete Notes", topics: [] }],
+      },
+      {
+        slug: "computer-graphics",
+        name: "Computer Graphics",
+        sections: [{ slug: "complete-notes", name: "Complete Notes", topics: [] }],
       },
     ],
   },
