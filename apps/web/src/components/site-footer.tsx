@@ -125,32 +125,6 @@ export function SiteFooter({ locale, dict }: { locale: string; dict: Dictionary 
           </a>
         </div>
 
-        <div className="mt-10 grid gap-5 border-t border-line/70 pt-7 sm:grid-cols-[1.1fr_1fr] sm:gap-10">
-          <div>
-            <h2 className="font-display text-xl tracking-[-0.015em] text-ink">
-              {dict.support.footerTitle}
-            </h2>
-            <p className="mt-1.5 text-sm leading-6 text-ink-muted">{dict.support.footerBody}</p>
-            <Link
-              href={`/${locale}/support`}
-              className="mt-2 inline-flex text-xs font-semibold text-brand-800 underline decoration-brand-700/30 underline-offset-4 hover:decoration-brand-700 dark:text-brand-200"
-            >
-              {dict.support.readMore}
-            </Link>
-          </div>
-          <div className="text-xs leading-6 text-ink-muted">
-            <p>{dict.support.hosting}</p>
-            <p className="mt-2">
-              <a
-                href={`mailto:${dict.support.email}`}
-                className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-brand-700"
-              >
-                {dict.support.email}
-              </a>
-            </p>
-          </div>
-        </div>
-
         <div className="mt-8 flex flex-col gap-2 border-t border-line/70 pt-5 text-[11px] text-ink-muted sm:flex-row sm:items-center sm:justify-between">
           <p>{t(dict.footer.rights, { year: new Date().getFullYear() })}</p>
           <p className="font-display tracking-wide">{dict.common.tagline}</p>

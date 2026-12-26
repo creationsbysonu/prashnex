@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { cn } from "@prashnex/ui";
+
+export const PALETTE_STORAGE_KEY = "px_palette";
+
+export const PALETTES = [
+  { id: "cream", swatch: "#416453", backdrop: "#f4f1e8" },
+  { id: "blue", swatch: "#2f608f", backdrop: "#edf2f7" },
+  { id: "opal", swatch: "#2c746e", backdrop: "#eff5f3" },
+  { id: "red", swatch: "#9a3f36", backdrop: "#f8f2ee" },
+] as const;
+
+export type PaletteId = (typeof PALETTES)[number]["id"];
+
+function isPalette(value: string | null): value is PaletteId {
+  return value === "cream" || value === "blue" || value === "opal" || value === "red";
+}
+
+interface PaletteLabels {
+  label: string;
+  cream: string;
+  blue: string;
+  opal: string;
+  red: string;
+  creamTone: string;
+  blueTone: string;
+  opalTone: string;
+  redTone: string;
+}
+
+export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [palette, setPalette] = useState<PaletteId>("cream");
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(PALETTE_STORAGE_KEY);
+    const next = isPalette(saved) ? saved : "cream";
+    setPalette(next);
+    document.documentElement.dataset.palette = next;
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: MouseEvent | TouchEvent) {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  function choose(next: PaletteId) {
+    setPalette(next);
+    document.documentElement.dataset.palette = next;
+    try {
+      window.localStorage.setItem(PALETTE_STORAGE_KEY, next);
+    } catch {
+      // Storage can be blocked in private mode. The theme still applies for this visit.
+    }
+    setOpen(false);
+  }
+
+  const toneKey = `${palette}Tone` as keyof Pick<
+    PaletteLabels,
+    "creamTone" | "blueTone" | "opalTone" | "redTone"
+  >;
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={labels.label}
+        title={labels.label}
+        className={cn(
+          "flex size-8 items-center justify-center rounded-md border border-line bg-surface text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink",
+          open && "bg-surface-muted text-ink",
+        )}
+      >
+        <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path
+            d="M10 2.5a7.5 7.5 0 1 0 0 15 1.6 1.6 0 0 0 0-3.2h-.9a1.45 1.45 0 0 1-1.45-1.45V11a1 1 0 0 1 1-1h3.85a2.9 2.9 0 0 0 2.9-2.9A4.6 4.6 0 0 0 10 2.5Z"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="6.4" cy="8" r=".9" fill="currentColor" stroke="none" />
+          <circle cx="9.3" cy="5.7" r=".9" fill="currentColor" stroke="none" />
+          <circle cx="13" cy="6.5" r=".9" fill="currentColor" stroke="none" />
+          <circle cx="14.5" cy="9.1" r=".9" fill="currentColor" stroke="none" />
+        </svg>
+        <span className="sr-only">{labels[toneKey]}</span>
+      </button>
+
+      {open ? (
+        <div
+          role="menu"
+          aria-label={labels.label}
+          className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-md border border-line bg-surface p-1.5 shadow-[var(--shadow-lift)]"
+        >
+          <p className="px-2.5 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+            {labels.label}
+          </p>
+          {PALETTES.map((item) => {
+            const active = palette === item.id;
+            const name = labels[item.id];
+            const tone = labels[`${item.id}Tone`];
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                onClick={() => choose(item.id)}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left transition-colors hover:bg-surface-muted",
+                  active && "bg-surface-muted",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full border border-black/10"
+                  style={{ backgroundColor: item.backdrop }}
+                >
+                  <span
+                    className="size-3 rounded-full"
+                    style={{ backgroundColor: item.swatch }}
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-semibold text-ink">
+                    {name}
+                    {active ? <span aria-hidden="true"> ✓</span> : null}
+                  </span>
+                  <span className="block truncate text-[10.5px] text-ink-muted">{tone}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}

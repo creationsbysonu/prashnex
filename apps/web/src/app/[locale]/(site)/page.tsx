@@ -8,6 +8,7 @@ import type { ExamSummaryDto, NoticeDto } from "@/lib/types";
 import { NoticeCard } from "@/components/notice-card";
 import { ExamCard } from "@/components/exam-card";
 import { SupportNote } from "@/components/support-note";
+import { DonationBanner } from "@/components/donation-banner";
 import { JsonLd } from "@/components/json-ld";
 import { sortByExamOrder } from "@/lib/study-notes";
 import { faqJsonLd, pageMetadata, webApplicationJsonLd } from "@/lib/seo";
@@ -116,6 +117,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           faqJsonLd(faqs.map((item) => ({ question: item.question, answer: item.answer }))),
         ]}
       />
+      <DonationBanner locale={locale} dict={dict} />
       <section className="border-b border-line">
         <div className="page-container grid gap-12 py-14 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-24">
           <div>

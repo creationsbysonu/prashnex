@@ -85,7 +85,14 @@ export default async function LocaleLayout({
   ];
 
   return (
-    <html lang={locale} className="h-full">
+    <html lang={locale} className="h-full" data-palette="cream" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var d=document.documentElement;var p=localStorage.getItem("px_palette");if(p==="red"||p==="blue"||p==="opal"||p==="cream")d.dataset.palette=p;var t=localStorage.getItem("px_theme");if(t==="dark")d.classList.add("dark");else if(t==="light")d.classList.remove("dark");else if(t==="system")d.classList.toggle("dark",window.matchMedia("(prefers-color-scheme: dark)").matches);}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="flex min-h-full flex-col">
         <a
           href="#main"

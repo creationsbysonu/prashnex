@@ -61,6 +61,11 @@ export function SettingsView({ locale }: { locale: Locale }) {
       const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
       root.classList.toggle("dark", prefersDark);
     }
+    try {
+      window.localStorage.setItem("px_theme", theme);
+    } catch {
+      // Storage can be blocked in private mode. The choice still applies for this visit.
+    }
   }, [theme]);
 
   async function save() {

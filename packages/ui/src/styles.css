@@ -89,6 +89,124 @@
 }
 
 /*
+ * Study palettes. Each one changes the paper, ink and brand ramp while keeping
+ * the same calm hierarchy. Cream is the default and needs no override.
+ */
+html[data-palette="blue"] {
+  --color-brand-50: #eef5fc;
+  --color-brand-100: #dbe8f6;
+  --color-brand-200: #bed4ec;
+  --color-brand-300: #94b7dc;
+  --color-brand-400: #6997c7;
+  --color-brand-500: #4479ad;
+  --color-brand-600: #2f608f;
+  --color-brand-700: #274e73;
+  --color-brand-800: #213f5d;
+  --color-brand-900: #1c344c;
+  --color-brand-950: #112030;
+
+  --color-page: #edf2f7;
+  --color-surface: #f9fbfd;
+  --color-surface-muted: #e2eaf3;
+  --color-ink: #172533;
+  --color-ink-muted: #526477;
+  --color-line: #cbd7e4;
+  --color-glass: #f9fbfd;
+  --color-glass-strong: #f9fbfd;
+  --color-glass-border: #cbd7e4;
+  --color-glass-fallback: #f9fbfd;
+}
+
+html[data-palette="opal"] {
+  --color-brand-50: #edf8f6;
+  --color-brand-100: #d7f0eb;
+  --color-brand-200: #b4e0d8;
+  --color-brand-300: #86c8be;
+  --color-brand-400: #5aada2;
+  --color-brand-500: #3b9087;
+  --color-brand-600: #2c746e;
+  --color-brand-700: #275d59;
+  --color-brand-800: #224c49;
+  --color-brand-900: #1e3f3d;
+  --color-brand-950: #0f2423;
+
+  --color-page: #eff5f3;
+  --color-surface: #f9fdfc;
+  --color-surface-muted: #e1ece9;
+  --color-ink: #192a28;
+  --color-ink-muted: #526662;
+  --color-line: #cbdcd8;
+  --color-glass: #f9fdfc;
+  --color-glass-strong: #f9fdfc;
+  --color-glass-border: #cbdcd8;
+  --color-glass-fallback: #f9fdfc;
+}
+
+html[data-palette="red"] {
+  --color-brand-50: #fbf1ef;
+  --color-brand-100: #f7dfdb;
+  --color-brand-200: #efc4bd;
+  --color-brand-300: #e09f95;
+  --color-brand-400: #cc7669;
+  --color-brand-500: #b55549;
+  --color-brand-600: #9a3f36;
+  --color-brand-700: #7d332c;
+  --color-brand-800: #662c27;
+  --color-brand-900: #542623;
+  --color-brand-950: #301311;
+
+  --color-page: #f8f2ee;
+  --color-surface: #fffaf7;
+  --color-surface-muted: #efe4dc;
+  --color-ink: #2a1e1b;
+  --color-ink-muted: #6c5a54;
+  --color-line: #e2d2c8;
+  --color-glass: #fffaf7;
+  --color-glass-strong: #fffaf7;
+  --color-glass-border: #e2d2c8;
+  --color-glass-fallback: #fffaf7;
+}
+
+html.dark[data-palette="blue"] {
+  --color-page: #0f1720;
+  --color-surface: #15202b;
+  --color-surface-muted: #1e2c39;
+  --color-ink: #eef4f9;
+  --color-ink-muted: #aab9c7;
+  --color-line: #304355;
+  --color-glass: #15202b;
+  --color-glass-strong: #15202b;
+  --color-glass-border: #304355;
+  --color-glass-fallback: #15202b;
+}
+
+html.dark[data-palette="opal"] {
+  --color-page: #0f1817;
+  --color-surface: #15211f;
+  --color-surface-muted: #1d2c2a;
+  --color-ink: #ecf6f4;
+  --color-ink-muted: #a7bbb7;
+  --color-line: #324643;
+  --color-glass: #15211f;
+  --color-glass-strong: #15211f;
+  --color-glass-border: #324643;
+  --color-glass-fallback: #15211f;
+}
+
+html.dark[data-palette="red"] {
+  --color-page: #181110;
+  --color-surface: #211816;
+  --color-surface-muted: #2c201d;
+  --color-ink: #f7efec;
+  --color-ink-muted: #c3b2ac;
+  --color-line: #4a3731;
+  --color-glass: #211816;
+  --color-glass-strong: #211816;
+  --color-glass-border: #4a3731;
+  --color-glass-fallback: #211816;
+}
+
+/*
  * Flat paper panels. The legacy names stay as aliases so any page still using
  * `glass-panel` gets the same calm, bordered surface.
  */

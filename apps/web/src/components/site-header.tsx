@@ -6,8 +6,8 @@ import { AccountMenu } from "./account-menu";
 import { Logo } from "./logo";
 import { LocaleSwitcher } from "./locale-switcher";
 import { NavLinks, type NavLink } from "./nav-links";
-import { DonationBanner } from "./donation-banner";
 import { NotificationBell } from "./notification-bell";
+import { PaletteSwitcher } from "./palette-switcher";
 
 export function SiteHeader({
   locale,
@@ -40,6 +40,7 @@ export function SiteHeader({
 
         <div className="flex shrink-0 items-center gap-2">
           {user ? <NotificationBell locale={locale} labels={dict.notifications} /> : null}
+          <PaletteSwitcher labels={dict.palette} />
           <LocaleSwitcher locale={locale} label={dict.common.language} />
           {user ? (
             <AccountMenu
@@ -73,7 +74,6 @@ export function SiteHeader({
           <NavLinks links={links} variant="compact" />
         </div>
       </nav>
-      <DonationBanner locale={locale} dict={dict} />
     </header>
   );
 }
