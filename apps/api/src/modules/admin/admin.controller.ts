@@ -7,6 +7,7 @@ import { AdminService } from "./admin.service";
 
 const usersQuerySchema = z.object({
   search: z.string().trim().max(120).optional(),
+  status: z.enum(["ACTIVE", "DISABLED"]).optional(),
   cursor: z.string().max(80).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });

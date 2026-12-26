@@ -60,7 +60,37 @@ export interface ExamDetailDto extends Omit<ExamSummaryDto, "version"> {
       topics: TopicDto[];
     }>;
   }>;
+  notes?: Array<{
+    id: string;
+    title: string;
+    description: string | null;
+    category: string;
+    subjectSlug: string | null;
+    sectionSlug: string | null;
+    fileName: string;
+    mimeType: string;
+    size: number;
+    url: string;
+    createdAt: string;
+  }>;
   templates: ExamTemplateDto[];
+}
+
+export interface NotificationItemDto {
+  key: string;
+  kind: "notice" | "notes" | "account";
+  category: string;
+  title: string;
+  body: string;
+  href: string;
+  createdAt: string;
+  unread: boolean;
+}
+
+export interface NotificationFeedDto {
+  signedIn: boolean;
+  items: NotificationItemDto[];
+  unreadCount: number;
 }
 
 export interface MeDto {

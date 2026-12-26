@@ -35,8 +35,12 @@ const createNoticeSchema = z.object({
 });
 
 const updateNoticeSchema = z.object({
+  title: z.string().trim().min(2).max(200).optional(),
+  body: z.string().trim().min(2).max(20000).optional(),
+  category: z.enum(["UPDATE", "BLOG", "ANNOUNCEMENT"]).optional(),
   status: z.enum(["DRAFT", "PUBLISHED"]).optional(),
-  pinned: z.boolean().optional(),
+  pinned: publishFlag.optional(),
+  removeAttachment: publishFlag.optional(),
 });
 
 @Controller("notices")
@@ -80,13 +84,20 @@ export class AdminNoticesController {
 
   @RequirePermissions("exam:manage")
   @Patch(":id")
+  @RateLimit({ limit: 60, windowMs: 60_000, scope: "user" })
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: { fileSize: NOTICE_ATTACHMENT_MAX_BYTES, files: 1, fields: 10 },
+    }),
+  )
   update(
     @CurrentUser() user: SessionUser,
     @Param("id") id: string,
     @Body(new ZodPipe(updateNoticeSchema)) body: z.infer<typeof updateNoticeSchema>,
+    @UploadedFile() file: UploadedAttachment | undefined,
     @Req() request: RequestWithContext,
   ) {
-    return this.notices.update(user, id, body, request);
+    return this.notices.update(user, id, body, file, request);
   }
 
   @RequirePermissions("exam:manage")

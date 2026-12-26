@@ -85,7 +85,35 @@ export class SupabaseStorageService {
   private readonly publicBucket = "study-notes";
 
   isManagedPublicKey(key: string): boolean {
-    return /^notices\/[0-9a-f-]{36}\.(png|jpg|jpeg|webp|gif|pdf|doc|docx|xls|xlsx|ppt|pptx|txt)$/i.test(key);
+    return /^(notices|exam-notes)\/[0-9a-f-]{36}\.(png|jpg|jpeg|webp|gif|pdf|doc|docx|xls|xlsx|ppt|pptx|txt)$/i.test(
+      key,
+    );
+  }
+
+  /** Create a short-lived signed upload URL so admins can upload large files directly to storage. */
+  async createPublicUploadUrl(
+    key: string,
+    _contentType: string,
+  ): Promise<{ uploadUrl: string; publicUrl: string }> {
+    const response = await this.request(`/object/upload/sign/${this.publicBucket}/${encodeKey(key)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    if (!response.ok) {
+      this.logger.error(
+        JSON.stringify({ event: "public_storage_sign_failed", status: response.status, key }),
+      );
+      throw new ServiceUnavailableException("Upload storage is unavailable. Please try again.");
+    }
+    const payload = (await response.json()) as { url?: string };
+    if (!payload.url || !this.baseUrl) {
+      throw new ServiceUnavailableException("Upload storage returned no upload URL.");
+    }
+    return {
+      uploadUrl: payload.url.startsWith("http") ? payload.url : `${this.baseUrl}${payload.url}`,
+      publicUrl: this.publicObjectUrl(key),
+    };
   }
 
   publicObjectUrl(key: string): string {

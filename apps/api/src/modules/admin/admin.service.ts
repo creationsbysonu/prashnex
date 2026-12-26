@@ -104,9 +104,10 @@ export class AdminService {
     return updated;
   }
 
-  async users(query: { search?: string; cursor?: string; limit: number }) {
+  async users(query: { search?: string; status?: "ACTIVE" | "DISABLED"; cursor?: string; limit: number }) {
     const users = await this.prisma.user.findMany({
       where: {
+        ...(query.status ? { status: query.status } : {}),
         ...(query.search
           ? {
               OR: [

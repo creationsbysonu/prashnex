@@ -551,6 +551,16 @@ const en = {
     categoryBlog: "Blog",
     categoryAnnouncement: "Announcement",
   },
+  notifications: {
+    title: "Notifications",
+    open: "Open notifications",
+    empty: "No notifications yet.",
+    markAllRead: "Mark all as read",
+    kindNotice: "Website update",
+    kindNotes: "New notes",
+    kindAccount: "For you",
+    guestHint: "Sign in to see notes for your exams.",
+  },
   footer: {
     tagline: "Calm, credible exam preparation for Nepal.",
     product: "Product",
@@ -1118,6 +1128,16 @@ const ne: DictionaryShape = {
     categoryUpdate: "अद्यावधिक",
     categoryBlog: "ब्लग",
     categoryAnnouncement: "घोषणा",
+  },
+  notifications: {
+    title: "सूचनाहरू",
+    open: "सूचनाहरू खोल्नुहोस्",
+    empty: "अहिलेसम्म कुनै सूचना छैन।",
+    markAllRead: "सबै पढेको चिन्ह लगाउनुहोस्",
+    kindNotice: "वेबसाइट अद्यावधिक",
+    kindNotes: "नयाँ नोट्स",
+    kindAccount: "तपाईंका लागि",
+    guestHint: "आफ्नो परीक्षाका नोट्स हेर्न साइन इन गर्नुहोस्।",
   },
   footer: {
     tagline: "नेपालका लागि शान्त, विश्वसनीय परीक्षा तयारी।",

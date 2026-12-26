@@ -7,6 +7,7 @@ import { Logo } from "./logo";
 import { LocaleSwitcher } from "./locale-switcher";
 import { NavLinks, type NavLink } from "./nav-links";
 import { DonationBanner } from "./donation-banner";
+import { NotificationBell } from "./notification-bell";
 
 export function SiteHeader({
   locale,
@@ -37,6 +38,7 @@ export function SiteHeader({
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
+          <NotificationBell locale={locale} labels={dict.notifications} />
           <LocaleSwitcher locale={locale} label={dict.common.language} />
           {user ? (
             <AccountMenu

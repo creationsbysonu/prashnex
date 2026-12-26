@@ -14,7 +14,7 @@ import {
 } from "@/lib/study-notes";
 import { ExamGlyph } from "@/components/graphics/exam-glyph";
 import { NotesLibrary, type NotesLibraryLabels } from "@/components/notes-library";
-import type { StudyNote } from "@/lib/study-notes";
+import type { StudyNote, StudyNoteCategory } from "@/lib/study-notes";
 
 export const dynamic = "force-dynamic";
 
@@ -60,9 +60,55 @@ export default async function ExamDetailPage({
       sectionNoteCounts.set(`${subject.slug}:${section.slug}`, section.notes.length);
     }
   }
-  const extraNotes = extraStudyNotesForExam(exam.slug)
-    .filter(takeOnce)
-    .map(toClientStudyNote);
+  const adminCategories: StudyNoteCategory[] = [
+    "notes",
+    "revision",
+    "syllabus",
+    "question-bank",
+    "past-papers",
+    "guide",
+  ];
+  const adminNotes = (exam.notes ?? []).map((note) => ({
+    id: note.id,
+    subjectSlug: note.subjectSlug,
+    sectionSlug: note.sectionSlug,
+    client: {
+      slug: `admin-${note.id}`,
+      title: note.title,
+      description: note.description ?? `Study material uploaded for ${localizedName}.`,
+      fileName: note.fileName,
+      category: adminCategories.includes(note.category as StudyNoteCategory)
+        ? (note.category as StudyNoteCategory)
+        : "notes",
+      href: note.url,
+      downloadHref: `${note.url}?download=${encodeURIComponent(note.fileName)}`,
+    },
+  }));
+  const extraAdminNotes: typeof adminNotes[number]["client"][] = [];
+  for (const note of adminNotes) {
+    if (note.subjectSlug && note.sectionSlug) {
+      const subject = noteSubjects.find((entry) => entry.slug === note.subjectSlug);
+      const section = subject?.sections.find((entry) => entry.slug === note.sectionSlug);
+      if (section) {
+        section.notes.push(note.client);
+        continue;
+      }
+    }
+    if (note.subjectSlug) {
+      const subject = noteSubjects.find((entry) => entry.slug === note.subjectSlug);
+      if (subject) {
+        subject.notes.push(note.client);
+        continue;
+      }
+    }
+    extraAdminNotes.push(note.client);
+  }
+  const extraNotes = [
+    ...extraStudyNotesForExam(exam.slug)
+      .filter(takeOnce)
+      .map(toClientStudyNote),
+    ...extraAdminNotes,
+  ];
   const noteLabels: NotesLibraryLabels = {
     eyebrow: dict.exams.notesEyebrow,
     title: dict.exams.notesTitle,

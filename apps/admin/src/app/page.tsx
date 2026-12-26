@@ -40,6 +40,33 @@ interface AdminNotice {
   author: string | null;
 }
 
+interface AdminExamNote {
+  id: string;
+  examSlug: string;
+  examName: string;
+  subjectSlug: string | null;
+  sectionSlug: string | null;
+  title: string;
+  description: string | null;
+  category: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  isPublished: boolean;
+  url: string;
+  uploadedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface ExamScopeDetail {
+  subjects: Array<{
+    slug: string;
+    name: string;
+    sections: Array<{ slug: string; name: string }>;
+  }>;
+}
+
 interface QueueQuestion {
   id: string;
   publicId: string;
@@ -114,6 +141,32 @@ function formatDate(value: string | null): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
+function formatBytes(size: number): string {
+  if (size >= 1024 * 1024) return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(size / 1024))} KB`;
+}
+
+function guessMime(file: File): string {
+  if (file.type) return file.type;
+  const ext = file.name.toLowerCase().split(".").pop() ?? "";
+  const map: Record<string, string> = {
+    pdf: "application/pdf",
+    png: "image/png",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    webp: "image/webp",
+    gif: "image/gif",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    xls: "application/vnd.ms-excel",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ppt: "application/vnd.ms-powerpoint",
+    pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    txt: "text/plain",
+  };
+  return map[ext] ?? "application/octet-stream";
+}
+
 const LEARNER_URL = process.env.NEXT_PUBLIC_LEARNER_URL ?? "http://localhost:3000";
 const ADMIN_ROLES = new Set(["REVIEWER", "SUPPORT", "ADMIN", "SUPER_ADMIN"]);
 
@@ -152,6 +205,23 @@ export default function AdminPage() {
   const [noticeFile, setNoticeFile] = useState<File | null>(null);
   const [noticeBusy, setNoticeBusy] = useState(false);
   const [noticeError, setNoticeError] = useState<string | null>(null);
+  const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
+  const [noticeRemoveAttachment, setNoticeRemoveAttachment] = useState(false);
+  const [examNotes, setExamNotes] = useState<AdminExamNote[]>([]);
+  const [examOptions, setExamOptions] = useState<Array<{ slug: string; name: string }>>([]);
+  const [noteExamDetail, setNoteExamDetail] = useState<ExamScopeDetail | null>(null);
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [noteExamSlug, setNoteExamSlug] = useState("");
+  const [noteSubjectSlug, setNoteSubjectSlug] = useState("");
+  const [noteSectionSlug, setNoteSectionSlug] = useState("");
+  const [noteTitle, setNoteTitle] = useState("");
+  const [noteDescription, setNoteDescription] = useState("");
+  const [noteCategory, setNoteCategory] = useState("notes");
+  const [notePublished, setNotePublished] = useState(true);
+  const [noteFile, setNoteFile] = useState<File | null>(null);
+  const [noteBusy, setNoteBusy] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [userStatusFilter, setUserStatusFilter] = useState<"all" | "ACTIVE" | "DISABLED">("all");
 
   const loadData = useCallback(async () => {
     setError(null);
@@ -191,8 +261,13 @@ export default function AdminPage() {
       canNotices
         ? adminFetch<{ notices: AdminNotice[] }>("/admin/notices")
         : Promise.resolve(null),
+      canNotices
+        ? adminFetch<{ notes: AdminExamNote[] }>("/admin/exam-notes")
+        : Promise.resolve(null),
+      adminFetch<{ exams: Array<{ slug: string; name: string }> }>("/exams"),
     ]);
-    const [flagResult, auditResult, userResult, noticeResult] = results;
+    const [flagResult, auditResult, userResult, noticeResult, examNoteResult, examListResult] =
+      results;
     if (flagResult.status === "fulfilled" && flagResult.value) setFlags(flagResult.value.flags);
     if (auditResult.status === "fulfilled" && auditResult.value)
       setAuditLogs(auditResult.value.logs);
@@ -200,6 +275,10 @@ export default function AdminPage() {
       setAdminUsers(userResult.value.users);
     if (noticeResult.status === "fulfilled" && noticeResult.value)
       setNotices(noticeResult.value.notices);
+    if (examNoteResult.status === "fulfilled" && examNoteResult.value)
+      setExamNotes(examNoteResult.value.notes);
+    if (examListResult.status === "fulfilled" && examListResult.value)
+      setExamOptions(examListResult.value.exams.map((exam) => ({ slug: exam.slug, name: exam.name })));
     setOpsLoaded(true);
   }, []);
 
@@ -374,15 +453,18 @@ export default function AdminPage() {
     }
   }
 
-  async function searchUsers(event: React.FormEvent) {
-    event.preventDefault();
+  async function fetchUsers(
+    status: "all" | "ACTIVE" | "DISABLED" = userStatusFilter,
+    search: string = userSearch,
+  ) {
     setOpsBusy("users");
     setError(null);
     try {
-      const query = userSearch.trim();
-      const data = await adminFetch<{ users: AdminUser[] }>(
-        `/admin/users?limit=20${query ? `&search=${encodeURIComponent(query)}` : ""}`,
-      );
+      const query = search.trim();
+      const params = new URLSearchParams({ limit: "20" });
+      if (query) params.set("search", query);
+      if (status !== "all") params.set("status", status);
+      const data = await adminFetch<{ users: AdminUser[] }>(`/admin/users?${params.toString()}`);
       setAdminUsers(data.users);
     } catch (caught) {
       setError(caught instanceof AdminApiError ? caught.message : "Could not load users.");
@@ -391,12 +473,42 @@ export default function AdminPage() {
     }
   }
 
+  async function searchUsers(event: React.FormEvent) {
+    event.preventDefault();
+    await fetchUsers(userStatusFilter, userSearch);
+  }
+
   async function refreshNotices() {
     const data = await adminFetch<{ notices: AdminNotice[] }>("/admin/notices");
     setNotices(data.notices);
   }
 
-  async function createNotice(event: React.FormEvent) {
+  function resetNoticeForm() {
+    setEditingNoticeId(null);
+    setNoticeTitle("");
+    setNoticeBody("");
+    setNoticeCategory("UPDATE");
+    setNoticeStatus("PUBLISHED");
+    setNoticePinned(false);
+    setNoticeFile(null);
+    setNoticeRemoveAttachment(false);
+    setNoticeError(null);
+  }
+
+  function startEditNotice(notice: AdminNotice) {
+    setEditingNoticeId(notice.id);
+    setNoticeTitle(notice.title);
+    setNoticeBody(notice.body);
+    setNoticeCategory(notice.category);
+    setNoticeStatus(notice.status);
+    setNoticePinned(notice.pinned);
+    setNoticeFile(null);
+    setNoticeRemoveAttachment(false);
+    setNoticeError(null);
+    document.getElementById("notice-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function saveNotice(event: React.FormEvent) {
     event.preventDefault();
     setNoticeError(null);
     setNoticeBusy(true);
@@ -408,14 +520,18 @@ export default function AdminPage() {
       form.append("status", noticeStatus);
       form.append("pinned", noticePinned ? "true" : "false");
       if (noticeFile) form.append("file", noticeFile);
-      await adminFetch<AdminNotice>("/admin/notices", { method: "POST", body: form });
-      setNoticeTitle("");
-      setNoticeBody("");
-      setNoticeCategory("UPDATE");
-      setNoticeStatus("PUBLISHED");
-      setNoticePinned(false);
-      setNoticeFile(null);
-      setNotice("Notice saved.");
+      if (editingNoticeId) {
+        if (!noticeFile && noticeRemoveAttachment) form.append("removeAttachment", "true");
+        await adminFetch<AdminNotice>(`/admin/notices/${editingNoticeId}`, {
+          method: "PATCH",
+          body: form,
+        });
+        setNotice("Notice updated.");
+      } else {
+        await adminFetch<AdminNotice>("/admin/notices", { method: "POST", body: form });
+        setNotice("Notice saved.");
+      }
+      resetNoticeForm();
       await refreshNotices();
       await loadData();
     } catch (caught) {
@@ -452,6 +568,169 @@ export default function AdminPage() {
       await loadData();
     } catch (caught) {
       setError(caught instanceof AdminApiError ? caught.message : "Could not delete notice.");
+    } finally {
+      setOpsBusy(null);
+    }
+  }
+
+  async function refreshExamNotes() {
+    const data = await adminFetch<{ notes: AdminExamNote[] }>("/admin/exam-notes");
+    setExamNotes(data.notes);
+  }
+
+  async function loadExamDetail(slug: string) {
+    if (!slug) {
+      setNoteExamDetail(null);
+      return;
+    }
+    try {
+      const detail = await adminFetch<ExamScopeDetail>(`/exams/${slug}`);
+      setNoteExamDetail({ subjects: detail.subjects });
+    } catch {
+      setNoteExamDetail(null);
+    }
+  }
+
+  function resetNoteForm() {
+    setEditingNoteId(null);
+    setNoteExamSlug("");
+    setNoteSubjectSlug("");
+    setNoteSectionSlug("");
+    setNoteTitle("");
+    setNoteDescription("");
+    setNoteCategory("notes");
+    setNotePublished(true);
+    setNoteFile(null);
+    setNoteError(null);
+    setNoteExamDetail(null);
+  }
+
+  async function changeNoteExam(slug: string) {
+    setNoteExamSlug(slug);
+    setNoteSubjectSlug("");
+    setNoteSectionSlug("");
+    await loadExamDetail(slug);
+  }
+
+  function startEditExamNote(note: AdminExamNote) {
+    setEditingNoteId(note.id);
+    setNoteExamSlug(note.examSlug);
+    setNoteSubjectSlug(note.subjectSlug ?? "");
+    setNoteSectionSlug(note.sectionSlug ?? "");
+    setNoteTitle(note.title);
+    setNoteDescription(note.description ?? "");
+    setNoteCategory(note.category);
+    setNotePublished(note.isPublished);
+    setNoteFile(null);
+    setNoteError(null);
+    void loadExamDetail(note.examSlug);
+    document.getElementById("exam-note-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function saveExamNote(event: React.FormEvent) {
+    event.preventDefault();
+    setNoteError(null);
+    if (!noteExamSlug) {
+      setNoteError("Choose an exam.");
+      return;
+    }
+    if (!editingNoteId && !noteFile) {
+      setNoteError("Choose a file to upload.");
+      return;
+    }
+    setNoteBusy(true);
+    try {
+      let fileMeta: { key: string; fileName: string; mimeType: string; size: number } | null = null;
+      if (noteFile) {
+        const mimeType = guessMime(noteFile);
+        if (noteFile.size > 50 * 1024 * 1024) throw new Error("File must be 50 MB or smaller.");
+        const upload = await adminFetch<{ key: string; uploadUrl: string }>(
+          "/admin/exam-notes/upload-url",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              examSlug: noteExamSlug,
+              fileName: noteFile.name,
+              contentType: mimeType,
+              size: noteFile.size,
+            }),
+          },
+        );
+        const put = await fetch(upload.uploadUrl, {
+          method: "PUT",
+          headers: { "content-type": mimeType },
+          body: noteFile,
+        });
+        if (!put.ok) throw new Error("File upload failed. Please try again.");
+        fileMeta = {
+          key: upload.key,
+          fileName: noteFile.name,
+          mimeType,
+          size: noteFile.size,
+        };
+      }
+      const payload = {
+        examSlug: noteExamSlug,
+        subjectSlug: noteSubjectSlug || null,
+        sectionSlug: noteSectionSlug || null,
+        title: noteTitle.trim(),
+        description: noteDescription.trim() || null,
+        category: noteCategory,
+        isPublished: notePublished,
+        ...(fileMeta ?? {}),
+      };
+      if (editingNoteId) {
+        await adminFetch<AdminExamNote>(`/admin/exam-notes/${editingNoteId}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        setNotice("Note updated.");
+      } else {
+        await adminFetch<AdminExamNote>("/admin/exam-notes", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        setNotice("Note uploaded.");
+      }
+      resetNoteForm();
+      await refreshExamNotes();
+    } catch (caught) {
+      setNoteError(
+        caught instanceof AdminApiError || caught instanceof Error
+          ? caught.message
+          : "Could not save the note.",
+      );
+    } finally {
+      setNoteBusy(false);
+    }
+  }
+
+  async function toggleExamNotePublished(note: AdminExamNote) {
+    setOpsBusy(`exam-note:${note.id}`);
+    setError(null);
+    try {
+      await adminFetch<AdminExamNote>(`/admin/exam-notes/${note.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ isPublished: !note.isPublished }),
+      });
+      await refreshExamNotes();
+    } catch (caught) {
+      setError(caught instanceof AdminApiError ? caught.message : "Could not update the note.");
+    } finally {
+      setOpsBusy(null);
+    }
+  }
+
+  async function removeExamNote(note: AdminExamNote) {
+    if (!window.confirm(`Delete note "${note.title}"?`)) return;
+    setOpsBusy(`exam-note:${note.id}`);
+    setError(null);
+    try {
+      await adminFetch(`/admin/exam-notes/${note.id}`, { method: "DELETE" });
+      setNotice("Note deleted.");
+      await refreshExamNotes();
+    } catch (caught) {
+      setError(caught instanceof AdminApiError ? caught.message : "Could not delete the note.");
     } finally {
       setOpsBusy(null);
     }
@@ -855,7 +1134,24 @@ export default function AdminPage() {
               WebP, GIF, PDF, Word, Excel, PowerPoint or TXT (4 MB maximum).
             </p>
             {noticeError ? <div className="alert">{noticeError}</div> : null}
-            <form onSubmit={createNotice} style={{ marginBottom: "1.5rem" }}>
+            <form id="notice-form" onSubmit={saveNotice} style={{ marginBottom: "1.5rem" }}>
+              <h3 style={{ marginBottom: "0.6rem" }}>
+                {editingNoticeId ? "Edit notice" : "New notice"}
+              </h3>
+              {editingNoticeId &&
+              notices.find((entry) => entry.id === editingNoticeId)?.attachmentUrl ? (
+                <p className="muted" style={{ marginTop: 0 }}>
+                  Current attachment:{" "}
+                  <a
+                    href={notices.find((entry) => entry.id === editingNoticeId)?.attachmentUrl ?? "#"}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {notices.find((entry) => entry.id === editingNoticeId)?.attachmentName ??
+                      "Attachment"}
+                  </a>
+                </p>
+              ) : null}
               <div className="field">
                 <label htmlFor="notice-title">Title</label>
                 <input
@@ -922,7 +1218,9 @@ export default function AdminPage() {
                 </label>
               </div>
               <div className="field">
-                <label htmlFor="notice-file">Attachment (optional)</label>
+                <label htmlFor="notice-file">
+                  {editingNoticeId ? "Replace attachment (optional)" : "Attachment (optional)"}
+                </label>
                 <input
                   id="notice-file"
                   className="input"
@@ -932,9 +1230,39 @@ export default function AdminPage() {
                   disabled={noticeBusy}
                 />
               </div>
-              <button className="btn btn-primary" type="submit" disabled={noticeBusy}>
-                {noticeBusy ? "Publishing…" : "Publish notice"}
-              </button>
+              {editingNoticeId &&
+              notices.find((entry) => entry.id === editingNoticeId)?.attachmentUrl ? (
+                <label className="stack" style={{ gap: "0.4rem", marginBottom: "0.8rem" }}>
+                  <input
+                    type="checkbox"
+                    checked={noticeRemoveAttachment}
+                    onChange={(event) => setNoticeRemoveAttachment(event.target.checked)}
+                    disabled={noticeBusy || Boolean(noticeFile)}
+                  />
+                  Remove current attachment
+                </label>
+              ) : null}
+              <div className="stack">
+                <button className="btn btn-primary" type="submit" disabled={noticeBusy}>
+                  {noticeBusy
+                    ? editingNoticeId
+                      ? "Saving…"
+                      : "Publishing…"
+                    : editingNoticeId
+                      ? "Save changes"
+                      : "Publish notice"}
+                </button>
+                {editingNoticeId ? (
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={resetNoticeForm}
+                    disabled={noticeBusy}
+                  >
+                    Cancel
+                  </button>
+                ) : null}
+              </div>
             </form>
 
             {notices.length === 0 ? (
@@ -978,6 +1306,14 @@ export default function AdminPage() {
                           <button
                             className="btn"
                             type="button"
+                            disabled={opsBusy === `notice:${notice.id}` || noticeBusy}
+                            onClick={() => startEditNotice(notice)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className="btn"
+                            type="button"
                             disabled={opsBusy === `notice:${notice.id}`}
                             onClick={() =>
                               void updateNotice(notice, {
@@ -1000,6 +1336,246 @@ export default function AdminPage() {
                             type="button"
                             disabled={opsBusy === `notice:${notice.id}`}
                             onClick={() => void removeNotice(notice)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        ) : null}
+
+        {opsLoaded && canManageFlags ? (
+          <section className="card" style={{ marginTop: "1rem" }}>
+            <div className="stack" style={{ justifyContent: "space-between" }}>
+              <h2>Exam notes</h2>
+              <span className="badge">{examNotes.length} notes</span>
+            </div>
+            <p className="muted">
+              Upload new study notes for any exam, subject or section. PDF, PNG, JPEG, WebP, GIF,
+              Word, Excel, PowerPoint or TXT up to 50 MB. Files upload straight to storage, so large
+              PDFs work.
+            </p>
+            {noteError ? <div className="alert">{noteError}</div> : null}
+            <form id="exam-note-form" onSubmit={saveExamNote} style={{ marginBottom: "1.5rem" }}>
+              <h3 style={{ marginBottom: "0.6rem" }}>
+                {editingNoteId ? "Edit note" : "Upload note"}
+              </h3>
+              <div className="stack" style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
+                <div className="field">
+                  <label htmlFor="note-exam">Exam</label>
+                  <select
+                    id="note-exam"
+                    className="input"
+                    value={noteExamSlug}
+                    onChange={(event) => void changeNoteExam(event.target.value)}
+                    disabled={noteBusy}
+                    required
+                  >
+                    <option value="">Select exam</option>
+                    {examOptions.map((exam) => (
+                      <option key={exam.slug} value={exam.slug}>
+                        {exam.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="note-subject">Subject (optional)</label>
+                  <select
+                    id="note-subject"
+                    className="input"
+                    value={noteSubjectSlug}
+                    onChange={(event) => {
+                      setNoteSubjectSlug(event.target.value);
+                      setNoteSectionSlug("");
+                    }}
+                    disabled={noteBusy || !noteExamDetail}
+                  >
+                    <option value="">All subjects (exam-wide)</option>
+                    {(noteExamDetail?.subjects ?? []).map((subject) => (
+                      <option key={subject.slug} value={subject.slug}>
+                        {subject.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="note-section">Section (optional)</label>
+                  <select
+                    id="note-section"
+                    className="input"
+                    value={noteSectionSlug}
+                    onChange={(event) => setNoteSectionSlug(event.target.value)}
+                    disabled={noteBusy || !noteSubjectSlug || !noteExamDetail}
+                  >
+                    <option value="">Whole subject</option>
+                    {(noteExamDetail?.subjects.find((subject) => subject.slug === noteSubjectSlug)
+                      ?.sections ?? []).map((section) => (
+                      <option key={section.slug} value={section.slug}>
+                        {section.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor="note-title">Title</label>
+                <input
+                  id="note-title"
+                  className="input"
+                  value={noteTitle}
+                  onChange={(event) => setNoteTitle(event.target.value)}
+                  minLength={2}
+                  maxLength={200}
+                  required
+                  disabled={noteBusy}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="note-description">Description (optional)</label>
+                <textarea
+                  id="note-description"
+                  className="input"
+                  rows={2}
+                  value={noteDescription}
+                  onChange={(event) => setNoteDescription(event.target.value)}
+                  maxLength={1000}
+                  disabled={noteBusy}
+                />
+              </div>
+              <div className="stack" style={{ alignItems: "flex-end", flexWrap: "wrap" }}>
+                <div className="field">
+                  <label htmlFor="note-category">Category</label>
+                  <select
+                    id="note-category"
+                    className="input"
+                    value={noteCategory}
+                    onChange={(event) => setNoteCategory(event.target.value)}
+                    disabled={noteBusy}
+                  >
+                    <option value="notes">Notes</option>
+                    <option value="revision">Revision</option>
+                    <option value="syllabus">Syllabus</option>
+                    <option value="question-bank">Question bank</option>
+                    <option value="past-papers">Past papers</option>
+                    <option value="guide">Guide</option>
+                  </select>
+                </div>
+                <label className="stack" style={{ gap: "0.4rem" }}>
+                  <input
+                    type="checkbox"
+                    checked={notePublished}
+                    onChange={(event) => setNotePublished(event.target.checked)}
+                    disabled={noteBusy}
+                  />
+                  Show on the website
+                </label>
+              </div>
+              <div className="field">
+                <label htmlFor="note-file">
+                  {editingNoteId ? "Replace file (optional)" : "File"}
+                </label>
+                <input
+                  id="note-file"
+                  className="input"
+                  type="file"
+                  accept="application/pdf,image/png,image/jpeg,image/webp,image/gif,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
+                  onChange={(event) => setNoteFile(event.target.files?.[0] ?? null)}
+                  disabled={noteBusy}
+                  required={!editingNoteId}
+                />
+              </div>
+              <div className="stack">
+                <button className="btn btn-primary" type="submit" disabled={noteBusy}>
+                  {noteBusy
+                    ? editingNoteId
+                      ? "Saving…"
+                      : "Uploading…"
+                    : editingNoteId
+                      ? "Save changes"
+                      : "Upload note"}
+                </button>
+                {editingNoteId ? (
+                  <button
+                    className="btn"
+                    type="button"
+                    onClick={resetNoteForm}
+                    disabled={noteBusy}
+                  >
+                    Cancel
+                  </button>
+                ) : null}
+              </div>
+            </form>
+
+            {examNotes.length === 0 ? (
+              <p className="muted">No uploaded notes yet.</p>
+            ) : (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Note</th>
+                    <th>Exam</th>
+                    <th>Category</th>
+                    <th>Size</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {examNotes.map((note) => (
+                    <tr key={note.id}>
+                      <td>
+                        <strong>{note.title}</strong>
+                        <div className="muted">
+                          <a href={note.url} target="_blank" rel="noreferrer">
+                            {note.fileName}
+                          </a>{" "}
+                          · {formatDate(note.createdAt)}
+                        </div>
+                      </td>
+                      <td>
+                        {note.examName}
+                        <div className="muted">
+                          {note.subjectSlug ?? "Exam-wide"}
+                          {note.sectionSlug ? ` · ${note.sectionSlug}` : ""}
+                        </div>
+                      </td>
+                      <td>{note.category}</td>
+                      <td>{formatBytes(note.size)}</td>
+                      <td>
+                        <span className={`badge ${note.isPublished ? "success" : ""}`}>
+                          {note.isPublished ? "Published" : "Hidden"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="stack">
+                          <button
+                            className="btn"
+                            type="button"
+                            disabled={opsBusy === `exam-note:${note.id}` || noteBusy}
+                            onClick={() => startEditExamNote(note)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className="btn"
+                            type="button"
+                            disabled={opsBusy === `exam-note:${note.id}`}
+                            onClick={() => void toggleExamNotePublished(note)}
+                          >
+                            {note.isPublished ? "Hide" : "Publish"}
+                          </button>
+                          <button
+                            className="btn"
+                            type="button"
+                            disabled={opsBusy === `exam-note:${note.id}`}
+                            onClick={() => void removeExamNote(note)}
                           >
                             Delete
                           </button>
@@ -1067,7 +1643,23 @@ export default function AdminPage() {
             <p className="muted">
               Emails are masked. Search by email or display name to find an account.
             </p>
-            <form onSubmit={searchUsers} className="stack" style={{ marginBottom: "1rem" }}>
+            <form onSubmit={searchUsers} className="stack" style={{ marginBottom: "1rem", flexWrap: "wrap" }}>
+              <select
+                className="input"
+                aria-label="Filter users by status"
+                value={userStatusFilter}
+                onChange={(event) => {
+                  const value = event.target.value as "all" | "ACTIVE" | "DISABLED";
+                  setUserStatusFilter(value);
+                  void fetchUsers(value, userSearch);
+                }}
+                disabled={opsBusy === "users"}
+                style={{ maxWidth: "12rem" }}
+              >
+                <option value="all">All users</option>
+                <option value="ACTIVE">Active users</option>
+                <option value="DISABLED">Blocked users</option>
+              </select>
               <input
                 className="input"
                 type="search"
@@ -1076,6 +1668,7 @@ export default function AdminPage() {
                 value={userSearch}
                 onChange={(event) => setUserSearch(event.target.value)}
                 maxLength={120}
+                style={{ flex: 1, minWidth: "10rem" }}
               />
               <button className="btn" type="submit" disabled={opsBusy === "users"}>
                 {opsBusy === "users" ? "Searching…" : "Search"}

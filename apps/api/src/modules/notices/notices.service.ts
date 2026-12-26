@@ -128,23 +128,81 @@ export class NoticesService {
   async update(
     actor: SessionUser,
     id: string,
-    input: { status?: "DRAFT" | "PUBLISHED"; pinned?: boolean },
+    input: {
+      title?: string;
+      body?: string;
+      category?: string;
+      status?: "DRAFT" | "PUBLISHED";
+      pinned?: boolean;
+      removeAttachment?: boolean;
+    },
+    file: UploadedAttachment | undefined,
     request: RequestWithContext,
   ) {
     const existing = await this.prisma.notice.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException("Notice not found.");
 
+    let attachment: {
+      attachmentKey: string;
+      attachmentName: string;
+      attachmentMime: string;
+      attachmentSize: number;
+    } | null = null;
+    let replacedKey: string | null = null;
+
+    if (file) {
+      if (file.size <= 0 || file.size > NOTICE_ATTACHMENT_MAX_BYTES) {
+        throw new BadRequestException(
+          `Attachment must be at most ${Math.floor(NOTICE_ATTACHMENT_MAX_BYTES / (1024 * 1024))} MB.`,
+        );
+      }
+      const extension = NOTICE_ALLOWED_MIME[file.mimetype.toLowerCase()];
+      if (!extension) {
+        throw new BadRequestException(
+          "Unsupported attachment type. Use PNG, JPEG, WebP, GIF, PDF, Word, Excel, PowerPoint or TXT.",
+        );
+      }
+      const key = `notices/${randomUUID()}.${extension}`;
+      await this.storage.uploadPublicObject({ key, body: file.buffer, contentType: file.mimetype });
+      attachment = {
+        attachmentKey: key,
+        attachmentName: file.originalname.slice(0, 255),
+        attachmentMime: file.mimetype,
+        attachmentSize: file.size,
+      };
+      replacedKey = existing.attachmentKey;
+    } else if (input.removeAttachment && existing.attachmentKey) {
+      replacedKey = existing.attachmentKey;
+    }
+
     const nextStatus = input.status ?? existing.status;
     const notice = await this.prisma.notice.update({
       where: { id },
       data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.body !== undefined ? { body: input.body } : {}),
+        ...(input.category !== undefined ? { category: input.category } : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
         ...(input.pinned !== undefined ? { pinned: input.pinned } : {}),
         ...(input.status === "PUBLISHED" && !existing.publishedAt
           ? { publishedAt: new Date() }
           : {}),
+        ...(attachment
+          ? attachment
+          : input.removeAttachment
+            ? {
+                attachmentKey: null,
+                attachmentName: null,
+                attachmentMime: null,
+                attachmentSize: null,
+              }
+            : {}),
       },
     });
+
+    if (replacedKey && replacedKey !== notice.attachmentKey) {
+      await this.storage.removePublicObject(replacedKey);
+    }
 
     await this.audit.record(
       {
@@ -153,8 +211,18 @@ export class NoticesService {
         action: "notice.updated",
         targetType: "Notice",
         targetId: id,
-        before: { status: existing.status, pinned: existing.pinned },
-        after: { status: nextStatus, pinned: notice.pinned },
+        before: {
+          title: existing.title,
+          category: existing.category,
+          status: existing.status,
+          pinned: existing.pinned,
+        },
+        after: {
+          title: notice.title,
+          category: notice.category,
+          status: nextStatus,
+          pinned: notice.pinned,
+        },
       },
       request,
     );

@@ -14,6 +14,8 @@ import { VocabModule } from "./modules/vocab/vocab.module";
 import { LibraryModule } from "./modules/library/library.module";
 import { ImportsModule } from "./modules/imports/imports.module";
 import { NoticesModule } from "./modules/notices/notices.module";
+import { ExamNotesModule } from "./modules/exam-notes/exam-notes.module";
+import { NotificationsModule } from "./modules/notifications/notifications.module";
 import { AuditService } from "./common/audit.service";
 import {
   OriginGuard,
@@ -38,6 +40,8 @@ import {
     LibraryModule,
     ImportsModule,
     NoticesModule,
+    ExamNotesModule,
+    NotificationsModule,
   ],
   providers: [
     AuditService,

@@ -1,9 +1,13 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../infra/prisma.service";
+import { SupabaseStorageService } from "../../infra/supabase-storage.service";
 
 @Injectable()
 export class CatalogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: SupabaseStorageService,
+  ) {}
 
   async listExams() {
     const exams = await this.prisma.exam.findMany({
@@ -110,6 +114,11 @@ export class CatalogService {
 
     if (!exam) throw new NotFoundException("Exam not found.");
 
+    const examNotes = await this.prisma.examNote.findMany({
+      where: { examSlug: exam.slug, isPublished: true },
+      orderBy: { createdAt: "asc" },
+    });
+
     const version = exam.versions[0];
     const subjects =
       version?.subjects.map((subject) => ({
@@ -147,6 +156,19 @@ export class CatalogService {
       totalQuestions,
       topicCount: topics.length,
       subjects,
+      notes: examNotes.map((note) => ({
+        id: note.id,
+        title: note.title,
+        description: note.description,
+        category: note.category,
+        subjectSlug: note.subjectSlug,
+        sectionSlug: note.sectionSlug,
+        fileName: note.fileName,
+        mimeType: note.mimeType,
+        size: note.size,
+        url: this.storage.publicObjectUrl(note.storageKey),
+        createdAt: note.createdAt,
+      })),
       templates: exam.templates.map((template) => ({
         slug: template.slug,
         name: template.name,
