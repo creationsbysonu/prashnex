@@ -7,9 +7,30 @@ export function Logo({ locale }: { locale: string }) {
       className="inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-page"
       aria-label="Prashnex home"
     >
-      <span className="grid size-8 place-items-center rounded-sm border border-brand-800 bg-brand-800 font-display text-[17px] leading-none text-[#f8f5ec]">
-        P
-      </span>
+      <svg
+        viewBox="0 0 64 64"
+        className="size-9 shrink-0"
+        role="img"
+        aria-label="Prashnex"
+      >
+        <rect width="64" height="64" rx="16" fill="#20372d" />
+        <path
+          d="M19 55 C24 46 26 36 30 25 C32 18 36 13 43 12.5 C51 12 56.5 18 53.5 26 C50.5 34 40 37.5 30 34"
+          fill="none"
+          stroke="#f8f5ec"
+          strokeWidth="4.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M20 54.5 C27 57 35 54.5 43 49"
+          fill="none"
+          stroke="#f8f5ec"
+          strokeWidth="3.4"
+          strokeLinecap="round"
+        />
+        <circle cx="48.5" cy="12.5" r="2.6" fill="#d8ab83" />
+      </svg>
       <span className="flex items-baseline gap-2">
         <span className="font-display text-[22px] leading-none tracking-[-0.02em] text-ink">
           Prashnex

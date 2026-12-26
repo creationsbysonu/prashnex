@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Prashnex">
   <rect width="64" height="64" rx="16" fill="#20372d"/>
-  <path d="M22 46V18h10.5c7.2 0 11.5 3.7 11.5 9.6 0 6-4.4 9.8-11.5 9.8H29v8.6h-7Z" fill="#f8f5ec"/>
-  <circle cx="46" cy="20" r="5" fill="#d8ab83"/>
+  <path d="M19 55 C24 46 26 36 30 25 C32 18 36 13 43 12.5 C51 12 56.5 18 53.5 26 C50.5 34 40 37.5 30 34" fill="none" stroke="#f8f5ec" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 54.5 C27 57 35 54.5 43 49" fill="none" stroke="#f8f5ec" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="48.5" cy="12.5" r="2.6" fill="#d8ab83"/>
 </svg>

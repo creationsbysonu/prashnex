@@ -561,7 +561,25 @@ export default function AdminPage() {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand">
-            <span className="mark">P</span>
+            <svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true">
+              <rect width="64" height="64" rx="16" fill="#20372d" />
+              <path
+                d="M19 55 C24 46 26 36 30 25 C32 18 36 13 43 12.5 C51 12 56.5 18 53.5 26 C50.5 34 40 37.5 30 34"
+                fill="none"
+                stroke="#f8f5ec"
+                strokeWidth="4.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M20 54.5 C27 57 35 54.5 43 49"
+                fill="none"
+                stroke="#f8f5ec"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+              />
+              <circle cx="48.5" cy="12.5" r="2.6" fill="#d8ab83" />
+            </svg>
             <span>Prashnex Admin</span>
             <span className="badge">{me.roles.join(" · ")}</span>
           </div>
