@@ -27,7 +27,9 @@ export type RecommendationCode =
   | "weak_topic"
   | "goal_gap"
   | "exam_countdown"
-  | "keep_momentum";
+  | "keep_momentum"
+  | "study_notes"
+  | "daily_focus";
 
 export interface Recommendation {
   code: RecommendationCode;

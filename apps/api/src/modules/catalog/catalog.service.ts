@@ -10,31 +10,34 @@ export class CatalogService {
   ) {}
 
   async listExams() {
-    const exams = await this.prisma.exam.findMany({
-      where: { isActive: true },
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      include: {
-        versions: {
-          where: { isActive: true },
-          select: {
-            id: true,
-            version: true,
-            subjects: {
-              where: { isActive: true },
-              select: {
-                id: true,
-                sections: {
-                  where: { isActive: true },
-                  select: {
-                    id: true,
-                    topics: {
-                      where: { isActive: true },
-                      select: {
-                        id: true,
-                        nameNe: true,
-                        _count: {
-                          select: {
-                            questions: { where: { status: "PUBLISHED", deletedAt: null } },
+    const [exams, noteCounts] = await Promise.all([
+      this.prisma.exam.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        include: {
+          templates: { where: { isActive: true }, select: { id: true } },
+          versions: {
+            where: { isActive: true },
+            select: {
+              id: true,
+              version: true,
+              subjects: {
+                where: { isActive: true },
+                select: {
+                  id: true,
+                  sections: {
+                    where: { isActive: true },
+                    select: {
+                      id: true,
+                      topics: {
+                        where: { isActive: true },
+                        select: {
+                          id: true,
+                          nameNe: true,
+                          _count: {
+                            select: {
+                              questions: { where: { status: "PUBLISHED", deletedAt: null } },
+                            },
                           },
                         },
                       },
@@ -45,8 +48,14 @@ export class CatalogService {
             },
           },
         },
-      },
-    });
+      }),
+      this.prisma.examNote.groupBy({
+        by: ["examSlug"],
+        where: { isPublished: true },
+        _count: { _all: true },
+      }),
+    ]);
+    const uploadedNotes = new Map(noteCounts.map((row) => [row.examSlug, row._count._all]));
 
     return exams.map((exam) => {
       const topics = exam.versions.flatMap((version) =>
@@ -66,9 +75,40 @@ export class CatalogService {
         version: exam.versions[0]?.version ?? null,
         questionCount: topics.reduce((sum, topic) => sum + topic._count.questions, 0),
         topicCount: topics.length,
+        mockTestCount: exam.templates.length,
+        uploadedNotesCount: uploadedNotes.get(exam.slug) ?? 0,
         languages: hasNepali ? ["en", "ne"] : ["en"],
       };
     });
+  }
+
+  async recentNotes() {
+    const [notes, exams] = await Promise.all([
+      this.prisma.examNote.findMany({
+        where: { isPublished: true },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+      this.prisma.exam.findMany({ select: { slug: true, name: true } }),
+    ]);
+    const names = new Map(exams.map((exam) => [exam.slug, exam.name]));
+    return {
+      notes: notes.map((note) => ({
+        id: note.id,
+        examSlug: note.examSlug,
+        examName: names.get(note.examSlug) ?? note.examSlug,
+        subjectSlug: note.subjectSlug,
+        sectionSlug: note.sectionSlug,
+        title: note.title,
+        description: note.description,
+        category: note.category,
+        fileName: note.fileName,
+        mimeType: note.mimeType,
+        size: note.size,
+        url: this.storage.publicObjectUrl(note.storageKey),
+        createdAt: note.createdAt,
+      })),
+    };
   }
 
   async getExam(slug: string) {

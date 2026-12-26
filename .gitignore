@@ -30,6 +30,8 @@ test-results/
 
 # Local study-note sources (large PDFs are uploaded to Supabase Storage)
 notes/
+!apps/web/src/app/**/notes/
+!apps/web/src/app/**/notes/**
 
 # Logs and temp
 *.log

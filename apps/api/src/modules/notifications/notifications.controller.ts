@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Post, Req } from "@nestjs/common";
+import { Body, Controller, Get, Post } from "@nestjs/common";
 import { z } from "zod";
-import { CurrentUser, Public, RateLimit } from "../../common/decorators";
-import type { RequestWithContext, SessionUser } from "../../common/request-types";
+import { CurrentUser, RateLimit } from "../../common/decorators";
+import type { SessionUser } from "../../common/request-types";
 import { ZodPipe } from "../../common/zod.pipe";
 import { NotificationsService } from "./notifications.service";
 
@@ -13,10 +13,9 @@ const markReadSchema = z.object({
 export class NotificationsController {
   constructor(private readonly notifications: NotificationsService) {}
 
-  @Public()
   @Get()
-  feed(@Req() request: RequestWithContext) {
-    return this.notifications.feed(request.user);
+  feed(@CurrentUser() user: SessionUser) {
+    return this.notifications.feed(user);
   }
 
   @Post("read")

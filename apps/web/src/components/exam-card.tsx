@@ -3,7 +3,7 @@ import { Card } from "@prashnex/ui";
 import type { Dictionary, Locale } from "@/i18n";
 import { t } from "@/i18n";
 import type { ExamSummaryDto } from "@/lib/types";
-import { isNotesFirstExam, mockTestsComingSoon } from "@/lib/study-notes";
+import { isNotesFirstExam, mockTestsComingSoon, studyNotesForExam } from "@/lib/study-notes";
 import { ExamGlyph } from "@/components/graphics/exam-glyph";
 
 export function ExamCard({
@@ -20,6 +20,8 @@ export function ExamCard({
   const name = locale === "ne" && exam.nameNe ? exam.nameNe : exam.name;
   const notesFirst = isNotesFirstExam(exam.slug);
   const comingSoon = mockTestsComingSoon(exam.slug);
+  const notesCount = studyNotesForExam(exam.slug).length + (exam.uploadedNotesCount ?? 0);
+  const mockCount = exam.mockTestCount ?? 0;
   return (
     <Card className="group flex h-full flex-col p-5 transition-colors hover:border-brand-600/50">
       <div className="flex items-start justify-between gap-3">
@@ -38,6 +40,14 @@ export function ExamCard({
       <p className="mt-2 text-[13px] leading-5 text-ink-muted">{exam.tagline}</p>
 
       <div className="mt-4 space-y-1 border-t border-line/70 pt-3 text-[11px] leading-5 text-ink-muted">
+        <p>{t(dict.exams.notesAvailable, { count: notesCount })}</p>
+        <p>
+          {comingSoon
+            ? dict.exams.mockSoonShort
+            : mockCount > 0
+              ? t(dict.exams.mockCount, { count: mockCount })
+              : dict.exams.noMocks}
+        </p>
         <p>{t(dict.exams.questionsCount, { count: exam.questionCount })}</p>
         <p>
           {t(dict.exams.topicsCount, { count: exam.topicCount })}
@@ -45,10 +55,6 @@ export function ExamCard({
           {exam.languages.includes("ne") ? " · EN / नेपाली" : ""}
         </p>
       </div>
-
-      {comingSoon ? (
-        <p className="mt-3 text-[11px] italic text-ink-muted">{dict.exams.mockSoonShort}</p>
-      ) : null}
 
       <div className="mt-auto pt-5">
         <Link

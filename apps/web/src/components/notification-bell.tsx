@@ -257,11 +257,6 @@ export function NotificationBell({
               </ul>
             )}
           </div>
-          {!signedIn && loaded ? (
-            <p className="border-t border-line/60 px-3 py-2 text-[11px] leading-5 text-ink-muted">
-              {labels.guestHint}
-            </p>
-          ) : null}
         </div>
       ) : null}
     </div>

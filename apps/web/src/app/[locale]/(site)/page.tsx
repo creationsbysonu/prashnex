@@ -115,6 +115,35 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
+      <section className="border-y border-line bg-surface/60">
+        <div className="page-container py-14 sm:py-20">
+          <div className="max-w-2xl">
+            <p className="eyebrow">{dict.common.appName}</p>
+            <h2 className="mt-3 font-display text-3xl leading-[1.08] tracking-[-0.025em] text-ink sm:text-[2.4rem]">
+              {dict.landing.getTitle}
+            </h2>
+            <p className="mt-3 text-sm leading-7 text-ink-muted">{dict.landing.getBody}</p>
+          </div>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { title: dict.landing.get1Title, body: dict.landing.get1Body },
+              { title: dict.landing.get2Title, body: dict.landing.get2Body },
+              { title: dict.landing.get3Title, body: dict.landing.get3Body },
+              { title: dict.landing.get4Title, body: dict.landing.get4Body },
+              { title: dict.landing.get5Title, body: dict.landing.get5Body },
+              { title: dict.landing.get6Title, body: dict.landing.get6Body },
+            ].map((item) => (
+              <div key={item.title} className="rounded-lg border border-line bg-surface p-5">
+                <h3 className="font-display text-lg leading-snug tracking-[-0.015em] text-ink">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-[13px] leading-6 text-ink-muted">{item.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="page-container py-14 sm:py-20">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-2xl">

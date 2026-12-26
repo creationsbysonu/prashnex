@@ -709,6 +709,7 @@ export function TestRunner({
       try {
         await apiFetch(`/attempts/${attemptId}/answers/${attemptQuestionId}`, {
           method: "PUT",
+          keepalive: true,
           body: JSON.stringify({
             selectedOptionId: answer.selectedOptionId,
             responseText: answer.responseText,
@@ -888,7 +889,13 @@ export function TestRunner({
     function onOffline() {
       setOffline(true);
     }
+    function flushDirty() {
+      if (dirtyRef.current.size > 0) {
+        void Promise.all([...dirtyRef.current].map((questionId) => saveAnswer(questionId)));
+      }
+    }
     function onVisibility() {
+      if (document.visibilityState === "hidden") flushDirty();
       if (!attempt?.integrityEnabled || attempt.status !== "IN_PROGRESS") return;
       void apiFetch(`/attempts/${attemptId}/events`, {
         method: "POST",
@@ -898,7 +905,11 @@ export function TestRunner({
         }),
       }).catch(() => undefined);
     }
+    function onPageHide() {
+      flushDirty();
+    }
     function beforeUnload(event: BeforeUnloadEvent) {
+      flushDirty();
       if (dirtyRef.current.size > 0 || saving > 0) {
         event.preventDefault();
         event.returnValue = "";
@@ -907,11 +918,13 @@ export function TestRunner({
 
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+    window.addEventListener("pagehide", onPageHide);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("beforeunload", beforeUnload);
     return () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      window.removeEventListener("pagehide", onPageHide);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("beforeunload", beforeUnload);
     };

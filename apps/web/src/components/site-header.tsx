@@ -20,9 +20,10 @@ export function SiteHeader({
 }) {
   const links: NavLink[] = [
     { href: `/${locale}/exams`, label: dict.nav.exams },
-    { href: `/${locale}/notices`, label: dict.nav.notices },
+    { href: `/${locale}/notes`, label: dict.nav.notes },
     { href: `/${locale}/vocab`, label: dict.nav.vocab },
     { href: `/${locale}/saved`, label: dict.nav.saved },
+    { href: `/${locale}/notices`, label: dict.nav.notices },
     { href: `/${locale}/features`, label: dict.nav.features, compactHidden: true },
     { href: `/${locale}/pricing`, label: dict.nav.pricing },
     { href: `/${locale}/help`, label: dict.nav.help },
@@ -38,7 +39,7 @@ export function SiteHeader({
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
-          <NotificationBell locale={locale} labels={dict.notifications} />
+          {user ? <NotificationBell locale={locale} labels={dict.notifications} /> : null}
           <LocaleSwitcher locale={locale} label={dict.common.language} />
           {user ? (
             <AccountMenu

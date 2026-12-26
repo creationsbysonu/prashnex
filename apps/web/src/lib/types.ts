@@ -24,7 +24,25 @@ export interface ExamSummaryDto {
   version: string | null;
   questionCount: number;
   topicCount: number;
+  mockTestCount?: number;
+  uploadedNotesCount?: number;
   languages: string[];
+}
+
+export interface RecentNoteDto {
+  id: string;
+  examSlug: string;
+  examName: string;
+  subjectSlug: string | null;
+  sectionSlug: string | null;
+  title: string;
+  description: string | null;
+  category: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  url: string;
+  createdAt: string;
 }
 
 export interface TopicDto {
@@ -183,6 +201,7 @@ export interface DashboardDto {
     id: string;
     mode: string;
     totalQuestions: number;
+    answeredQuestions?: number;
     startedAt: string;
     expiresAt: string | null;
   } | null;

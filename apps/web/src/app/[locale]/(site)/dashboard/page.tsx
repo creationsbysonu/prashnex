@@ -27,6 +27,8 @@ function recommendationHref(
       return `/${locale}/practice?mode=mistakes${fallbackExam ? `&exam=${fallbackExam}` : ""}`;
     case "weak_topic":
       return `/${locale}/practice?mode=topic&exam=${examSlug}&topic=${recommendation.topicId ?? ""}`;
+    case "study_notes":
+      return `/${locale}/exams/${examSlug}#notes`;
     case "exam_countdown":
       return mocksComingSoon
         ? `/${locale}/exams/${examSlug}#mock-tests`
@@ -237,16 +239,38 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
             className="mt-4 flex flex-wrap items-center justify-between gap-4 border border-[var(--exam-accent)]/35 bg-white px-4 py-4 sm:px-5"
             data-reveal
           >
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="text-[9.5px] font-semibold uppercase tracking-[0.15em] text-[var(--exam-accent)]">
                 {dict.dashboard.continueTitle}
               </p>
               <p className="mt-1 text-[12.5px] text-[#4b5563]">
                 {t(dict.dashboard.continueBody, {
+                  answered: data.continueAttempt.answeredQuestions ?? 0,
                   count: data.continueAttempt.totalQuestions,
                   mode: data.continueAttempt.mode.toLowerCase().replace("_", " "),
                 })}
               </p>
+              <div
+                className="mt-2 h-1.5 w-full max-w-xs bg-[#ecece6]"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={data.continueAttempt.totalQuestions}
+                aria-valuenow={data.continueAttempt.answeredQuestions ?? 0}
+                aria-label={dict.dashboard.continueTitle}
+              >
+                <div
+                  className="h-full bg-[var(--exam-accent)]"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round(
+                        ((data.continueAttempt.answeredQuestions ?? 0) * 100) /
+                          Math.max(1, data.continueAttempt.totalQuestions),
+                      ),
+                    )}%`,
+                  }}
+                />
+              </div>
             </div>
             <Link
               href={`/${locale}/practice/session/${data.continueAttempt.id}`}
@@ -265,7 +289,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                   {dict.dashboard.recommended}
                 </h2>
                 <div className="divide-y divide-[#eeeeea]">
-                  {data.recommendations.slice(0, 2).map((recommendation) => (
+                  {data.recommendations.slice(0, 3).map((recommendation) => (
                     <div
                       key={`${recommendation.code}-${recommendation.topicId ?? ""}`}
                       className="flex flex-wrap items-start justify-between gap-3 px-4 py-3.5"

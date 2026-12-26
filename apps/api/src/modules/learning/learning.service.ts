@@ -40,19 +40,53 @@ export class LearningService {
     const since28 = new Date(now.getTime() - 28 * 86_400_000);
     const since30 = new Date(now.getTime() - 30 * 86_400_000);
 
+    const userExams = await this.prisma.userExam.findMany({
+      where: { userId: user.id },
+      include: { exam: { select: { slug: true, name: true, nameNe: true } } },
+      orderBy: { isPrimary: "desc" },
+    });
+    const chosenExamSlugs = userExams.map((entry) => entry.exam.slug);
+    const hasChosen = chosenExamSlugs.length > 0;
+    const chosenExamWhere = hasChosen ? { slug: { in: chosenExamSlugs } } : undefined;
+    const chosenQuestionWhere = chosenExamWhere
+      ? {
+          topic: {
+            section: {
+              subject: {
+                syllabusVersion: { exam: chosenExamWhere },
+              },
+            },
+          },
+        }
+      : undefined;
+    const chosenMasteryTopicWhere = chosenExamWhere
+      ? {
+          section: {
+            subject: {
+              syllabusVersion: { exam: chosenExamWhere },
+            },
+          },
+        }
+      : undefined;
+
     const [
       attempts,
       mastery,
       dueReviews,
       inProgress,
-      userExams,
       preference,
       diagnostic,
       dailyEnabled,
       dailyAttempt,
     ] = await Promise.all([
       this.prisma.testAttempt.findMany({
-        where: { userId: user.id, status: "SUBMITTED" },
+        where: {
+          userId: user.id,
+          status: "SUBMITTED",
+          ...(chosenQuestionWhere
+            ? { questions: { some: { question: chosenQuestionWhere } } }
+            : {}),
+        },
         orderBy: { submittedAt: "desc" },
         take: 100,
         include: {
@@ -61,7 +95,11 @@ export class LearningService {
         },
       }),
       this.prisma.masteryEstimate.findMany({
-        where: { userId: user.id, sampleSize: { gt: 0 } },
+        where: {
+          userId: user.id,
+          sampleSize: { gt: 0 },
+          ...(chosenMasteryTopicWhere ? { topic: chosenMasteryTopicWhere } : {}),
+        },
         include: {
           topic: {
             include: {
@@ -76,20 +114,28 @@ export class LearningService {
           },
         },
       }),
-      this.prisma.reviewSchedule.count({ where: { userId: user.id, dueAt: { lte: now } } }),
+      this.prisma.reviewSchedule.count({
+        where: {
+          userId: user.id,
+          dueAt: { lte: now },
+          ...(chosenQuestionWhere ? { question: chosenQuestionWhere } : {}),
+        },
+      }),
       this.prisma.testAttempt.findFirst({
         where: { userId: user.id, status: "IN_PROGRESS" },
         orderBy: { startedAt: "desc" },
         select: { id: true, mode: true, totalQuestions: true, startedAt: true, expiresAt: true },
       }),
-      this.prisma.userExam.findMany({
-        where: { userId: user.id },
-        include: { exam: { select: { slug: true, name: true, nameNe: true } } },
-        orderBy: { isPrimary: "desc" },
-      }),
       this.prisma.userPreference.findUnique({ where: { userId: user.id } }),
       this.prisma.testAttempt.findFirst({
-        where: { userId: user.id, mode: "DIAGNOSTIC", status: "SUBMITTED" },
+        where: {
+          userId: user.id,
+          mode: "DIAGNOSTIC",
+          status: "SUBMITTED",
+          ...(chosenQuestionWhere
+            ? { questions: { some: { question: chosenQuestionWhere } } }
+            : {}),
+        },
         select: { id: true },
       }),
       this.flags.isEnabled(DAILY_CHALLENGE_FLAG, user),
@@ -104,6 +150,23 @@ export class LearningService {
         },
       }),
     ]);
+
+    const answeredInProgress = inProgress
+      ? await this.prisma.attemptQuestion.count({
+          where: {
+            attemptId: inProgress.id,
+            answer: {
+              is: {
+                OR: [
+                  { selectedOptionId: { not: null } },
+                  { responseText: { not: null } },
+                  { recordingSeconds: { not: null } },
+                ],
+              },
+            },
+          },
+        })
+      : 0;
 
     const totalCorrect = attempts.reduce((sum, attempt) => sum + (attempt.result?.correct ?? 0), 0);
     const totalIncorrect = attempts.reduce(
@@ -144,6 +207,36 @@ export class LearningService {
       cursor.setUTCDate(cursor.getUTCDate() - 1);
     }
 
+    const breakdownTopicIds = new Set<string>();
+    for (const attempt of attempts) {
+      const breakdown = (attempt.result?.topicBreakdown ?? []) as unknown as BreakdownEntry[];
+      for (const entry of breakdown) breakdownTopicIds.add(entry.topicId);
+    }
+    const topicExamRows =
+      breakdownTopicIds.size > 0
+        ? await this.prisma.topic.findMany({
+            where: { id: { in: [...breakdownTopicIds] } },
+            select: {
+              id: true,
+              section: {
+                select: {
+                  subject: {
+                    select: {
+                      syllabusVersion: { select: { exam: { select: { slug: true } } } },
+                    },
+                  },
+                },
+              },
+            },
+          })
+        : [];
+    const topicExamSlug = new Map(
+      topicExamRows.map((topic) => [
+        topic.id,
+        topic.section.subject.syllabusVersion.exam.slug,
+      ]),
+    );
+
     const topicStats = new Map<
       string,
       { topicName: string; examSlug: string; correct: number; attempted: number; total: number }
@@ -151,9 +244,11 @@ export class LearningService {
     for (const attempt of attempts) {
       const breakdown = (attempt.result?.topicBreakdown ?? []) as unknown as BreakdownEntry[];
       for (const entry of breakdown) {
+        const examSlug = topicExamSlug.get(entry.topicId) ?? chosenExamSlugs[0] ?? "";
+        if (hasChosen && !chosenExamSlugs.includes(examSlug)) continue;
         const current = topicStats.get(entry.topicId) ?? {
           topicName: entry.topicName ?? "Topic",
-          examSlug: userExams[0]?.exam.slug ?? "",
+          examSlug,
           correct: 0,
           attempted: 0,
           total: 0,
@@ -177,6 +272,7 @@ export class LearningService {
     const mistakeRows = await this.prisma.attemptQuestion.findMany({
       where: {
         attempt: { userId: user.id, status: "SUBMITTED", submittedAt: { gte: since30 } },
+        ...(chosenQuestionWhere ? { question: chosenQuestionWhere } : {}),
       },
       include: {
         answer: true,
@@ -222,7 +318,7 @@ export class LearningService {
     const weeklyGoalMinutes = preference?.weeklyGoalMinutes ?? 300;
     const weeklyMinutes = Math.round(weeklySeconds / 60);
 
-    const recommendations = buildRecommendations({
+    let recommendations = buildRecommendations({
       topics: topicPerformance,
       dueReviewCount: dueReviews,
       unreviewedMistakeCount: unreviewedMistakes,
@@ -233,6 +329,39 @@ export class LearningService {
       now: now.toISOString(),
       limit: 3,
     });
+
+    const primaryExam = userExams[0]?.exam;
+    if (
+      primaryExam &&
+      (primaryExam.slug === "loksewa" || primaryExam.slug === "computer-engineering")
+    ) {
+      recommendations = [
+        ...recommendations,
+        {
+          code: "study_notes" as const,
+          priority: 85,
+          examSlug: primaryExam.slug,
+          title: `Today: read ${primaryExam.name} notes`,
+          description:
+            "Open your notes library, read one subject and revise it before practice.",
+          params: {},
+        },
+      ]
+        .sort((a, b) => b.priority - a.priority)
+        .slice(0, 3);
+    }
+    if (recommendations.length === 0 && primaryExam) {
+      recommendations = [
+        {
+          code: "daily_focus" as const,
+          priority: 10,
+          examSlug: primaryExam.slug,
+          title: `Practice ${primaryExam.name} today`,
+          description: "A short focused set keeps your preparation moving.",
+          params: { count: 10 },
+        },
+      ];
+    }
 
     const sortedTopics = [...topicPerformance].sort(
       (a, b) => a.accuracy - b.accuracy || b.attempts - a.attempts,
@@ -291,7 +420,9 @@ export class LearningService {
         accuracy: attempt.result?.accuracy ?? null,
         questions: attempt.totalQuestions,
       })),
-      continueAttempt: inProgress,
+      continueAttempt: inProgress
+        ? { ...inProgress, answeredQuestions: answeredInProgress }
+        : null,
       dailyChallenge: {
         enabled: dailyEnabled,
         date: now.toISOString().slice(0, 10),

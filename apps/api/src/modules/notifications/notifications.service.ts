@@ -17,32 +17,35 @@ export interface NotificationItem {
 export class NotificationsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async feed(user?: SessionUser) {
+  async feed(user: SessionUser) {
     const items: NotificationItem[] = [];
     const readKeys = new Set<string>();
 
-    const notices = await this.prisma.notice.findMany({
-      where: { status: "PUBLISHED" },
-      orderBy: [{ pinned: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
-      take: 30,
+    const reads = await this.prisma.notificationRead.findMany({
+      where: { userId: user.id },
+      select: { key: true },
     });
+    for (const row of reads) readKeys.add(row.key);
 
-    let examSlugs: string[] = [];
-    let examNames = new Map<string, string>();
-    if (user) {
-      const reads = await this.prisma.notificationRead.findMany({
-        where: { userId: user.id },
-        select: { key: true },
-      });
-      for (const row of reads) readKeys.add(row.key);
-
-      const userExams = await this.prisma.userExam.findMany({
+    const [notices, userExams, userNotifications] = await Promise.all([
+      this.prisma.notice.findMany({
+        where: { status: "PUBLISHED" },
+        orderBy: [{ pinned: "desc" }, { publishedAt: "desc" }, { createdAt: "desc" }],
+        take: 30,
+      }),
+      this.prisma.userExam.findMany({
         where: { userId: user.id },
         select: { exam: { select: { slug: true, name: true } } },
-      });
-      examSlugs = userExams.map((entry) => entry.exam.slug);
-      examNames = new Map(userExams.map((entry) => [entry.exam.slug, entry.exam.name]));
-    }
+      }),
+      this.prisma.notification.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+    ]);
+
+    const examSlugs = userExams.map((entry) => entry.exam.slug);
+    const examNames = new Map(userExams.map((entry) => [entry.exam.slug, entry.exam.name]));
 
     for (const notice of notices) {
       const key = `notice:${notice.id}`;
@@ -58,53 +61,46 @@ export class NotificationsService {
       });
     }
 
-    if (user) {
-      if (examSlugs.length > 0) {
-        const notes = await this.prisma.examNote.findMany({
-          where: { examSlug: { in: examSlugs }, isPublished: true },
-          orderBy: { createdAt: "desc" },
-          take: 30,
-        });
-        for (const note of notes) {
-          const key = `note:${note.id}`;
-          const examName = examNames.get(note.examSlug) ?? note.examSlug;
-          items.push({
-            key,
-            kind: "notes",
-            category: note.category,
-            title: `New note: ${note.title}`,
-            body: note.description ?? `New study material was uploaded for ${examName}.`,
-            href: `/exams/${note.examSlug}#notes`,
-            createdAt: note.createdAt.toISOString(),
-            unread: !readKeys.has(key),
-          });
-        }
-      }
-
-      const userNotifications = await this.prisma.notification.findMany({
-        where: { userId: user.id },
+    if (examSlugs.length > 0) {
+      const notes = await this.prisma.examNote.findMany({
+        where: { examSlug: { in: examSlugs }, isPublished: true },
         orderBy: { createdAt: "desc" },
-        take: 20,
+        take: 30,
       });
-      for (const entry of userNotifications) {
-        const key = `account:${entry.id}`;
+      for (const note of notes) {
+        const key = `note:${note.id}`;
+        const examName = examNames.get(note.examSlug) ?? note.examSlug;
         items.push({
           key,
-          kind: "account",
-          category: entry.type,
-          title: entry.title,
-          body: entry.body,
-          href: "/dashboard",
-          createdAt: entry.createdAt.toISOString(),
-          unread: !entry.readAt && !readKeys.has(key),
+          kind: "notes",
+          category: note.category,
+          title: `New note: ${note.title}`,
+          body: note.description ?? `New study material was uploaded for ${examName}.`,
+          href: `/exams/${note.examSlug}#notes`,
+          createdAt: note.createdAt.toISOString(),
+          unread: !readKeys.has(key),
         });
       }
+    }
+
+    for (const entry of userNotifications) {
+      const key = `account:${entry.id}`;
+      items.push({
+        key,
+        kind: "account",
+        category: entry.type,
+        title: entry.title,
+        body: entry.body,
+        href: "/dashboard",
+        createdAt: entry.createdAt.toISOString(),
+        unread: !entry.readAt && !readKeys.has(key),
+      });
     }
 
     items.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
     const trimmed = items.slice(0, 40);
     return {
-      signedIn: Boolean(user),
+      signedIn: true,
       items: trimmed,
       unreadCount: trimmed.filter((item) => item.unread).length,
     };

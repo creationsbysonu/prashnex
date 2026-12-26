@@ -28,6 +28,11 @@ export function SiteFooter({ locale, dict }: { locale: string; dict: Dictionary 
                 </Link>
               </li>
               <li>
+                <Link className={linkClass} href={`/${locale}/notes`}>
+                  {dict.nav.notes}
+                </Link>
+              </li>
+              <li>
                 <Link className={linkClass} href={`/${locale}/features`}>
                   {dict.footer.features}
                 </Link>

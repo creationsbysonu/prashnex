@@ -27,8 +27,15 @@ export default async function ExamDetailPage({
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
 
-  const exam = await apiGet<ExamDetailDto>(`/exams/${slug}`);
+  const [exam, noticeData] = await Promise.all([
+    apiGet<ExamDetailDto>(`/exams/${slug}`),
+    apiGet<{ notices: Array<{ id: string; title: string; category: string; publishedAt: string | null; createdAt: string }> }>("/notices"),
+  ]);
   if (!exam) notFound();
+  const examUpdates = (noticeData?.notices ?? []).slice(0, 3);
+  const recentUploads = [...(exam.notes ?? [])]
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .slice(0, 4);
 
   const localizedName = locale === "ne" && exam.nameNe ? exam.nameNe : exam.name;
   const notesFirst = isNotesFirstExam(exam.slug);
@@ -280,6 +287,83 @@ export default async function ExamDetailPage({
 
       {noteSubjects.length > 0 ? (
         <section id="notes" className="mt-14 scroll-mt-24">
+          <div className="mb-5 rounded-lg border border-line bg-surface p-5 sm:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line/60 pb-3">
+              <h2 className="font-display text-xl tracking-[-0.02em] text-ink">
+                {dict.exams.recentNotesTitle}
+              </h2>
+              <Link
+                href={`/${locale}/notices`}
+                className="text-xs font-semibold text-brand-800 underline decoration-brand-700/25 underline-offset-4 hover:decoration-brand-700 dark:text-brand-200"
+              >
+                {dict.exams.viewUpdates} →
+              </Link>
+            </div>
+            <div className="mt-4 grid gap-6 sm:grid-cols-2">
+              <div>
+                <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                  {dict.exams.recentUploads}
+                </h3>
+                {recentUploads.length === 0 ? (
+                  <p className="mt-2 text-xs leading-5 text-ink-muted">
+                    {dict.exams.noRecentUploads}
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-2">
+                    {recentUploads.map((note) => (
+                      <li key={note.id} className="text-xs leading-5">
+                        <a
+                          href={note.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-ink underline decoration-line underline-offset-2 hover:decoration-brand-700"
+                        >
+                          {note.title}
+                        </a>
+                        <span className="text-ink-muted">
+                          {" · "}
+                          {new Date(note.createdAt).toLocaleDateString(
+                            locale === "ne" ? "ne-NP" : "en-US",
+                            { month: "short", day: "numeric" },
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                  {dict.exams.recentUpdates}
+                </h3>
+                {examUpdates.length === 0 ? (
+                  <p className="mt-2 text-xs leading-5 text-ink-muted">
+                    {dict.notesPage.noUpdates}
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-2">
+                    {examUpdates.map((update) => (
+                      <li key={update.id} className="text-xs leading-5">
+                        <Link
+                          href={`/${locale}/notices`}
+                          className="font-semibold text-ink underline decoration-line underline-offset-2 hover:decoration-brand-700"
+                        >
+                          {update.title}
+                        </Link>
+                        <span className="text-ink-muted">
+                          {" · "}
+                          {new Date(update.publishedAt ?? update.createdAt).toLocaleDateString(
+                            locale === "ne" ? "ne-NP" : "en-US",
+                            { month: "short", day: "numeric" },
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
           <NotesLibrary subjects={noteSubjects} extras={extraNotes} labels={noteLabels} />
         </section>
       ) : null}
