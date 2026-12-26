@@ -9,5 +9,5 @@ const LOCALE_COOKIE = "px_locale";
  */
 export function GET(request: NextRequest) {
   const locale = request.cookies.get(LOCALE_COOKIE)?.value === "ne" ? "ne" : "en";
-  return NextResponse.redirect(new URL(`/${locale}`, request.url));
+  return NextResponse.redirect(new URL(`/${locale}`, request.url), 308);
 }

@@ -1,7 +1,29 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Button, Card } from "@prashnex/ui";
 import { getDictionary, isLocale } from "@/i18n";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return pageMetadata({
+    locale,
+    path: "/features",
+    title:
+      locale === "ne" ? "सुविधाहरू: नोट्स, अभ्यास र मोक टेस्ट | Prashnex" : "Features: Notes, Practice & Mock Tests | Prashnex",
+    description:
+      locale === "ne"
+        ? "मानिसद्वारा जाँचिएका प्रश्न, अफलाइनमा उत्तर सुरक्षित, समयबद्ध मोक परीक्षा, इमानदार प्रगति र द्विभाषिक अध्ययन अनुभव। प्रश्नेक्सका मुख्य सुविधाहरू हेर्नुहोस्।"
+        : "See Prashnex features: human-reviewed MCQs with sources, timed mocks, answer autosave, resume after refresh, honest readiness estimates and bilingual support.",
+  });
+}
 
 export default async function FeaturesPage({
   params,
@@ -49,6 +71,12 @@ export default async function FeaturesPage({
 
   return (
     <div className="page-container py-12 sm:py-16">
+      <JsonLd
+        data={breadcrumbJsonLd(locale, [
+          homeBreadcrumb(locale),
+          { name: dict.nav.features, path: "/features" },
+        ])}
+      />
       <div className="max-w-2xl" data-hero>
         <Badge tone="brand">{dict.nav.features}</Badge>
         <h1 className="mt-4 text-4xl leading-[1.04] tracking-[-0.04em] text-ink sm:text-5xl">

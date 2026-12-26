@@ -1,7 +1,28 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card } from "@prashnex/ui";
 import { getDictionary, isLocale } from "@/i18n";
 import { ContactForm } from "@/components/contact-form";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return pageMetadata({
+    locale,
+    path: "/contact",
+    title: locale === "ne" ? "सम्पर्क र सहयोग | Prashnex" : "Contact Prashnex | Support & Feedback",
+    description:
+      locale === "ne"
+        ? "प्रश्न, सामग्री सुधार, खाता समस्या वा प्राविधिक समस्याका लागि प्रश्नेक्स टिमलाई सन्देश पठाउनुहोस्। हामी बिटाको समयमा दुई कार्यदिनभित्र जवाफ दिने प्रयास गर्छौं।"
+        : "Contact the Prashnex team for content corrections, account help or technical problems. Send a message or email us. We reply within two working days during beta.",
+  });
+}
 
 export default async function ContactPage({
   params,
@@ -14,6 +35,12 @@ export default async function ContactPage({
 
   return (
     <div className="page-container max-w-3xl py-12 sm:py-16">
+      <JsonLd
+        data={breadcrumbJsonLd(locale, [
+          homeBreadcrumb(locale),
+          { name: dict.footer.contact, path: "/contact" },
+        ])}
+      />
       <p className="eyebrow">{dict.footer.contact}</p>
       <h1 className="mt-4 font-display text-4xl leading-[1.04] tracking-[-0.03em] text-ink sm:text-5xl">
         {dict.footer.contact}

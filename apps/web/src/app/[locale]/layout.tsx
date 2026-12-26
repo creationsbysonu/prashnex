@@ -3,6 +3,14 @@ import { notFound } from "next/navigation";
 import "../globals.css";
 import { getDictionary, isLocale, locales } from "@/i18n";
 import { RegisterServiceWorker } from "@/components/register-sw";
+import { JsonLd } from "@/components/json-ld";
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_NAME,
+  SITE_URL,
+  organizationJsonLd,
+  websiteJsonLd,
+} from "@/lib/seo";
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -15,23 +23,36 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isNe = locale === "ne";
+  const title = isNe
+    ? "लोकसेवा, NEC, GRE र TOEFL मोक टेस्ट तयारी | Prashnex"
+    : "Loksewa, NEC License, GRE & TOEFL Mock Tests | Prashnex";
+  const description = isNe
+    ? "लोकसेवा, कम्प्युटर इन्जिनियरिङ, NEC लाइसेन्स, GRE र TOEFL का लागि निःशुल्क नोट्स, MCQ अभ्यास, समयबद्ध मोक परीक्षा र इमानदार प्रगति। अहिले सुरु गर्नुहोस्।"
+    : "Free exam preparation for Nepal: Loksewa, Computer Engineering, NEC License, GRE and TOEFL notes, MCQ practice, timed mock tests and honest progress.";
   return {
+    metadataBase: new URL(SITE_URL),
     title: {
-      default: isNe
-        ? "प्रश्नेक्स — अभ्यास। प्रदर्शन। प्रगति।"
-        : "Prashnex — Practice. Perform. Progress.",
-      template: "%s · Prashnex",
+      default: title,
+      template: `%s | ${SITE_NAME}`,
     },
-    description: isNe
-      ? "लोकसेवा, कम्प्युटर इन्जिनियरिङ, NEC लाइसेन्स, GRE र TOEFL का लागि गुणस्तरीय MCQ अभ्यास, मोक परीक्षा र प्रगति विश्लेषण।"
-      : "Focused MCQ practice, timed mock tests and honest progress for Loksewa, Computer Engineering, NEC License, GRE and TOEFL.",
+    description,
     manifest: "/manifest.webmanifest",
-    applicationName: "Prashnex",
+    applicationName: SITE_NAME,
     icons: { icon: "/icon.svg" },
     openGraph: {
-      title: "Prashnex",
-      description: "Practice. Perform. Progress.",
+      title,
+      description,
       type: "website",
+      siteName: SITE_NAME,
+      locale: isNe ? "ne_NP" : "en_US",
+      alternateLocale: isNe ? "en_US" : "ne_NP",
+      images: [DEFAULT_OG_IMAGE],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [DEFAULT_OG_IMAGE.url],
     },
     robots: { index: true, follow: true },
   };
@@ -59,6 +80,7 @@ export default async function LocaleLayout({
         </a>
         {children}
         <RegisterServiceWorker />
+        <JsonLd data={[organizationJsonLd(), websiteJsonLd(locale)]} />
         <span className="sr-only">{dict.common.tagline}</span>
       </body>
     </html>

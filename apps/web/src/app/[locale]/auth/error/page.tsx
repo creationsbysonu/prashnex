@@ -1,7 +1,19 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert, Button } from "@prashnex/ui";
 import { getDictionary, isLocale } from "@/i18n";
+import { privatePageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return privatePageMetadata(locale, "Sign-in error | Prashnex");
+}
 
 export default async function AuthErrorPage({
   params,

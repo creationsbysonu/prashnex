@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@prashnex/ui";
@@ -7,7 +8,77 @@ import type { ExamSummaryDto, NoticeDto } from "@/lib/types";
 import { NoticeCard } from "@/components/notice-card";
 import { ExamCard } from "@/components/exam-card";
 import { SupportNote } from "@/components/support-note";
+import { JsonLd } from "@/components/json-ld";
 import { sortByExamOrder } from "@/lib/study-notes";
+import { faqJsonLd, pageMetadata, webApplicationJsonLd } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return pageMetadata({
+    locale,
+    path: "/",
+    title:
+      locale === "ne"
+        ? "लोकसेवा, NEC, GRE, TOEFL मोक टेस्ट र नोट्स | Prashnex"
+        : "Loksewa, NEC License, GRE & TOEFL Mock Tests | Prashnex",
+    description:
+      locale === "ne"
+        ? "लोकसेवा, कम्प्युटर इन्जिनियरिङ, NEC लाइसेन्स, GRE र TOEFL का लागि निःशुल्क नोट्स, अभ्यास प्रश्न, मोक परीक्षा र प्रगति विवरण। अहिले सुरु गर्नुहोस्।"
+        : "Free Loksewa, Computer Engineering, NEC License, GRE and TOEFL exam prep: study notes, human-reviewed MCQs, timed mock tests and honest progress.",
+  });
+}
+
+const homeFaq = {
+  en: [
+    {
+      question: "What is Prashnex?",
+      answer:
+        "Prashnex is a free exam-preparation website for Nepal. It offers human-reviewed MCQs with explanations, subject-wise study notes, timed mock tests and honest progress tracking for Loksewa, Computer Engineering, NEC License, GRE and TOEFL.",
+    },
+    {
+      question: "Which exams does Prashnex cover?",
+      answer:
+        "Prashnex supports Loksewa (Public Service Commission), Computer Engineering, NEC License, TOEFL and GRE. Each exam page lists the available study notes, practice questions, mock tests and syllabus topics so you can see what is ready before you start.",
+    },
+    {
+      question: "Are the notes and mock tests free?",
+      answer:
+        "Yes. Notes, MCQ practice, mock tests and progress tracking are free during the beta. You can support the project with a voluntary donation. Any future paid plan will be announced before it starts.",
+    },
+    {
+      question: "Can I resume a practice session after leaving?",
+      answer:
+        "Yes. Your answers save while you practice, including when you close the page. Open your dashboard to see the saved session with a progress bar and continue from the same question.",
+    },
+  ],
+  ne: [
+    {
+      question: "प्रश्नेक्स के हो?",
+      answer:
+        "प्रश्नेक्स नेपालका लागि निःशुल्क परीक्षा तयारी वेबसाइट हो। यहाँ मानिसद्वारा जाँचिएका व्याख्यासहितका MCQ, विषयअनुसार नोट्स, समयबद्ध मोक परीक्षा र इमानदार प्रगति ट्र्याकिङ पाइन्छ। लोकसेवा, कम्प्युटर इन्जिनियरिङ, NEC लाइसेन्स, GRE र TOEFL का लागि तयारी गर्न सकिन्छ।",
+    },
+    {
+      question: "प्रश्नेक्सले कुन परीक्षाहरू समेट्छ?",
+      answer:
+        "प्रश्नेक्सले लोकसेवा, कम्प्युटर इन्जिनियरिङ, NEC लाइसेन्स, TOEFL र GRE समेट्छ। हरेक परीक्षा पेजमा उपलब्ध अध्ययन नोट्स, अभ्यास प्रश्न, मोक परीक्षा र पाठ्यक्रम विषय सूची देखिन्छ, जसले तपाईंलाई सुरु गर्नुअघि के तयार छ भन्ने स्पष्ट हुन्छ।",
+    },
+    {
+      question: "नोट्स र मोक परीक्षा निःशुल्क छन्?",
+      answer:
+        "हो। बिटाको समयमा नोट्स, MCQ अभ्यास, मोक परीक्षा र प्रगति ट्र्याकिङ निःशुल्क छन्। तपाईंले मन लागे स्वैच्छिक चन्दाले सहयोग गर्न सक्नुहुन्छ। भविष्यमा कुनै सशुल्क योजना सुरु गर्नुअघि जानकारी दिइनेछ।",
+    },
+    {
+      question: "अभ्यास सत्र बीचमा छोडेर फेरि जारी राख्न सकिन्छ?",
+      answer:
+        "सकिन्छ। अभ्यास गर्दा तपाईंका उत्तर सुरक्षित हुन्छन्, पेज बन्द गरे पनि। ड्यासबोर्डमा गएर प्रगति बारसहित सुरक्षित सत्र देख्नुहोस् र उही प्रश्नबाट अभ्यास जारी राख्नुहोस्।",
+    },
+  ],
+} as const;
 
 export default async function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -19,6 +90,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
     apiGet<{ notices: NoticeDto[] }>("/notices"),
   ]);
   const notices = (noticeData?.notices ?? []).slice(0, 3);
+  const faqs = homeFaq[locale];
   const exams: ExamSummaryDto[] = sortByExamOrder(
     data?.exams && data.exams.length > 0
       ? data.exams
@@ -34,6 +106,16 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
 
   return (
     <>
+      <JsonLd
+        data={[
+          webApplicationJsonLd(
+            locale,
+            `${dict.common.appName} — ${dict.common.tagline}`,
+            dict.landing.subtitle,
+          ),
+          faqJsonLd(faqs.map((item) => ({ question: item.question, answer: item.answer }))),
+        ]}
+      />
       <section className="border-b border-line">
         <div className="page-container grid gap-12 py-14 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-24">
           <div>
@@ -245,6 +327,38 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           </div>
         </section>
       ) : null}
+
+      <section className="border-y border-line bg-surface/60">
+        <div className="page-container py-14 sm:py-20">
+          <div className="max-w-2xl">
+            <p className="eyebrow">FAQ</p>
+            <h2 className="mt-3 font-display text-3xl leading-[1.08] tracking-[-0.025em] text-ink sm:text-[2.4rem]">
+              {locale === "ne" ? "प्रश्नेक्सबारे प्रश्नोत्तर" : "Questions about Prashnex"}
+            </h2>
+          </div>
+          <div className="mt-7 space-y-2.5">
+            {faqs.map((faq) => (
+              <details
+                key={faq.question}
+                className="group rounded-md border border-line bg-surface px-5 py-4"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-ink">
+                  <h3 className="font-sans text-sm font-semibold leading-6 text-ink">
+                    {faq.question}
+                  </h3>
+                  <span className="text-ink-muted group-open:hidden" aria-hidden="true">
+                    +
+                  </span>
+                  <span className="hidden text-ink-muted group-open:inline" aria-hidden="true">
+                    −
+                  </span>
+                </summary>
+                <p className="mt-2 text-sm leading-6 text-ink-muted">{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <SupportNote dict={dict} id="support" />
 

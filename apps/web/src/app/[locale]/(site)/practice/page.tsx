@@ -1,7 +1,19 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getDictionary, isLocale } from "@/i18n";
 import { PracticeLauncher } from "@/components/practice-launcher";
+import { privatePageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return privatePageMetadata(locale, "Practice | Prashnex");
+}
 
 export default async function PracticePage({
   params,

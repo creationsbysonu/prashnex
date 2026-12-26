@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Badge, Card, EmptyState, Progress, Stat } from "@prashnex/ui";
@@ -5,8 +6,19 @@ import { formatNumber, getDictionary, isLocale } from "@/i18n";
 import { apiGet } from "@/lib/api";
 import type { DashboardDto, MeDto } from "@/lib/types";
 import { AnimatedNumber } from "@/components/motion/animated-number";
+import { privatePageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return privatePageMetadata(locale, "Progress | Prashnex");
+}
 
 export default async function ProgressPage({
   params,

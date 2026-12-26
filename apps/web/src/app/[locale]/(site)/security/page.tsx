@@ -1,11 +1,26 @@
-import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getDictionary, isLocale } from "@/i18n";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Security",
-  description: "How Prashnex protects accounts, sessions and learner data.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return pageMetadata({
+    locale,
+    path: "/security",
+    title: locale === "ne" ? "सुरक्षा र खाता जोगाउने उपाय | Prashnex" : "Security at Prashnex | Safe Exam Prep",
+    description:
+      locale === "ne"
+        ? "प्रश्नेक्सले खाता, सत्र र अध्ययन डाटा कसरी जोगाउँछ। सत्र समयसीमा, कुकी सुरक्षा, CSRF नियन्त्रण र अडिट लगबारे सरल भाषामा पढ्नुहोस्।"
+        : "How Prashnex protects accounts, sessions and learner data: expiring sessions, secure cookies, CSRF protection, PKCE Google sign-in and audit logs.",
+  });
+}
 
 const copy = {
   en: {
@@ -96,6 +111,12 @@ export default async function SecurityPage({
 
   return (
     <div className="page-container py-14 sm:py-20">
+      <JsonLd
+        data={breadcrumbJsonLd(locale, [
+          homeBreadcrumb(locale),
+          { name: text.eyebrow, path: "/security" },
+        ])}
+      />
       <p className="eyebrow">{text.eyebrow}</p>
       <h1 className="mt-3 max-w-2xl text-4xl leading-[1.05] tracking-[-0.03em] text-ink sm:text-5xl">
         {text.title}

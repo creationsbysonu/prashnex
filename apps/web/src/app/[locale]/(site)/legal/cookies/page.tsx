@@ -1,7 +1,28 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Button, Card } from "@prashnex/ui";
 import { getDictionary, isLocale } from "@/i18n";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return pageMetadata({
+    locale,
+    path: "/legal/cookies",
+    title: locale === "ne" ? "कुकी नीति | Prashnex" : "Cookie Policy | Prashnex",
+    description:
+      locale === "ne"
+        ? "प्रश्नेक्समा प्रयोग हुने आवश्यक कुकी र ऐच्छिक एनालिटिक्स कुकीबारे जान्नुहोस्, र आफ्नो अनुमति कसरी नियन्त्रण गर्ने भन्ने स्पष्ट विवरण पाउनुहोस्।"
+        : "Learn which cookies Prashnex uses to keep you signed in, how optional analytics consent works, and how you can control or withdraw your choice at any time.",
+  });
+}
 
 export default async function CookiesPage({
   params,
@@ -14,6 +35,12 @@ export default async function CookiesPage({
 
   return (
     <div className="page-container max-w-3xl py-12 sm:py-16">
+      <JsonLd
+        data={breadcrumbJsonLd(locale, [
+          homeBreadcrumb(locale),
+          { name: dict.footer.cookies, path: "/legal/cookies" },
+        ])}
+      />
       <Badge tone="neutral">{dict.footer.legal}</Badge>
       <h1 className="mt-4 text-4xl leading-[1.04] tracking-[-0.04em] text-ink sm:text-5xl" data-hero>
         {dict.footer.cookies}

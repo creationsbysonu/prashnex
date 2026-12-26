@@ -1,7 +1,28 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Button, Card } from "@prashnex/ui";
 import { getDictionary, isLocale } from "@/i18n";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return pageMetadata({
+    locale,
+    path: "/pricing",
+    title: locale === "ne" ? "मूल्य: बिटाको समयमा निःशुल्क | Prashnex" : "Pricing: Free During Beta | Prashnex",
+    description:
+      locale === "ne"
+        ? "प्रश्नेक्स बिटाको समयमा पूर्ण रूपमा निःशुल्क छ। सबै परीक्षा, अभ्यास, मोक परीक्षा र प्रगति सुविधा प्रयोग गर्नुहोस्। भविष्यका योजना सुरु गर्नुअघि जानकारी दिइनेछ।"
+        : "Prashnex is free during beta: all exams, unlimited practice, timed mocks, notes, progress tracking and bilingual support. Any future paid plan will be announced first.",
+  });
+}
 
 export default async function PricingPage({
   params,
@@ -14,6 +35,12 @@ export default async function PricingPage({
 
   return (
     <div className="page-container max-w-4xl py-12 sm:py-16">
+      <JsonLd
+        data={breadcrumbJsonLd(locale, [
+          homeBreadcrumb(locale),
+          { name: dict.nav.pricing, path: "/pricing" },
+        ])}
+      />
       <Badge tone="accent">{dict.nav.pricing}</Badge>
       <h1 className="mt-4 text-4xl leading-[1.04] tracking-[-0.04em] text-ink sm:text-5xl" data-hero>
         {dict.common.free}

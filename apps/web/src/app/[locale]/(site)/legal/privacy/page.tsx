@@ -1,6 +1,27 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Alert, Badge } from "@prashnex/ui";
 import { getDictionary, isLocale } from "@/i18n";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return pageMetadata({
+    locale,
+    path: "/legal/privacy",
+    title: locale === "ne" ? "गोपनीयता नीति | Prashnex" : "Privacy Policy | Prashnex",
+    description:
+      locale === "ne"
+        ? "प्रश्नेक्सले कुन डाटा संकलन गर्छ, किन प्रयोग गर्छ, कति समय राख्छ र तपाईंका विकल्प के छन् भन्ने स्पष्ट गोपनीयता जानकारी पढ्नुहोस्।"
+        : "Read how Prashnex collects, uses and retains account and preparation data, which analytics need consent, and the choices you have over your information.",
+  });
+}
 
 export default async function PrivacyPage({
   params,
@@ -13,6 +34,12 @@ export default async function PrivacyPage({
 
   return (
     <div className="page-container max-w-3xl py-12 sm:py-16">
+      <JsonLd
+        data={breadcrumbJsonLd(locale, [
+          homeBreadcrumb(locale),
+          { name: dict.footer.privacy, path: "/legal/privacy" },
+        ])}
+      />
       <Badge tone="neutral">{dict.footer.legal}</Badge>
       <h1 className="mt-4 text-4xl leading-[1.04] tracking-[-0.04em] text-ink sm:text-5xl" data-hero>{dict.footer.privacy}</h1>
       <p className="mt-2 text-xs text-ink-muted">Draft · Effective date pending legal review</p>

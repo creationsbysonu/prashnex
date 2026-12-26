@@ -1,6 +1,27 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Alert, Badge } from "@prashnex/ui";
 import { getDictionary, isLocale } from "@/i18n";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return pageMetadata({
+    locale,
+    path: "/legal/terms",
+    title: locale === "ne" ? "सेवा सर्तहरू | Prashnex" : "Terms of Service | Prashnex",
+    description:
+      locale === "ne"
+        ? "प्रश्नेक्स प्रयोग गर्दा लागू हुने सेवा सर्तहरू: खाता, स्वीकार्य प्रयोग, सामग्री अधिकार, बिटा सेवा, शुल्क र जिम्मेवारीबारे स्पष्ट जानकारी।"
+        : "Read the Prashnex terms of service for accounts, acceptable use, content rights, beta availability, fees, suspension and liability before using the platform.",
+  });
+}
 
 export default async function TermsPage({
   params,
@@ -13,6 +34,12 @@ export default async function TermsPage({
 
   return (
     <div className="page-container max-w-3xl py-12 sm:py-16">
+      <JsonLd
+        data={breadcrumbJsonLd(locale, [
+          homeBreadcrumb(locale),
+          { name: dict.footer.terms, path: "/legal/terms" },
+        ])}
+      />
       <Badge tone="neutral">{dict.footer.legal}</Badge>
       <h1 className="mt-4 text-4xl leading-[1.04] tracking-[-0.04em] text-ink sm:text-5xl" data-hero>{dict.footer.terms}</h1>
       <p className="mt-2 text-xs text-ink-muted">Draft · Effective date pending legal review</p>

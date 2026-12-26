@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button, Card } from "@prashnex/ui";
@@ -9,14 +10,42 @@ import {
   isNotesFirstExam,
   mockTestsComingSoon,
   studyNotesForSection,
+  studyNotesForExam,
   studyNotesForSubject,
+  sortByExamOrder,
   toClientStudyNote,
 } from "@/lib/study-notes";
 import { ExamGlyph } from "@/components/graphics/exam-glyph";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
 import { NotesLibrary, type NotesLibraryLabels } from "@/components/notes-library";
 import type { StudyNote, StudyNoteCategory } from "@/lib/study-notes";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) return {};
+  const exam = await apiGet<ExamDetailDto>(`/exams/${slug}`);
+  if (!exam) return { title: { absolute: "Exam not found | Prashnex" }, robots: { index: false } };
+  const name = locale === "ne" && exam.nameNe ? exam.nameNe : exam.name;
+  return pageMetadata({
+    locale,
+    path: `/exams/${slug}`,
+    title:
+      locale === "ne"
+        ? `${name} मोक टेस्ट र नोट्स | Prashnex`
+        : `${exam.name} Mock Tests & Notes | Prashnex`,
+    description:
+      locale === "ne"
+        ? `${name} तयारी: ${exam.totalQuestions} अभ्यास प्रश्न, ${exam.topicCount} विषय, अध्ययन नोट्स र समयबद्ध मोक परीक्षा। व्याख्या र स्रोतसहित, बिटामा निःशुल्क।`
+        : `${exam.name} preparation for Nepal: ${exam.totalQuestions} practice questions across ${exam.topicCount} topics, study notes and timed mock tests with answers. Free during beta.`,
+  });
+}
 
 export default async function ExamDetailPage({
   params,
@@ -27,11 +56,17 @@ export default async function ExamDetailPage({
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
 
-  const [exam, noticeData] = await Promise.all([
+  const [exam, noticeData, examListData] = await Promise.all([
     apiGet<ExamDetailDto>(`/exams/${slug}`),
     apiGet<{ notices: Array<{ id: string; title: string; category: string; publishedAt: string | null; createdAt: string }> }>("/notices"),
+    apiGet<{ exams: Array<{ slug: string; name: string; nameNe: string | null }> }>("/exams"),
   ]);
   if (!exam) notFound();
+  const relatedExams = sortByExamOrder(
+    (examListData?.exams ?? []).filter((entry) => entry.slug !== exam.slug),
+  ).slice(0, 4);
+  const notesAvailableCount =
+    studyNotesForExam(exam.slug).length + (exam.notes?.length ?? 0);
   const examUpdates = (noticeData?.notices ?? []).slice(0, 3);
   const recentUploads = [...(exam.notes ?? [])]
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
@@ -149,6 +184,13 @@ export default async function ExamDetailPage({
 
   return (
     <div className="page-container py-10 sm:py-14">
+      <JsonLd
+        data={breadcrumbJsonLd(locale, [
+          homeBreadcrumb(locale),
+          { name: dict.nav.exams, path: "/exams" },
+          { name: localizedName, path: `/exams/${exam.slug}` },
+        ])}
+      />
       <nav aria-label="Breadcrumb" className="text-xs text-ink-muted">
         <Link href={`/${locale}/exams`} className="underline-offset-4 hover:text-ink hover:underline">
           {dict.exams.title}
@@ -284,6 +326,19 @@ export default async function ExamDetailPage({
           </p>
         </Card>
       </header>
+
+      <section className="mt-12 max-w-3xl border-t border-line pt-8">
+        <h2 className="font-display text-2xl tracking-[-0.02em] text-ink">
+          {locale === "ne"
+            ? `${localizedName} तयारीबारे छोटो जानकारी`
+            : `${localizedName} preparation at a glance`}
+        </h2>
+        <p className="mt-3 text-sm leading-7 text-ink-muted">
+          {locale === "ne"
+            ? `${localizedName} तयारीका लागि प्रश्नेक्समा ${exam.totalQuestions} अभ्यास प्रश्न, ${exam.topicCount} विषय, ${notesAvailableCount} अध्ययन सामग्री र ${exam.templates.length} मोक परीक्षा उपलब्ध छन्। प्रश्नमा व्याख्या र स्रोत हुन्छन्, र अभ्यासको प्रगति स्वतः सुरक्षित हुन्छ।`
+            : `On Prashnex, ${localizedName} preparation includes ${exam.totalQuestions} published practice questions across ${exam.topicCount} topics, ${notesAvailableCount} study resources and ${exam.templates.length} mock tests. Questions include explanations and sources, and your progress saves as you go.`}
+        </p>
+      </section>
 
       {noteSubjects.length > 0 ? (
         <section id="notes" className="mt-14 scroll-mt-24">
@@ -449,6 +504,42 @@ export default async function ExamDetailPage({
           ))}
         </div>
       </section>
+
+      {relatedExams.length > 0 ? (
+        <section className="mt-14 border-t border-line pt-8">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="font-display text-2xl tracking-[-0.02em] text-ink">
+              {locale === "ne" ? "अन्य परीक्षाहरू" : "Explore other exams"}
+            </h2>
+            <Link
+              href={`/${locale}/notes`}
+              className="text-xs font-semibold text-brand-800 underline decoration-brand-700/25 underline-offset-4 hover:decoration-brand-700 dark:text-brand-200"
+            >
+              {dict.nav.notes} →
+            </Link>
+          </div>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+            {relatedExams.map((entry) => {
+              const otherName = locale === "ne" && entry.nameNe ? entry.nameNe : entry.name;
+              return (
+                <li key={entry.slug}>
+                  <Link
+                    href={`/${locale}/exams/${entry.slug}`}
+                    className="flex items-center justify-between gap-3 rounded-md border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-brand-600/50 hover:text-brand-800 dark:hover:text-brand-200"
+                  >
+                    <span>
+                      {locale === "ne"
+                        ? `${otherName} नोट्स र मोक टेस्ट`
+                        : `${otherName} notes and mock tests`}
+                    </span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -1,11 +1,35 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDictionary, isLocale, t } from "@/i18n";
 import { apiGet, demoExams } from "@/lib/api";
 import type { ExamSummaryDto, NoticeDto, RecentNoteDto } from "@/lib/types";
 import { studyNotesForExam, sortByExamOrder } from "@/lib/study-notes";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return pageMetadata({
+    locale,
+    path: "/notes",
+    title:
+      locale === "ne"
+        ? "लोकसेवा र NEC अध्ययन नोट्स PDF | Prashnex"
+        : "Loksewa & NEC Study Notes PDF Free | Prashnex",
+    description:
+      locale === "ne"
+        ? "लोकसेवा, कम्प्युटर इन्जिनियरिङ, NEC लाइसेन्स, GRE र TOEFL का निःशुल्क अध्ययन नोट्स पढ्नुहोस् वा PDF डाउनलोड गर्नुहोस्। नयाँ अपलोड र अद्यावधिक एकै ठाउँमा।"
+        : "Free study notes for Loksewa, Computer Engineering, NEC License, GRE and TOEFL. Read online or download PDFs, and see the latest uploads in one place.",
+  });
+}
 
 function formatDate(value: string, locale: string): string {
   const date = new Date(value);
@@ -41,6 +65,12 @@ export default async function NotesPage({
 
   return (
     <div className="page-container py-12 sm:py-16">
+      <JsonLd
+        data={breadcrumbJsonLd(locale, [
+          homeBreadcrumb(locale),
+          { name: dict.nav.notes, path: "/notes" },
+        ])}
+      />
       <div className="max-w-2xl">
         <p className="eyebrow">{dict.notesPage.eyebrow}</p>
         <h1 className="mt-4 font-display text-4xl leading-[1.04] tracking-[-0.03em] text-ink sm:text-5xl">

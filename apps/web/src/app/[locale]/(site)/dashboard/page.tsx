@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { CSSProperties } from "react";
@@ -9,8 +10,19 @@ import { AnimatedNumber } from "@/components/motion/animated-number";
 import { GoalCard } from "@/components/dashboard/goal-card";
 import { VocabCard } from "@/components/dashboard/vocab-card";
 import { DailyChallengeCard } from "@/components/dashboard/daily-challenge-card";
+import { privatePageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return privatePageMetadata(locale, "Dashboard | Prashnex");
+}
 
 function recommendationHref(
   recommendation: RecommendationDto,

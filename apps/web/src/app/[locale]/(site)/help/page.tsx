@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@prashnex/ui";
 import { getDictionary, isLocale } from "@/i18n";
+import { JsonLd } from "@/components/json-ld";
+import { breadcrumbJsonLd, faqJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
 
 const faqs = [
   {
@@ -34,6 +37,25 @@ const faqs = [
   },
 ];
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return pageMetadata({
+    locale,
+    path: "/help",
+    title:
+      locale === "ne" ? "सहयोग र परीक्षा सम्बन्धी प्रश्न | Prashnex" : "Help & Exam FAQs | Prashnex",
+    description:
+      locale === "ne"
+        ? "प्रश्नेक्स कसरी प्रयोग गर्ने, निःशुल्क छ वा छैन, इन्टरनेट गए के हुन्छ र तयारी स्तर कसरी गणना हुन्छ जस्ता सामान्य प्रश्नका छोटा उत्तर।"
+        : "Answers to common Prashnex questions: is it free, which exams are supported, offline test saving, camera and microphone use, readiness scores and account deletion.",
+  });
+}
+
 export default async function HelpPage({
   params,
 }: {
@@ -45,6 +67,15 @@ export default async function HelpPage({
 
   return (
     <div className="page-container max-w-3xl py-12 sm:py-16">
+      <JsonLd
+        data={[
+          breadcrumbJsonLd(locale, [
+            homeBreadcrumb(locale),
+            { name: dict.nav.help, path: "/help" },
+          ]),
+          faqJsonLd(faqs.map((faq) => ({ question: faq.q, answer: faq.a }))),
+        ]}
+      />
       <Badge tone="brand">{dict.footer.help}</Badge>
       <h1 className="mt-4 text-4xl leading-[1.04] tracking-[-0.04em] text-ink sm:text-5xl" data-hero>
         {dict.footer.help}

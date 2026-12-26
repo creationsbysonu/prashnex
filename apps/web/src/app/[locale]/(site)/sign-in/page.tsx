@@ -1,8 +1,20 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, isLocale } from "@/i18n";
 import { getSessionUser } from "@/lib/api";
 import { SignInForm } from "@/components/sign-in-form";
+import { privatePageMetadata } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return privatePageMetadata(locale, "Sign in | Prashnex");
+}
 
 export default async function SignInPage({
   params,
