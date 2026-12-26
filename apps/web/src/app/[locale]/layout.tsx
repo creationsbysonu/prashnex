@@ -56,6 +56,9 @@ export async function generateMetadata({
       images: [DEFAULT_OG_IMAGE.url],
     },
     robots: { index: true, follow: true },
+    verification: {
+      google: "mXv_FO4oMsGEnluArDw-4hSHdG0Tb-qAR4Rsdq955Zg",
+    },
   };
 }
 
