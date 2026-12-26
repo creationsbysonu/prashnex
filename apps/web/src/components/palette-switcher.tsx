@@ -2,6 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@prashnex/ui";
+import {
+  applyThemePreference,
+  isThemePreference,
+  readThemePreference,
+  resolveThemeDark,
+  systemPrefersDark,
+  THEME_EVENT,
+  type ThemePreference,
+} from "@/lib/theme";
 
 export const PALETTE_STORAGE_KEY = "px_palette";
 const PALETTE_EVENT = "px:palette";
@@ -29,6 +38,12 @@ export interface PaletteLabels {
   blueTone: string;
   opalTone: string;
   redTone: string;
+  darkMode: string;
+  light: string;
+  dark: string;
+  system: string;
+  systemActive: string;
+  useSystem: string;
 }
 
 function readSavedPalette(): PaletteId {
@@ -69,10 +84,54 @@ function usePalette() {
   return [palette, applyPalette] as const;
 }
 
+function useThemePreference() {
+  const [theme, setThemeState] = useState<ThemePreference>("system");
+  const [effectiveDark, setEffectiveDark] = useState(false);
+
+  useEffect(() => {
+    function sync() {
+      const stored = readThemePreference();
+      setThemeState(stored);
+      setEffectiveDark(resolveThemeDark(stored));
+    }
+
+    sync();
+
+    function onThemeChange(event: Event) {
+      const next = (event as CustomEvent<ThemePreference>).detail;
+      if (!isThemePreference(next)) return;
+      setThemeState(next);
+      setEffectiveDark(resolveThemeDark(next));
+    }
+
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    function onMediaChange() {
+      if (readThemePreference() !== "system") return;
+      setEffectiveDark(systemPrefersDark());
+    }
+
+    window.addEventListener(THEME_EVENT, onThemeChange);
+    media.addEventListener("change", onMediaChange);
+    return () => {
+      window.removeEventListener(THEME_EVENT, onThemeChange);
+      media.removeEventListener("change", onMediaChange);
+    };
+  }, []);
+
+  function chooseTheme(next: ThemePreference) {
+    applyThemePreference(next);
+    setThemeState(next);
+    setEffectiveDark(resolveThemeDark(next));
+  }
+
+  return [theme, effectiveDark, chooseTheme] as const;
+}
+
 export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [palette, choose] = usePalette();
+  const [theme, effectiveDark, chooseTheme] = useThemePreference();
 
   useEffect(() => {
     if (!open) return;
@@ -170,6 +229,47 @@ export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
               </button>
             );
           })}
+
+          <div className="mt-1.5 border-t border-line/70 px-2.5 pb-1 pt-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[11px] font-semibold text-ink">{labels.darkMode}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={effectiveDark}
+                aria-label={labels.darkMode}
+                onClick={() => chooseTheme(effectiveDark ? "light" : "dark")}
+                className={cn(
+                  "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600",
+                  effectiveDark
+                    ? "border-brand-700 bg-brand-700"
+                    : "border-line bg-surface-muted",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "inline-block size-3.5 rounded-full bg-white shadow-sm transition-transform",
+                    effectiveDark ? "translate-x-[1.125rem]" : "translate-x-0.5",
+                  )}
+                />
+              </button>
+            </div>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <span className="text-[10px] text-ink-muted">
+                {theme === "system" ? labels.systemActive : theme === "dark" ? labels.dark : labels.light}
+              </span>
+              {theme !== "system" ? (
+                <button
+                  type="button"
+                  onClick={() => chooseTheme("system")}
+                  className="text-[10px] font-semibold text-brand-800 underline decoration-brand-700/30 underline-offset-2 hover:decoration-brand-700 dark:text-brand-200"
+                >
+                  {labels.useSystem}
+                </button>
+              ) : null}
+            </div>
+          </div>
         </div>
       ) : null}
     </div>

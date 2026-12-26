@@ -8,6 +8,12 @@ import { ApiError, apiFetch, setLocaleCookie } from "@/lib/client";
 import { formatDate, getDictionary, type Locale } from "@/i18n";
 import type { MeDto, SessionDto } from "@/lib/types";
 import { PalettePicker } from "./palette-switcher";
+import {
+  applyThemePreference,
+  isThemePreference,
+  THEME_EVENT,
+  type ThemePreference,
+} from "@/lib/theme";
 
 export function SettingsView({ locale }: { locale: Locale }) {
   const router = useRouter();
@@ -18,7 +24,7 @@ export function SettingsView({ locale }: { locale: Locale }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [language, setLanguage] = useState<Locale>(locale);
-  const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
+  const [theme, setTheme] = useState<ThemePreference>("system");
   const [goal, setGoal] = useState(300);
   const [consent, setConsent] = useState(false);
   const [deletePending, setDeletePending] = useState(false);
@@ -55,19 +61,18 @@ export function SettingsView({ locale }: { locale: Locale }) {
   }, []);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === "dark") root.classList.add("dark");
-    else if (theme === "light") root.classList.remove("dark");
-    else {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      root.classList.toggle("dark", prefersDark);
+    if (!me) return;
+    applyThemePreference(theme);
+  }, [theme, me]);
+
+  useEffect(() => {
+    function onThemeChange(event: Event) {
+      const next = (event as CustomEvent<ThemePreference>).detail;
+      if (isThemePreference(next)) setTheme(next);
     }
-    try {
-      window.localStorage.setItem("px_theme", theme);
-    } catch {
-      // Storage can be blocked in private mode. The choice still applies for this visit.
-    }
-  }, [theme]);
+    window.addEventListener(THEME_EVENT, onThemeChange);
+    return () => window.removeEventListener(THEME_EVENT, onThemeChange);
+  }, []);
 
   async function save() {
     setSaving(true);

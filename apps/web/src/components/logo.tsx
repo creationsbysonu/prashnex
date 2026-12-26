@@ -13,11 +13,11 @@ export function Logo({ locale }: { locale: string }) {
         role="img"
         aria-label="Prashnex"
       >
-        <rect width="64" height="64" rx="16" fill="#20372d" />
+        <rect width="64" height="64" rx="16" className="fill-brand-700 transition-colors dark:fill-brand-600" />
         <path
           d="M19 55 C24 46 26 36 30 25 C32 18 36 13 43 12.5 C51 12 56.5 18 53.5 26 C50.5 34 40 37.5 30 34"
           fill="none"
-          stroke="#f8f5ec"
+          className="stroke-brand-50"
           strokeWidth="4.6"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -25,11 +25,11 @@ export function Logo({ locale }: { locale: string }) {
         <path
           d="M20 54.5 C27 57 35 54.5 43 49"
           fill="none"
-          stroke="#f8f5ec"
+          className="stroke-brand-50"
           strokeWidth="3.4"
           strokeLinecap="round"
         />
-        <circle cx="48.5" cy="12.5" r="2.6" fill="#d8ab83" />
+        <circle cx="48.5" cy="12.5" r="2.6" className="fill-brand-300" />
       </svg>
       <span className="flex items-baseline gap-2">
         <span className="font-display text-[22px] leading-none tracking-[-0.02em] text-ink">

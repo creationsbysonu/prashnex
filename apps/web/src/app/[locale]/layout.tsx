@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import "../globals.css";
 import { getDictionary, isLocale, locales } from "@/i18n";
 import { RegisterServiceWorker } from "@/components/register-sw";
+import { ThemeSync } from "@/components/theme-sync";
 import { JsonLd } from "@/components/json-ld";
 import {
   DEFAULT_OG_IMAGE,
@@ -89,7 +90,7 @@ export default async function LocaleLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var d=document.documentElement;var p=localStorage.getItem("px_palette");if(p==="red"||p==="blue"||p==="opal"||p==="cream")d.dataset.palette=p;var t=localStorage.getItem("px_theme");if(t==="dark")d.classList.add("dark");else if(t==="light")d.classList.remove("dark");else if(t==="system")d.classList.toggle("dark",window.matchMedia("(prefers-color-scheme: dark)").matches);}catch(e){}})();`,
+            __html: `(function(){var d=document.documentElement;var p=null;var t=null;try{p=localStorage.getItem("px_palette");t=localStorage.getItem("px_theme");}catch(e){}if(p==="red"||p==="blue"||p==="opal"||p==="cream")d.dataset.palette=p;if(t==="dark")d.classList.add("dark");else if(t==="light")d.classList.remove("dark");else d.classList.toggle("dark",!!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches));})();`,
           }}
         />
       </head>
@@ -101,6 +102,7 @@ export default async function LocaleLayout({
           {locale === "ne" ? "मुख्य सामग्रीमा जानुहोस्" : "Skip to main content"}
         </a>
         {children}
+        <ThemeSync />
         <RegisterServiceWorker />
         <JsonLd
           data={[
