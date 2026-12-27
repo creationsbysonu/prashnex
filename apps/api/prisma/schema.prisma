@@ -207,6 +207,9 @@ model User {
   notices         Notice[]          @relation("NoticeAuthor")
   uploadedExamNotes ExamNote[]      @relation("ExamNoteUploader")
   notificationReads NotificationRead[]
+  forumThreads    ForumThread[]     @relation("ForumThreadAuthor")
+  forumReplies    ForumReply[]      @relation("ForumReplyAuthor")
+  dailyQuestionResponses DailyQuestionResponse[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -366,6 +369,7 @@ model Exam {
   templates   TestTemplate[]
   imports     ContentImportJob[]
   vocabEntries VocabEntry[]
+  forumThreads ForumThread[]
 
   @@index([isActive, sortOrder])
   @@map("exams")
@@ -545,6 +549,7 @@ model Question {
   notes         PersonalNote[]
   attemptQuestions AttemptQuestion[]
   reviewSchedules ReviewSchedule[]
+  dailyQuestionResponses DailyQuestionResponse[]
 
   @@index([topicId, status, difficulty])
   @@index([status, publishedAt])
@@ -953,6 +958,7 @@ model Notification {
   type      String    @db.VarChar(40)
   title     String    @db.VarChar(160)
   body      String    @db.Text
+  href      String?   @db.VarChar(512)
   readAt    DateTime?
   createdAt DateTime  @default(now())
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -972,6 +978,42 @@ model NotificationRead {
   @@unique([userId, key])
   @@index([userId, readAt])
   @@map("notification_reads")
+}
+
+/** One saved answer per user, question and Nepal calendar day. */
+model DailyQuestionResponse {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @db.Uuid
+  questionId       String   @db.Uuid
+  day              String   @db.VarChar(10)
+  selectedOptionId String   @db.Uuid
+  isCorrect        Boolean
+  answeredAt       DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question         Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId, day])
+  @@index([userId, day])
+  @@map("daily_question_responses")
+}
+
+/** Email subscribers for website updates and the daily exam question email. */
+model UpdateSubscriber {
+  id               String    @id @default(uuid()) @db.Uuid
+  email            String    @db.VarChar(254)
+  emailNormalized  String    @unique @db.VarChar(254)
+  examSlug         String    @db.VarChar(64)
+  locale           String    @default("en") @db.VarChar(8)
+  unsubscribeToken String    @unique @db.VarChar(64)
+  lastSentDay      String?   @db.VarChar(10)
+  unsubscribedAt   DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([unsubscribedAt, examSlug])
+  @@map("update_subscribers")
 }
 
 /** Study notes uploaded by an admin for an exam, subject or section. */
@@ -1105,6 +1147,47 @@ model Notice {
 
   @@index([status, publishedAt])
   @@map("notices")
+}
+
+/* ───────────────────────────── Forum ───────────────────────────── */
+
+model ForumThread {
+  id             String       @id @default(uuid()) @db.Uuid
+  examId         String       @db.Uuid
+  authorId       String       @db.Uuid
+  title          String       @db.VarChar(140)
+  body           String       @db.Text
+  imageKey       String?      @db.VarChar(512)
+  imageMime      String?      @db.VarChar(40)
+  imageSize      Int?
+  isSolved       Boolean      @default(false)
+  lastActivityAt DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  exam           Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
+  author         User         @relation("ForumThreadAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  replies        ForumReply[]
+
+  @@index([examId, lastActivityAt])
+  @@index([lastActivityAt])
+  @@map("forum_threads")
+}
+
+model ForumReply {
+  id        String      @id @default(uuid()) @db.Uuid
+  threadId  String      @db.Uuid
+  authorId  String      @db.Uuid
+  body      String      @db.Text
+  imageKey  String?     @db.VarChar(512)
+  imageMime String?     @db.VarChar(40)
+  imageSize Int?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  thread    ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author    User        @relation("ForumReplyAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+  @@map("forum_replies")
 }
 
 /* ───────────────────────────── Monetization placeholders ───────────────────────────── */

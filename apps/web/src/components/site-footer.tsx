@@ -1,9 +1,19 @@
 import Link from "next/link";
 import type { Dictionary } from "@/i18n";
 import { t } from "@/i18n";
+import type { MeDto } from "@/lib/types";
 import { Logo } from "./logo";
+import { UpdateSignup } from "./update-signup";
 
-export function SiteFooter({ locale, dict }: { locale: string; dict: Dictionary }) {
+export function SiteFooter({
+  locale,
+  dict,
+  user,
+}: {
+  locale: string;
+  dict: Dictionary;
+  user?: MeDto | null;
+}) {
   const linkClass = "text-sm text-ink-muted transition-colors hover:text-ink";
   return (
     <footer className="mt-24 border-t border-line bg-surface/70">
@@ -25,6 +35,16 @@ export function SiteFooter({ locale, dict }: { locale: string; dict: Dictionary 
               <li>
                 <Link className={linkClass} href={`/${locale}/exams`}>
                   {dict.footer.exams}
+                </Link>
+              </li>
+              <li>
+                <Link className={linkClass} href={`/${locale}/daily`}>
+                  {dict.nav.daily}
+                </Link>
+              </li>
+              <li>
+                <Link className={linkClass} href={`/${locale}/forum`}>
+                  {dict.nav.forum}
                 </Link>
               </li>
               <li>
@@ -111,6 +131,8 @@ export function SiteFooter({ locale, dict }: { locale: string; dict: Dictionary 
             </ul>
           </div>
         </div>
+
+        <UpdateSignup locale={locale === "ne" ? "ne" : "en"} labels={dict.updates} user={user} />
 
         <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-lg border border-line/70 bg-surface px-5 py-4 sm:flex-row sm:items-center">
           <div>

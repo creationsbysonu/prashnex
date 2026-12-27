@@ -16,6 +16,9 @@
       "entrypoint": "src/server.ts"
     }
   },
+  "crons": [
+    { "path": "/api/v1/updates/send-daily", "schedule": "15 0 * * *" }
+  ],
   "rewrites": [
     { "source": "/api/v1", "destination": { "service": "api" } },
     { "source": "/api/v1/(.*)", "destination": { "service": "api" } },

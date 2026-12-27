@@ -66,6 +66,12 @@ Secrets are rotated on a schedule and immediately after any suspected exposure. 
 `SESSION_SECRET` invalidates peppered IP hashes and session-bound CSRF tokens (sessions themselves
 stay valid, and the browser receives a fresh CSRF cookie on its next request); rotate it as one step.
 
+Daily-question emails use Resend. Set `RESEND_API_KEY`, `EMAIL_FROM` (a verified sender) and
+`CRON_SECRET` in the API environment. Vercel Cron calls `GET /api/v1/updates/send-daily` with
+`Authorization: Bearer <CRON_SECRET>` every day at 00:15 UTC (05:45 Nepal time). The endpoint sends
+at most one daily email per active subscriber per Nepal day. Without `RESEND_API_KEY` the signup
+still works and the cron endpoint returns 503; no email is sent.
+
 ## 5. Health, monitoring and alerts
 
 - Liveness: `/api/v1/health/live`; readiness: `/api/v1/health/ready` (DB check).

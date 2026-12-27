@@ -4,7 +4,7 @@ import { PrismaService } from "../../infra/prisma.service";
 
 export interface NotificationItem {
   key: string;
-  kind: "notice" | "notes" | "account";
+  kind: "notice" | "notes" | "account" | "forum";
   category: string;
   title: string;
   body: string;
@@ -85,13 +85,14 @@ export class NotificationsService {
 
     for (const entry of userNotifications) {
       const key = `account:${entry.id}`;
+      const isForumReply = entry.type === "forum_reply";
       items.push({
         key,
-        kind: "account",
+        kind: isForumReply ? "forum" : "account",
         category: entry.type,
         title: entry.title,
         body: entry.body,
-        href: "/dashboard",
+        href: entry.href ?? "/dashboard",
         createdAt: entry.createdAt.toISOString(),
         unread: !entry.readAt && !readKeys.has(key),
       });

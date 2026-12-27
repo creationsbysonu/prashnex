@@ -3,6 +3,7 @@ import { EXAM_SLUGS, PUBLIC_PATHS, SITE_URL } from "@/lib/seo";
 
 const MAIN_NAV_PATHS = new Set([
   "/exams",
+  "/daily",
   "/notes",
   "/vocab",
   "/notices",

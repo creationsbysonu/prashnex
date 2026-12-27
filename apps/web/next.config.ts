@@ -34,7 +34,7 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "img-src 'self' data: https:",
+      "img-src 'self' data: blob: https:",
       scriptSrc,
       "script-src-attr 'none'",
       "style-src 'self' 'unsafe-inline'",

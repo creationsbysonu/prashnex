@@ -20,6 +20,8 @@ export function SiteHeader({
 }) {
   const links: NavLink[] = [
     { href: `/${locale}/exams`, label: dict.nav.exams },
+    { href: `/${locale}/daily`, label: dict.nav.daily },
+    { href: `/${locale}/forum`, label: dict.nav.forum },
     { href: `/${locale}/notes`, label: dict.nav.notes },
     { href: `/${locale}/vocab`, label: dict.nav.vocab },
     { href: `/${locale}/saved`, label: dict.nav.saved },
@@ -31,7 +33,7 @@ export function SiteHeader({
       <div className="page-container flex h-16 items-center justify-between gap-4">
         <Logo locale={locale} />
 
-        <nav aria-label="Main navigation" className="hidden items-center gap-6 lg:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-4 xl:flex xl:gap-5">
           <NavLinks links={links} variant="desktop" />
         </nav>
 
@@ -49,6 +51,7 @@ export function SiteHeader({
                 dashboard: dict.account.dashboard,
                 progress: dict.account.progress,
                 saved: dict.account.saved,
+                myQuestions: dict.account.myQuestions,
                 settings: dict.account.settings,
                 signOut: dict.account.signOut,
               }}
@@ -66,7 +69,7 @@ export function SiteHeader({
         </div>
       </div>
 
-      <nav aria-label="Compact navigation" className="border-t border-line/60 lg:hidden">
+      <nav aria-label="Compact navigation" className="border-t border-line/60 xl:hidden">
         <div className="no-scrollbar page-container flex items-center gap-1 overflow-x-auto py-1.5">
           <NavLinks links={links} variant="compact" />
         </div>

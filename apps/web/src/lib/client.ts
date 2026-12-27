@@ -22,11 +22,12 @@ const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method ?? "GET").toUpperCase();
   const csrf = UNSAFE_METHODS.has(method) ? readCookie("px_csrf") : undefined;
+  const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
   const response = await fetch(`/api/v1${path}`, {
     ...init,
     credentials: "include",
     headers: {
-      ...(init.body ? { "content-type": "application/json" } : {}),
+      ...(init.body && !isFormData ? { "content-type": "application/json" } : {}),
       ...(csrf ? { "x-csrf-token": csrf } : {}),
       ...init.headers,
     },

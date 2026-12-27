@@ -16,6 +16,9 @@ import { ImportsModule } from "./modules/imports/imports.module";
 import { NoticesModule } from "./modules/notices/notices.module";
 import { ExamNotesModule } from "./modules/exam-notes/exam-notes.module";
 import { NotificationsModule } from "./modules/notifications/notifications.module";
+import { ForumModule } from "./modules/forum/forum.module";
+import { DailyQuestionsModule } from "./modules/daily/daily.module";
+import { UpdatesModule } from "./modules/updates/updates.module";
 import { AuditService } from "./common/audit.service";
 import {
   OriginGuard,
@@ -42,6 +45,9 @@ import {
     NoticesModule,
     ExamNotesModule,
     NotificationsModule,
+    ForumModule,
+    DailyQuestionsModule,
+    UpdatesModule,
   ],
   providers: [
     AuditService,

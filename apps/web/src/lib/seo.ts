@@ -18,6 +18,7 @@ export const DEFAULT_OG_IMAGE = {
 export const PUBLIC_PATHS = [
   "",
   "/exams",
+  "/daily",
   "/notes",
   "/vocab",
   "/notices",

@@ -14,6 +14,7 @@ interface NotificationLabels {
   kindNotice: string;
   kindNotes: string;
   kindAccount: string;
+  kindForum: string;
   guestHint: string;
 }
 
@@ -167,7 +168,13 @@ export function NotificationBell({
   }
 
   const kindLabel = (kind: NotificationItemDto["kind"]) =>
-    kind === "notice" ? labels.kindNotice : kind === "notes" ? labels.kindNotes : labels.kindAccount;
+    kind === "notice"
+      ? labels.kindNotice
+      : kind === "notes"
+        ? labels.kindNotes
+        : kind === "forum"
+          ? labels.kindForum
+          : labels.kindAccount;
 
   return (
     <div ref={containerRef} className="relative">

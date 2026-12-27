@@ -52,6 +52,18 @@ const envSchema = z
       .max(63)
       .regex(/^[a-z0-9][a-z0-9-]*$/, "lowercase letters, numbers and hyphens")
       .default("question-assets"),
+    // Resend email API. Optional locally; set the key and a verified sender to send daily emails.
+    RESEND_API_KEY: z.string().trim().min(10).optional(),
+    RESEND_API_URL: z.string().trim().url().default("https://api.resend.com"),
+    EMAIL_FROM: z
+      .string()
+      .trim()
+      .min(3)
+      .max(200)
+      .regex(/^[^\r\n]+$/, "must be a single line")
+      .default("Prashnex <onboarding@resend.dev>"),
+    // Vercel Cron sends this as a bearer token to the daily email endpoint.
+    CRON_SECRET: z.string().trim().min(16).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.SESSION_IDLE_MINUTES > value.SESSION_ABSOLUTE_DAYS * 24 * 60) {

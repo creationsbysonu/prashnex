@@ -85,8 +85,10 @@ export class SupabaseStorageService {
   private readonly publicBucket = "study-notes";
 
   isManagedPublicKey(key: string): boolean {
-    return /^(notices|exam-notes)\/[0-9a-f-]{36}\.(png|jpg|jpeg|webp|gif|pdf|doc|docx|xls|xlsx|ppt|pptx|txt)$/i.test(
-      key,
+    return (
+      /^(notices|exam-notes)\/[0-9a-f-]{36}\.(png|jpg|jpeg|webp|gif|pdf|doc|docx|xls|xlsx|ppt|pptx|txt)$/i.test(
+        key,
+      ) || /^forum\/[0-9a-f-]{36}\.(png|jpg|jpeg|webp)$/i.test(key)
     );
   }
 

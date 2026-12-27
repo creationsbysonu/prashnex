@@ -25,7 +25,7 @@ export default async function SiteLayout({
       <main id="main" className="flex-1">
         {children}
       </main>
-      <SiteFooter locale={locale} dict={dict} />
+      <SiteFooter locale={locale} dict={dict} user={user} />
       <SiteMotion />
     </>
   );

@@ -14,6 +14,123 @@ export interface NoticeDto {
   updatedAt: string;
 }
 
+export interface ForumAuthorDto {
+  displayName: string;
+}
+
+export interface ForumExamDto {
+  slug: string;
+  name: string;
+  nameNe: string | null;
+  threadCount: number;
+}
+
+export interface ForumExamListDto {
+  exams: ForumExamDto[];
+  dailyLimit: number;
+  remainingToday: number;
+}
+
+export interface ForumMyThreadDto {
+  id: string;
+  exam: { slug: string; name: string; nameNe: string | null };
+  title: string;
+  excerpt: string;
+  hasImage: boolean;
+  isSolved: boolean;
+  replyCount: number;
+  lastActivityAt: string;
+  createdAt: string;
+}
+
+export interface ForumMyThreadListDto {
+  threads: ForumMyThreadDto[];
+}
+
+export interface DailyExamDto {
+  slug: string;
+  name: string;
+  nameNe: string | null;
+}
+
+export interface DailyExamListDto {
+  exams: DailyExamDto[];
+  personalized: boolean;
+}
+
+export interface DailyQuestionDto {
+  id: string;
+  difficulty: string;
+  stem: string;
+  explanation: string;
+  correctOptionId: string;
+  options: Array<{ id: string; text: string }>;
+  saved: { selectedOptionId: string; isCorrect: boolean } | null;
+}
+
+export interface DailyQuizDto {
+  day: string;
+  exam: { slug: string; name: string; nameNe: string | null };
+  signedIn: boolean;
+  questions: DailyQuestionDto[];
+}
+
+export interface DailyResponseResultDto {
+  questionId: string;
+  selectedOptionId: string;
+  isCorrect: boolean;
+}
+
+export interface ForumThreadSummaryDto {
+  id: string;
+  title: string;
+  excerpt: string;
+  hasImage: boolean;
+  isSolved: boolean;
+  replyCount: number;
+  lastActivityAt: string;
+  createdAt: string;
+  author: ForumAuthorDto;
+}
+
+export interface ForumThreadListDto {
+  exam: { slug: string; name: string; nameNe: string | null };
+  threads: ForumThreadSummaryDto[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasMore: boolean;
+}
+
+export interface ForumReplyDto {
+  id: string;
+  body: string;
+  imageUrl: string | null;
+  createdAt: string;
+  author: ForumAuthorDto;
+  isOwner: boolean;
+}
+
+export interface ForumThreadDto {
+  id: string;
+  exam: { slug: string; name: string; nameNe: string | null };
+  title: string;
+  body: string;
+  imageUrl: string | null;
+  isSolved: boolean;
+  lastActivityAt: string;
+  createdAt: string;
+  author: ForumAuthorDto;
+  isOwner: boolean;
+  replyCount: number;
+  replies: ForumReplyDto[];
+}
+
+export interface ForumReplyCreatedDto {
+  reply: ForumReplyDto;
+  lastActivityAt: string;
+}
+
 export interface ExamSummaryDto {
   id: string;
   slug: string;
@@ -96,7 +213,7 @@ export interface ExamDetailDto extends Omit<ExamSummaryDto, "version"> {
 
 export interface NotificationItemDto {
   key: string;
-  kind: "notice" | "notes" | "account";
+  kind: "notice" | "notes" | "account" | "forum";
   category: string;
   title: string;
   body: string;

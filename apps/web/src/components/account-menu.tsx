@@ -11,6 +11,7 @@ interface AccountLabels {
   dashboard: string;
   progress: string;
   saved: string;
+  myQuestions: string;
   settings: string;
   signOut: string;
 }
@@ -126,6 +127,14 @@ export function AccountMenu({
               onClick={() => setOpen(false)}
             >
               {labels.saved}
+            </Link>
+            <Link
+              role="menuitem"
+              href={`/${locale}/forum/my`}
+              className={itemClass}
+              onClick={() => setOpen(false)}
+            >
+              {labels.myQuestions}
             </Link>
             <Link
               role="menuitem"

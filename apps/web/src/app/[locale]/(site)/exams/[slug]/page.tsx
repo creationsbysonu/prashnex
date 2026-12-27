@@ -267,6 +267,9 @@ export default async function ExamDetailPage({
                 </a>
               </>
             )}
+            <Link href={`/${locale}/forum?exam=${exam.slug}`}>
+              <Button variant="ghost">{dict.forum.askQuestion}</Button>
+            </Link>
           </div>
         </div>
 
