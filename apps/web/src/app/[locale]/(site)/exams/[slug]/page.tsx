@@ -15,7 +15,7 @@ import {
   sortByExamOrder,
   toClientStudyNote,
 } from "@/lib/study-notes";
-import { ExamGlyph } from "@/components/graphics/exam-glyph";
+import { ExamLogo } from "@/components/graphics/exam-logo";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
 import { NotesLibrary, type NotesLibraryLabels } from "@/components/notes-library";
@@ -206,9 +206,7 @@ export default async function ExamDetailPage({
       <header className="mt-6 grid gap-10 border-t border-line pt-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
         <div>
           <div className="flex items-center gap-4">
-            <span className="grid size-12 place-items-center rounded-md border border-line bg-surface">
-              <ExamGlyph slug={exam.slug} className="size-8" />
-            </span>
+            <ExamLogo slug={exam.slug} className="size-14" />
             <div className="text-[11px] leading-5 text-ink-muted">
               <p className="font-semibold uppercase tracking-[0.12em]">{dict.nav.exams}</p>
               <p>

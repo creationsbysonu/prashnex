@@ -11,6 +11,7 @@ import {
   THEME_EVENT,
   type ThemePreference,
 } from "@/lib/theme";
+import { readActivePalette, runThemeWave } from "@/lib/theme-wave";
 
 export const PALETTE_STORAGE_KEY = "px_palette";
 const PALETTE_EVENT = "px:palette";
@@ -55,7 +56,7 @@ function readSavedPalette(): PaletteId {
   }
 }
 
-function applyPalette(next: PaletteId) {
+function commitPalette(next: PaletteId) {
   document.documentElement.dataset.palette = next;
   try {
     window.localStorage.setItem(PALETTE_STORAGE_KEY, next);
@@ -63,6 +64,12 @@ function applyPalette(next: PaletteId) {
     // Storage can be blocked in private mode. The theme still applies for this visit.
   }
   window.dispatchEvent(new CustomEvent<PaletteId>(PALETTE_EVENT, { detail: next }));
+}
+
+function applyPalette(next: PaletteId) {
+  if (readActivePalette() === next) return;
+  const dark = document.documentElement.classList.contains("dark");
+  runThemeWave({ palette: next, dark, apply: () => commitPalette(next) });
 }
 
 function usePalette() {
@@ -119,9 +126,16 @@ function useThemePreference() {
   }, []);
 
   function chooseTheme(next: ThemePreference) {
-    applyThemePreference(next);
-    setThemeState(next);
-    setEffectiveDark(resolveThemeDark(next));
+    const targetDark = resolveThemeDark(next);
+    runThemeWave({
+      palette: readActivePalette(),
+      dark: targetDark,
+      apply: () => {
+        applyThemePreference(next);
+        setThemeState(next);
+        setEffectiveDark(targetDark);
+      },
+    });
   }
 
   return [theme, effectiveDark, chooseTheme] as const;

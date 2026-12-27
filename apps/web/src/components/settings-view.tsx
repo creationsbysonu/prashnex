@@ -11,9 +11,11 @@ import { PalettePicker } from "./palette-switcher";
 import {
   applyThemePreference,
   isThemePreference,
+  resolveThemeDark,
   THEME_EVENT,
   type ThemePreference,
 } from "@/lib/theme";
+import { readActivePalette, runThemeWave } from "@/lib/theme-wave";
 
 export function SettingsView({ locale }: { locale: Locale }) {
   const router = useRouter();
@@ -42,6 +44,7 @@ export function SettingsView({ locale }: { locale: Locale }) {
         setLanguage(meData.locale);
         setDict(getDictionary(meData.locale));
         setTheme(meData.theme);
+        applyThemePreference(meData.theme);
         setGoal(meData.weeklyGoalMinutes);
         setConsent(meData.analyticsConsent);
         setSessions(sessionData.sessions);
@@ -61,11 +64,6 @@ export function SettingsView({ locale }: { locale: Locale }) {
   }, []);
 
   useEffect(() => {
-    if (!me) return;
-    applyThemePreference(theme);
-  }, [theme, me]);
-
-  useEffect(() => {
     function onThemeChange(event: Event) {
       const next = (event as CustomEvent<ThemePreference>).detail;
       if (isThemePreference(next)) setTheme(next);
@@ -73,6 +71,17 @@ export function SettingsView({ locale }: { locale: Locale }) {
     window.addEventListener(THEME_EVENT, onThemeChange);
     return () => window.removeEventListener(THEME_EVENT, onThemeChange);
   }, []);
+
+  function chooseTheme(next: ThemePreference) {
+    runThemeWave({
+      palette: readActivePalette(),
+      dark: resolveThemeDark(next),
+      apply: () => {
+        applyThemePreference(next);
+        setTheme(next);
+      },
+    });
+  }
 
   async function save() {
     setSaving(true);
@@ -195,7 +204,7 @@ export function SettingsView({ locale }: { locale: Locale }) {
                 <button
                   key={option}
                   type="button"
-                  onClick={() => setTheme(option)}
+                  onClick={() => chooseTheme(option)}
                   aria-pressed={theme === option}
                   className={cn(
                     "h-10 flex-1 rounded-full border text-xs font-semibold transition-colors",

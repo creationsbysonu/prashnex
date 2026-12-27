@@ -4,7 +4,7 @@ import type { Dictionary, Locale } from "@/i18n";
 import { t } from "@/i18n";
 import type { ExamSummaryDto } from "@/lib/types";
 import { isNotesFirstExam, mockTestsComingSoon, studyNotesForExam } from "@/lib/study-notes";
-import { ExamGlyph } from "@/components/graphics/exam-glyph";
+import { ExamLogo } from "@/components/graphics/exam-logo";
 
 export function ExamCard({
   exam,
@@ -28,7 +28,7 @@ export function ExamCard({
         <span className="font-mono text-[10px] tabular-nums text-ink-muted">
           {typeof index === "number" ? String(index + 1).padStart(2, "0") : ""}
         </span>
-        <ExamGlyph slug={exam.slug} className="size-8 text-brand-700 dark:text-brand-300" />
+        <ExamLogo slug={exam.slug} className="size-12" />
       </div>
 
       <h3
