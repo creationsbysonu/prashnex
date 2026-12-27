@@ -15,7 +15,7 @@ import {
   THEME_EVENT,
   type ThemePreference,
 } from "@/lib/theme";
-import { readActivePalette, runThemeWave } from "@/lib/theme-wave";
+import { originFromElement, readActivePalette, runThemeRipple } from "@/lib/theme-ripple";
 
 export function SettingsView({ locale }: { locale: Locale }) {
   const router = useRouter();
@@ -72,10 +72,11 @@ export function SettingsView({ locale }: { locale: Locale }) {
     return () => window.removeEventListener(THEME_EVENT, onThemeChange);
   }, []);
 
-  function chooseTheme(next: ThemePreference) {
-    runThemeWave({
+  function chooseTheme(next: ThemePreference, origin?: { x: number; y: number }) {
+    runThemeRipple({
       palette: readActivePalette(),
       dark: resolveThemeDark(next),
+      origin,
       apply: () => {
         applyThemePreference(next);
         setTheme(next);
@@ -204,7 +205,9 @@ export function SettingsView({ locale }: { locale: Locale }) {
                 <button
                   key={option}
                   type="button"
-                  onClick={() => chooseTheme(option)}
+                  onClick={(event) =>
+                    chooseTheme(option, originFromElement(event.currentTarget))
+                  }
                   aria-pressed={theme === option}
                   className={cn(
                     "h-10 flex-1 rounded-full border text-xs font-semibold transition-colors",

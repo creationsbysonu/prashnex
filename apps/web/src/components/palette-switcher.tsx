@@ -11,7 +11,7 @@ import {
   THEME_EVENT,
   type ThemePreference,
 } from "@/lib/theme";
-import { readActivePalette, runThemeWave } from "@/lib/theme-wave";
+import { originFromElement, readActivePalette, runThemeRipple } from "@/lib/theme-ripple";
 
 export const PALETTE_STORAGE_KEY = "px_palette";
 const PALETTE_EVENT = "px:palette";
@@ -66,10 +66,10 @@ function commitPalette(next: PaletteId) {
   window.dispatchEvent(new CustomEvent<PaletteId>(PALETTE_EVENT, { detail: next }));
 }
 
-function applyPalette(next: PaletteId) {
+function applyPalette(next: PaletteId, origin?: { x: number; y: number }) {
   if (readActivePalette() === next) return;
   const dark = document.documentElement.classList.contains("dark");
-  runThemeWave({ palette: next, dark, apply: () => commitPalette(next) });
+  runThemeRipple({ palette: next, dark, origin, apply: () => commitPalette(next) });
 }
 
 function usePalette() {
@@ -125,11 +125,12 @@ function useThemePreference() {
     };
   }, []);
 
-  function chooseTheme(next: ThemePreference) {
+  function chooseTheme(next: ThemePreference, origin?: { x: number; y: number }) {
     const targetDark = resolveThemeDark(next);
-    runThemeWave({
+    runThemeRipple({
       palette: readActivePalette(),
       dark: targetDark,
+      origin,
       apply: () => {
         applyThemePreference(next);
         setThemeState(next);
@@ -217,8 +218,8 @@ export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
                 type="button"
                 role="menuitemradio"
                 aria-checked={active}
-                onClick={() => {
-                  choose(item.id);
+                onClick={(event) => {
+                  choose(item.id, originFromElement(event.currentTarget));
                   setOpen(false);
                 }}
                 className={cn(
@@ -252,7 +253,12 @@ export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
                 role="switch"
                 aria-checked={effectiveDark}
                 aria-label={labels.darkMode}
-                onClick={() => chooseTheme(effectiveDark ? "light" : "dark")}
+                onClick={(event) =>
+                  chooseTheme(
+                    effectiveDark ? "light" : "dark",
+                    originFromElement(event.currentTarget),
+                  )
+                }
                 className={cn(
                   "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600",
                   effectiveDark
@@ -276,7 +282,9 @@ export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
               {theme !== "system" ? (
                 <button
                   type="button"
-                  onClick={() => chooseTheme("system")}
+                  onClick={(event) =>
+                    chooseTheme("system", originFromElement(event.currentTarget))
+                  }
                   className="text-[10px] font-semibold text-brand-800 underline decoration-brand-700/30 underline-offset-2 hover:decoration-brand-700 dark:text-brand-200"
                 >
                   {labels.useSystem}
@@ -302,7 +310,7 @@ export function PalettePicker({ labels }: { labels: PaletteLabels }) {
             key={item.id}
             type="button"
             aria-pressed={active}
-            onClick={() => choose(item.id)}
+            onClick={(event) => choose(item.id, originFromElement(event.currentTarget))}
             className={cn(
               "flex items-center gap-2.5 rounded-md border px-3 py-2 text-left transition-colors",
               active

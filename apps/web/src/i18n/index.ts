@@ -107,12 +107,6 @@ const en = {
     get6Title: "Notices and updates",
     get6Body: "Website updates, new notes and announcements from the admin team.",
   },
-  media: {
-    heroImageAlt: "A student writing notes at a wooden desk with a laptop and tea",
-    progressImageAlt:
-      "A laptop showing a simple line graph with connected dots beside an open notebook",
-    graphLabel: "Practice network",
-  },
   exams: {
     title: "Exam catalog",
     subtitle: "Choose an exam to see its syllabus, question coverage, and mock tests.",
@@ -758,12 +752,6 @@ const ne: DictionaryShape = {
     get5Body: "बीचमै छोडेर फेरि आउनुहोस्। तपाईंको प्रगति सुरक्षित रहन्छ र प्रगति बारमा देखिन्छ।",
     get6Title: "सूचना र अद्यावधिक",
     get6Body: "वेबसाइट अद्यावधिक, नयाँ नोट्स र एडमिन टिमका घोषणाहरू।",
-  },
-  media: {
-    heroImageAlt: "ल्यापटप र चिया सहित काठको डेस्कमा नोट लेख्दै गरेका विद्यार्थी",
-    progressImageAlt:
-      "खुला नोटबुक छेउमा जोडिएका बिन्दुहरूसहितको सरल रेखा ग्राफ देखाउने ल्यापटप",
-    graphLabel: "अभ्यास नेटवर्क",
   },
   exams: {
     title: "परीक्षा सूची",
