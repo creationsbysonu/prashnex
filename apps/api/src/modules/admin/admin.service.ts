@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 import { maskEmail } from "../../common/privacy";
 import { AuditService } from "../../common/audit.service";
 import { PrismaService } from "../../infra/prisma.service";
@@ -105,27 +106,32 @@ export class AdminService {
   }
 
   async users(query: { search?: string; status?: "ACTIVE" | "DISABLED"; cursor?: string; limit: number }) {
-    const users = await this.prisma.user.findMany({
-      where: {
-        ...(query.status ? { status: query.status } : {}),
-        ...(query.search
-          ? {
-              OR: [
-                { emailNormalized: { contains: query.search.toLowerCase() } },
-                { profile: { displayName: { contains: query.search, mode: "insensitive" } } },
-              ],
-            }
-          : {}),
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      take: query.limit + 1,
-      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-      include: {
-        profile: { select: { displayName: true, onboardingCompletedAt: true } },
-        roles: { include: { role: true } },
-        _count: { select: { attempts: true, authoredQuestions: true } },
-      },
-    });
+    const where = {
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.search
+        ? {
+            OR: [
+              { emailNormalized: { contains: query.search.toLowerCase() } },
+              { profile: { displayName: { contains: query.search, mode: "insensitive" } } },
+            ],
+          }
+        : {}),
+    } satisfies Prisma.UserWhereInput;
+
+    const [users, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        take: query.limit + 1,
+        ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+        include: {
+          profile: { select: { displayName: true, onboardingCompletedAt: true } },
+          roles: { include: { role: true } },
+          _count: { select: { attempts: true, authoredQuestions: true } },
+        },
+      }),
+      this.prisma.user.count({ where }),
+    ]);
 
     const hasMore = users.length > query.limit;
     const page = hasMore ? users.slice(0, query.limit) : users;
@@ -143,6 +149,7 @@ export class AdminService {
         createdAt: user.createdAt,
         lastLoginAt: user.lastLoginAt,
       })),
+      total,
       nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
     };
   }

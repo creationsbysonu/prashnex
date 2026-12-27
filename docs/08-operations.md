@@ -131,6 +131,15 @@ of the monthly infrastructure allowance.
 
 ## 10. Data operations
 
+- **Before any bulk user cleanup or deletion, run `npm run db:backup`.** It writes every public
+  table to a timestamped JSON file under `backups/` (git-ignored). Keep the file until the cleanup
+  is verified. Use Supabase point-in-time recovery for a full restore, and the backup file for
+  row-level recovery.
+- User cleanup checklist:
+  1. Run `npm run db:backup` and confirm the file, row counts, and checksum.
+  2. Reassign questions or other restricted records owned by users you plan to delete.
+  3. Delete only the target accounts.
+  4. Verify remaining user and content counts, then revoke any temporary sessions.
 - Data export/deletion requests are handled through a documented support workflow with identity
   verification; account deletion is available in settings.
 - Analytics events are consent-gated and pseudonymous; retention 24 months for raw events.

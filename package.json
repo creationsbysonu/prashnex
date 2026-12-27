@@ -24,6 +24,7 @@
     "db:generate": "prisma generate --schema apps/api/prisma/schema.prisma",
     "db:migrate": "prisma migrate dev --schema apps/api/prisma/schema.prisma",
     "db:deploy": "prisma migrate deploy --schema apps/api/prisma/schema.prisma",
+    "db:backup": "node scripts/backup-db.mjs",
     "db:bootstrap": "npm run prisma:bootstrap -w @prashnex/api",
     "db:seed": "npm run prisma:seed -w @prashnex/api",
     "smoke": "node scripts/smoke.mjs",

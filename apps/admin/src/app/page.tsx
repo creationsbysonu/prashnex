@@ -193,6 +193,12 @@ export default function AdminPage() {
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
+  const [adminUsersTotal, setAdminUsersTotal] = useState(0);
+  const [adminUsersNextCursor, setAdminUsersNextCursor] = useState<string | null>(null);
+  const [userListQuery, setUserListQuery] = useState<{
+    status: "all" | "ACTIVE" | "DISABLED";
+    search: string;
+  }>({ status: "all", search: "" });
   const [userSearch, setUserSearch] = useState("");
   const [opsBusy, setOpsBusy] = useState<string | null>(null);
   const [opsLoaded, setOpsLoaded] = useState(false);
@@ -256,7 +262,9 @@ export default function AdminPage() {
       canFlags ? adminFetch<{ flags: FeatureFlag[] }>("/admin/flags") : Promise.resolve(null),
       canAudit ? adminFetch<{ logs: AuditLog[] }>("/admin/audit?limit=25") : Promise.resolve(null),
       canUsers
-        ? adminFetch<{ users: AdminUser[] }>("/admin/users?limit=10")
+        ? adminFetch<{ users: AdminUser[]; total: number; nextCursor: string | null }>(
+            "/admin/users?limit=10",
+          )
         : Promise.resolve(null),
       canNotices
         ? adminFetch<{ notices: AdminNotice[] }>("/admin/notices")
@@ -271,8 +279,12 @@ export default function AdminPage() {
     if (flagResult.status === "fulfilled" && flagResult.value) setFlags(flagResult.value.flags);
     if (auditResult.status === "fulfilled" && auditResult.value)
       setAuditLogs(auditResult.value.logs);
-    if (userResult.status === "fulfilled" && userResult.value)
+    if (userResult.status === "fulfilled" && userResult.value) {
       setAdminUsers(userResult.value.users);
+      setAdminUsersTotal(userResult.value.total);
+      setAdminUsersNextCursor(userResult.value.nextCursor);
+      setUserListQuery({ status: "all", search: "" });
+    }
     if (noticeResult.status === "fulfilled" && noticeResult.value)
       setNotices(noticeResult.value.notices);
     if (examNoteResult.status === "fulfilled" && examNoteResult.value)
@@ -457,17 +469,51 @@ export default function AdminPage() {
     status: "all" | "ACTIVE" | "DISABLED" = userStatusFilter,
     search: string = userSearch,
   ) {
+    const query = search.trim();
     setOpsBusy("users");
     setError(null);
     try {
-      const query = search.trim();
       const params = new URLSearchParams({ limit: "20" });
       if (query) params.set("search", query);
       if (status !== "all") params.set("status", status);
-      const data = await adminFetch<{ users: AdminUser[] }>(`/admin/users?${params.toString()}`);
+      const data = await adminFetch<{
+        users: AdminUser[];
+        total: number;
+        nextCursor: string | null;
+      }>(`/admin/users?${params.toString()}`);
       setAdminUsers(data.users);
+      setAdminUsersTotal(data.total);
+      setAdminUsersNextCursor(data.nextCursor);
+      setUserListQuery({ status, search: query });
     } catch (caught) {
       setError(caught instanceof AdminApiError ? caught.message : "Could not load users.");
+    } finally {
+      setOpsBusy(null);
+    }
+  }
+
+  async function loadMoreUsers() {
+    if (!adminUsersNextCursor) return;
+    const { status, search } = userListQuery;
+    setOpsBusy("users");
+    setError(null);
+    try {
+      const params = new URLSearchParams({ limit: "20", cursor: adminUsersNextCursor });
+      if (search) params.set("search", search);
+      if (status !== "all") params.set("status", status);
+      const data = await adminFetch<{
+        users: AdminUser[];
+        total: number;
+        nextCursor: string | null;
+      }>(`/admin/users?${params.toString()}`);
+      setAdminUsers((current) => {
+        const seen = new Set(current.map((user) => user.id));
+        return [...current, ...data.users.filter((user) => !seen.has(user.id))];
+      });
+      setAdminUsersTotal(data.total);
+      setAdminUsersNextCursor(data.nextCursor);
+    } catch (caught) {
+      setError(caught instanceof AdminApiError ? caught.message : "Could not load more users.");
     } finally {
       setOpsBusy(null);
     }
@@ -1638,7 +1684,9 @@ export default function AdminPage() {
           <section className="card" style={{ marginTop: "1rem" }}>
             <div className="stack" style={{ justifyContent: "space-between" }}>
               <h2>Users</h2>
-              <span className="badge">{adminUsers.length} shown</span>
+              <span className="badge">
+                {adminUsers.length} of {adminUsersTotal} shown
+              </span>
             </div>
             <p className="muted">
               Emails are masked. Search by email or display name to find an account.
@@ -1745,6 +1793,18 @@ export default function AdminPage() {
                 </tbody>
               </table>
             )}
+            {adminUsersNextCursor ? (
+              <div style={{ marginTop: "1rem" }}>
+                <button
+                  className="btn"
+                  type="button"
+                  disabled={opsBusy === "users"}
+                  onClick={() => void loadMoreUsers()}
+                >
+                  {opsBusy === "users" ? "Loading…" : "Load more"}
+                </button>
+              </div>
+            ) : null}
           </section>
         ) : null}
 

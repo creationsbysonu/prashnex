@@ -38,6 +38,7 @@ notes/
 npm-debug.log*
 .tmp/
 uploads/
+backups/
 
 # Prisma
 apps/api/prisma/*.db
