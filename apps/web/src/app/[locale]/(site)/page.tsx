@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@prashnex/ui";
@@ -10,6 +11,8 @@ import { ExamCard } from "@/components/exam-card";
 import { SupportNote } from "@/components/support-note";
 import { DonationBanner } from "@/components/donation-banner";
 import { JsonLd } from "@/components/json-ld";
+import { ConstellationGraph } from "@/components/graphics/constellation-graph";
+import { LottiePlayer } from "@/components/motion/lottie-player";
 import { sortByExamOrder } from "@/lib/study-notes";
 import { faqJsonLd, pageMetadata, webApplicationJsonLd } from "@/lib/seo";
 
@@ -121,9 +124,14 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       <section className="border-b border-line">
         <div className="page-container grid gap-12 py-14 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-24">
           <div>
-            <p className="eyebrow">{dict.landing.eyebrow}</p>
+            <p className="eyebrow" data-hero>
+              {dict.landing.eyebrow}
+            </p>
 
-            <h1 className="mt-6 font-display text-[clamp(2.9rem,6.4vw,4.9rem)] leading-[0.98] tracking-[-0.035em] text-ink">
+            <h1
+              className="mt-6 font-display text-[clamp(2.9rem,6.4vw,4.9rem)] leading-[0.98] tracking-[-0.035em] text-ink"
+              data-hero
+            >
               <span className="block">{dict.landing.titleA}</span>
               <span className="block">{dict.landing.titleB}</span>
               <span className="block italic text-brand-700 dark:text-brand-300">
@@ -131,11 +139,11 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               </span>
             </h1>
 
-            <p className="mt-6 max-w-xl text-base leading-7 text-ink-muted">
+            <p className="mt-6 max-w-xl text-base leading-7 text-ink-muted" data-hero>
               {dict.landing.subtitle}
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap gap-3" data-hero>
               <Link href={`/${locale}/exams`}>
                 <Button size="lg">{dict.landing.ctaPrimary}</Button>
               </Link>
@@ -146,7 +154,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               </Link>
             </div>
 
-            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-5 text-xs text-ink-muted">
+            <ul
+              className="mt-10 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-5 text-xs text-ink-muted"
+              data-hero
+            >
               {[
                 dict.landing.trustReviewed,
                 dict.landing.trustBilingual,
@@ -157,7 +168,29 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </ul>
           </div>
 
-          <div className="border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <div
+            className="border-t border-line pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0"
+            data-hero
+          >
+            <div className="mb-7 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow-card)]">
+              <div className="relative" data-motion="drift">
+                <Image
+                  src="/images/study-hero.webp"
+                  alt={dict.media.heroImageAlt}
+                  width={1000}
+                  height={744}
+                  priority
+                  sizes="(min-width: 1024px) 42vw, 100vw"
+                  className="aspect-[4/3] h-auto w-full object-cover"
+                />
+                <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-lg border border-line bg-surface/95 px-2.5 py-2 shadow-[var(--shadow-card)] backdrop-blur-sm">
+                  <LottiePlayer src="/lottie/progress-check.json" className="size-9 shrink-0" />
+                  <span className="text-[11px] font-semibold leading-tight text-ink">
+                    {dict.landing.readinessLabel}
+                  </span>
+                </div>
+              </div>
+            </div>
             <div className="flex items-baseline justify-between gap-4">
               <p className="eyebrow">{dict.exams.title}</p>
               <Link
@@ -199,7 +232,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
-      <section className="border-b border-line" aria-labelledby="start-here-title">
+      <section className="border-b border-line" aria-labelledby="start-here-title" data-reveal>
         <div className="page-container py-8 sm:py-10">
           <h2
             id="start-here-title"
@@ -294,7 +327,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           </Link>
         </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div
+          className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+          data-reveal
+        >
           {exams.map((exam, index) => (
             <ExamCard key={exam.slug} exam={exam} locale={locale} dict={dict} index={index} />
           ))}
@@ -312,7 +348,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </p>
           </div>
 
-          <ol className="mt-10 grid gap-x-8 gap-y-8 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-4">
+          <ol
+            className="mt-10 grid gap-x-8 gap-y-8 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-4"
+            data-reveal
+          >
             {steps.map((step, index) => (
               <li key={step.title}>
                 <div className="flex items-baseline justify-between gap-3">
@@ -333,22 +372,58 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
-      <section className="page-container grid gap-8 py-14 sm:py-20 md:grid-cols-2 md:gap-14">
-        <div className="border-t border-line pt-5">
-          <h2 className="font-display text-2xl leading-tight tracking-[-0.02em] text-ink">
-            {dict.landing.readinessLabel}
-          </h2>
-          <p className="mt-3 max-w-md text-sm leading-7 text-ink-muted">
-            {dict.landing.readinessBody}
-          </p>
+      <section className="page-container grid gap-8 py-14 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14">
+        <div
+          className="overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow-card)]"
+          data-reveal
+        >
+          <div className="relative">
+            <Image
+              src="/images/study-progress.webp"
+              alt={dict.media.progressImageAlt}
+              width={1000}
+              height={667}
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="aspect-[3/2] h-auto w-full object-cover"
+            />
+            <div className="absolute right-3 top-3 rounded-lg border border-line bg-surface/95 p-2 shadow-[var(--shadow-card)] backdrop-blur-sm">
+              <LottiePlayer src="/lottie/focus-bars.json" className="size-16 sm:size-20" />
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
+            <p className="text-xs font-semibold text-ink">{dict.common.tagline}</p>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+              {dict.common.free}
+            </span>
+          </div>
         </div>
-        <div className="border-t border-line pt-5">
-          <h2 className="font-display text-2xl leading-tight tracking-[-0.02em] text-ink">
-            {dict.landing.networkTitle}
-          </h2>
-          <p className="mt-3 max-w-md text-sm leading-7 text-ink-muted">
-            {dict.landing.networkBody}
-          </p>
+
+        <div data-reveal>
+          <div className="border-t border-line pt-5">
+            <h2 className="font-display text-2xl leading-tight tracking-[-0.02em] text-ink">
+              {dict.landing.readinessLabel}
+            </h2>
+            <p className="mt-3 max-w-md text-sm leading-7 text-ink-muted">
+              {dict.landing.readinessBody}
+            </p>
+          </div>
+          <div className="mt-8 border-t border-line pt-5">
+            <h2 className="font-display text-2xl leading-tight tracking-[-0.02em] text-ink">
+              {dict.landing.networkTitle}
+            </h2>
+            <p className="mt-3 max-w-md text-sm leading-7 text-ink-muted">
+              {dict.landing.networkBody}
+            </p>
+          </div>
+          <div className="mt-6 rounded-lg border border-line bg-surface p-2">
+            <div className="flex items-center justify-between gap-3 px-2 pt-1">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                {dict.media.graphLabel}
+              </span>
+              <span className="size-1.5 rounded-full bg-accent-500" aria-hidden="true" />
+            </div>
+            <ConstellationGraph className="mt-1 h-36 w-full sm:h-40" />
+          </div>
         </div>
       </section>
 
@@ -370,7 +445,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
                 {dict.notices.viewAll} →
               </Link>
             </div>
-            <div className="mt-7 rounded-lg border border-line bg-surface p-5 sm:p-7">
+            <div
+              className="mt-7 rounded-lg border border-line bg-surface p-5 sm:p-7"
+              data-reveal
+            >
               {notices.map((notice) => (
                 <NoticeCard key={notice.id} notice={notice} dict={dict} compact />
               ))}
@@ -387,7 +465,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               {locale === "ne" ? "प्रश्नेक्सबारे प्रश्नोत्तर" : "Questions about Prashnex"}
             </h2>
           </div>
-          <div className="mt-7 space-y-2.5">
+          <div className="mt-7 space-y-2.5" data-reveal>
             {faqs.map((faq) => (
               <details
                 key={faq.question}
@@ -414,7 +492,10 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
       <SupportNote dict={dict} id="support" />
 
       <section className="page-container pt-14 sm:pt-20">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-lg border border-line bg-surface px-6 py-8 sm:flex-row sm:items-center sm:px-8">
+        <div
+          className="flex flex-col items-start justify-between gap-6 rounded-lg border border-line bg-surface px-6 py-8 sm:flex-row sm:items-center sm:px-8"
+          data-reveal
+        >
           <div>
             <p className="eyebrow">{dict.common.tagline}</p>
             <h2 className="mt-3 font-display text-2xl leading-tight tracking-[-0.02em] text-ink sm:text-[1.8rem]">

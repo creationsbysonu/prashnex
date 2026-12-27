@@ -24,9 +24,6 @@ export function SiteHeader({
     { href: `/${locale}/vocab`, label: dict.nav.vocab },
     { href: `/${locale}/saved`, label: dict.nav.saved },
     { href: `/${locale}/notices`, label: dict.nav.notices },
-    { href: `/${locale}/features`, label: dict.nav.features, compactHidden: true },
-    { href: `/${locale}/pricing`, label: dict.nav.pricing },
-    { href: `/${locale}/help`, label: dict.nav.help },
   ];
 
   return (

@@ -79,9 +79,6 @@ export default async function LocaleLayout({
     { name: dict.nav.vocab, path: "/vocab" },
     { name: dict.nav.saved, path: "/saved" },
     { name: dict.nav.notices, path: "/notices" },
-    { name: dict.nav.features, path: "/features" },
-    { name: dict.nav.pricing, path: "/pricing" },
-    { name: dict.nav.help, path: "/help" },
     { name: dict.nav.signIn, path: "/sign-in" },
   ];
 
