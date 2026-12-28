@@ -36,10 +36,30 @@ const replySelect = {
   imageKey: true,
   createdAt: true,
   author: { select: authorSelect },
+  reactions: { select: { userId: true, value: true } },
 } as const;
 
 interface AuthorRow {
   profile: { displayName: string } | null;
+}
+
+interface ReactionRow {
+  userId: string;
+  value: string;
+}
+
+function summarizeReactions(rows: ReactionRow[], viewerId?: string) {
+  let likeCount = 0;
+  let dislikeCount = 0;
+  let viewerReaction: "LIKE" | "DISLIKE" | null = null;
+  for (const row of rows) {
+    if (row.value === "LIKE") likeCount += 1;
+    else if (row.value === "DISLIKE") dislikeCount += 1;
+    if (viewerId && row.userId === viewerId) {
+      viewerReaction = row.value === "LIKE" ? "LIKE" : "DISLIKE";
+    }
+  }
+  return { likeCount, dislikeCount, viewerReaction };
 }
 
 /** Detect the real image type from bytes so a renamed file cannot bypass the allowlist. */
@@ -314,6 +334,37 @@ export class ForumService {
     }
   }
 
+  async setReplyReaction(
+    actor: SessionUser,
+    replyId: string,
+    reaction: "LIKE" | "DISLIKE" | null,
+  ) {
+    if (!UUID_PATTERN.test(replyId)) throw new NotFoundException("Reply not found.");
+    const reply = await this.prisma.forumReply.findUnique({
+      where: { id: replyId },
+      select: { id: true },
+    });
+    if (!reply) throw new NotFoundException("Reply not found.");
+
+    if (reaction === null) {
+      await this.prisma.forumReplyReaction.deleteMany({
+        where: { replyId, userId: actor.id },
+      });
+    } else {
+      await this.prisma.forumReplyReaction.upsert({
+        where: { replyId_userId: { replyId, userId: actor.id } },
+        create: { replyId, userId: actor.id, value: reaction },
+        update: { value: reaction },
+      });
+    }
+
+    const reactions = await this.prisma.forumReplyReaction.findMany({
+      where: { replyId },
+      select: { userId: true, value: true },
+    });
+    return { replyId, ...summarizeReactions(reactions, actor.id) };
+  }
+
   async deleteThread(actor: SessionUser, id: string) {
     if (!UUID_PATTERN.test(id)) throw new NotFoundException("Discussion not found.");
     const thread = await this.prisma.forumThread.findUnique({
@@ -400,7 +451,7 @@ export class ForumService {
       file.size > FORUM_IMAGE_MAX_BYTES ||
       file.buffer.length > FORUM_IMAGE_MAX_BYTES
     ) {
-      throw new BadRequestException("Image must be 500 KB or smaller.");
+      throw new BadRequestException("Image must be 500 KB or smaller after shrinking.");
     }
     const detected = detectForumImage(file.buffer);
     if (!detected) {
@@ -443,6 +494,7 @@ export class ForumService {
       imageKey: string | null;
       createdAt: Date;
       author: AuthorRow | null;
+      reactions: ReactionRow[];
     },
     viewerId?: string,
   ) {
@@ -453,6 +505,7 @@ export class ForumService {
       createdAt: reply.createdAt,
       author: this.toAuthor(reply.author),
       isOwner: viewerId === reply.authorId,
+      ...summarizeReactions(reply.reactions, viewerId),
     };
   }
 }

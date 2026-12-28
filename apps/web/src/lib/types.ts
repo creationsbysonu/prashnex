@@ -109,6 +109,16 @@ export interface ForumReplyDto {
   createdAt: string;
   author: ForumAuthorDto;
   isOwner: boolean;
+  likeCount: number;
+  dislikeCount: number;
+  viewerReaction: "LIKE" | "DISLIKE" | null;
+}
+
+export interface ForumReplyReactionDto {
+  replyId: string;
+  likeCount: number;
+  dislikeCount: number;
+  viewerReaction: "LIKE" | "DISLIKE" | null;
 }
 
 export interface ForumThreadDto {

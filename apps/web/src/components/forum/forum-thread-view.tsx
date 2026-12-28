@@ -3,13 +3,35 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, Badge, Button, Label } from "@prashnex/ui";
+import { Alert, Badge, Button, cn, Label } from "@prashnex/ui";
 import type { Dictionary, Locale } from "@/i18n";
 import { t } from "@/i18n";
 import { ApiError, apiFetch } from "@/lib/client";
 import { forumDate, forumExamName } from "@/lib/forum";
-import type { ForumReplyCreatedDto, ForumThreadDto } from "@/lib/types";
+import type {
+  ForumReplyCreatedDto,
+  ForumReplyReactionDto,
+  ForumThreadDto,
+} from "@/lib/types";
 import { ForumImageInput } from "./forum-image-input";
+
+function ThumbIcon({ down = false }: { down?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      className={cn("size-3.5", down && "rotate-180")}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6.2 9.4 8.8 4a1.6 1.6 0 0 1 2.9.9v2.8h2.9a1.7 1.7 0 0 1 1.7 2l-.8 3.7a1.7 1.7 0 0 1-1.7 1.3H6.2" />
+      <path d="M6.2 9.4v5.3H3.8V9.4h2.4Z" />
+    </svg>
+  );
+}
 
 export function ForumThreadView({
   thread,
@@ -28,6 +50,7 @@ export function ForumThreadView({
   const [replyCount, setReplyCount] = useState(thread.replyCount);
   const [replyBody, setReplyBody] = useState("");
   const [replyImage, setReplyImage] = useState<File | null>(null);
+  const [reactingReplyId, setReactingReplyId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [actionPending, setActionPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +100,43 @@ export function ForumThreadView({
       setError(caught instanceof ApiError ? caught.message : labels.deleteFailed);
     } finally {
       setActionPending(false);
+    }
+  }
+
+  async function reactToReply(
+    reply: ForumThreadDto["replies"][number],
+    reaction: "LIKE" | "DISLIKE",
+  ) {
+    const next = reply.viewerReaction === reaction ? null : reaction;
+    setReactingReplyId(reply.id);
+    setError(null);
+    try {
+      const data = await apiFetch<ForumReplyReactionDto>(`/forum/replies/${reply.id}/reaction`, {
+        method: "PATCH",
+        body: JSON.stringify({ reaction: next }),
+      });
+      setReplies((current) =>
+        current.map((item) =>
+          item.id === reply.id
+            ? {
+                ...item,
+                likeCount: data.likeCount,
+                dislikeCount: data.dislikeCount,
+                viewerReaction: data.viewerReaction,
+              }
+            : item,
+        ),
+      );
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 401) {
+        router.replace(
+          `/${locale}/sign-in?returnTo=${encodeURIComponent(`/${locale}/forum/${thread.id}`)}`,
+        );
+        return;
+      }
+      setError(caught instanceof ApiError ? caught.message : labels.reactionFailed);
+    } finally {
+      setReactingReplyId(null);
     }
   }
 
@@ -223,6 +283,40 @@ export function ForumThreadView({
                     />
                   </a>
                 ) : null}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={reply.viewerReaction === "LIKE"}
+                    disabled={reactingReplyId === reply.id}
+                    onClick={() => void reactToReply(reply, "LIKE")}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition-colors disabled:cursor-wait disabled:opacity-60",
+                      reply.viewerReaction === "LIKE"
+                        ? "border-brand-700 bg-brand-50 text-brand-800 dark:bg-brand-700/20 dark:text-brand-100"
+                        : "border-line bg-surface text-ink-muted hover:border-brand-600/50 hover:text-ink",
+                    )}
+                  >
+                    <ThumbIcon />
+                    <span>{labels.like}</span>
+                    <span className="tabular-nums">{reply.likeCount}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={reply.viewerReaction === "DISLIKE"}
+                    disabled={reactingReplyId === reply.id}
+                    onClick={() => void reactToReply(reply, "DISLIKE")}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition-colors disabled:cursor-wait disabled:opacity-60",
+                      reply.viewerReaction === "DISLIKE"
+                        ? "border-danger-700/50 bg-danger-50 text-danger-700 dark:bg-danger-700/15 dark:text-danger-500"
+                        : "border-line bg-surface text-ink-muted hover:border-danger-700/40 hover:text-ink",
+                    )}
+                  >
+                    <ThumbIcon down />
+                    <span>{labels.dislike}</span>
+                    <span className="tabular-nums">{reply.dislikeCount}</span>
+                  </button>
+                </div>
               </article>
             ))}
           </div>

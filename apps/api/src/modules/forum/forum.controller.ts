@@ -41,6 +41,10 @@ const solvedSchema = z.object({
   solved: z.boolean(),
 });
 
+const replyReactionSchema = z.object({
+  reaction: z.enum(["LIKE", "DISLIKE"]).nullable(),
+});
+
 @Controller("forum")
 export class ForumController {
   constructor(private readonly forum: ForumService) {}
@@ -111,6 +115,16 @@ export class ForumController {
   @RateLimit({ limit: 10, windowMs: 10 * 60_000, scope: "user" })
   deleteThread(@CurrentUser() user: SessionUser, @Param("id") id: string) {
     return this.forum.deleteThread(user, id);
+  }
+
+  @Patch("replies/:id/reaction")
+  @RateLimit({ limit: 60, windowMs: 60_000, scope: "user" })
+  setReplyReaction(
+    @CurrentUser() user: SessionUser,
+    @Param("id") id: string,
+    @Body(new ZodPipe(replyReactionSchema)) body: z.infer<typeof replyReactionSchema>,
+  ) {
+    return this.forum.setReplyReaction(user, id, body.reaction);
   }
 
   @Delete("replies/:id")

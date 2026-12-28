@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export function Logo({ locale }: { locale: string }) {
+export function Logo({ locale, compactMobile = false }: { locale: string; compactMobile?: boolean }) {
   return (
     <Link
       href={`/${locale}`}
@@ -31,7 +31,13 @@ export function Logo({ locale }: { locale: string }) {
         />
         <circle cx="48.5" cy="12.5" r="2.6" className="fill-brand-300" />
       </svg>
-      <span className="flex items-baseline gap-2">
+      <span
+        className={
+          compactMobile
+            ? "hidden items-baseline gap-2 sm:flex"
+            : "flex items-baseline gap-2"
+        }
+      >
         <span className="font-display text-[22px] leading-none tracking-[-0.02em] text-ink">
           Prashnex
         </span>

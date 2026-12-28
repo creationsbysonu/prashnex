@@ -209,6 +209,7 @@ model User {
   notificationReads NotificationRead[]
   forumThreads    ForumThread[]     @relation("ForumThreadAuthor")
   forumReplies    ForumReply[]      @relation("ForumReplyAuthor")
+  forumReplyReactions ForumReplyReaction[]
   dailyQuestionResponses DailyQuestionResponse[]
   donations       Donation[]
 
@@ -1186,9 +1187,32 @@ model ForumReply {
   updatedAt DateTime    @updatedAt
   thread    ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
   author    User        @relation("ForumReplyAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  reactions ForumReplyReaction[]
 
   @@index([threadId, createdAt])
   @@map("forum_replies")
+}
+
+enum ForumReactionType {
+  LIKE
+  DISLIKE
+}
+
+/** One like or dislike from a signed-in user on a forum reply. */
+model ForumReplyReaction {
+  id        String            @id @default(uuid()) @db.Uuid
+  replyId   String            @db.Uuid
+  userId    String            @db.Uuid
+  value     ForumReactionType
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  reply     ForumReply        @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([replyId, userId])
+  @@index([replyId, value])
+  @@index([userId])
+  @@map("forum_reply_reactions")
 }
 
 /* ───────────────────────────── Donations ───────────────────────────── */
