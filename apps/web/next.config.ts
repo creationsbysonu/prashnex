@@ -44,7 +44,8 @@ const securityHeaders = [
       "frame-src 'self' https:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
-      "form-action 'self'",
+      // Donation forms post to the local payment gateways from the browser.
+      "form-action 'self' https://rc-epay.esewa.com.np https://epay.esewa.com.np https://uat.connectips.com https://login.connectips.com",
       "object-src 'none'",
       "manifest-src 'self'",
       "worker-src 'self'",

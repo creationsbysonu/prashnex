@@ -5,6 +5,10 @@ loadDotEnv();
 
 const DEV_SECRET = "dev-only-change-me-0000000000000000000000000000";
 
+/** Treat an empty value in `.env` the same as an unset optional setting. */
+const emptyToUndefined = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((value) => (typeof value === "string" && value.trim() === "" ? undefined : value), schema);
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -64,6 +68,29 @@ const envSchema = z
       .default("Prashnex <onboarding@resend.dev>"),
     // Vercel Cron sends this as a bearer token to the daily email endpoint.
     CRON_SECRET: z.string().trim().min(16).optional(),
+    // Voluntary donations. Each local provider stays disabled until its settings are complete.
+    // Sandbox mode is ignored when NODE_ENV is production, so test payments are never accepted live.
+    ESEWA_MODE: z.enum(["sandbox", "production"]).default("sandbox"),
+    ESEWA_PRODUCT_CODE: emptyToUndefined(z.string().trim().min(1).max(80).optional()),
+    ESEWA_SECRET_KEY: emptyToUndefined(z.string().trim().min(1).max(200).optional()),
+    ESEWA_FORM_URL: emptyToUndefined(z.string().trim().url().optional()),
+    ESEWA_STATUS_URL: emptyToUndefined(z.string().trim().url().optional()),
+    KHALTI_MODE: z.enum(["sandbox", "production"]).default("sandbox"),
+    KHALTI_SECRET_KEY: emptyToUndefined(z.string().trim().min(1).max(300).optional()),
+    KHALTI_BASE_URL: emptyToUndefined(z.string().trim().url().optional()),
+    CONNECTIPS_MODE: z.enum(["sandbox", "production"]).default("sandbox"),
+    CONNECTIPS_MERCHANT_ID: emptyToUndefined(
+      z.string().trim().regex(/^\d{1,20}$/, "must be numeric").optional(),
+    ),
+    CONNECTIPS_APP_ID: emptyToUndefined(z.string().trim().min(1).max(15).optional()),
+    CONNECTIPS_APP_NAME: emptyToUndefined(z.string().trim().min(1).max(30).optional()),
+    CONNECTIPS_APP_PASSWORD: emptyToUndefined(z.string().trim().min(1).max(200).optional()),
+    // PKCS#8 PEM private key from CREDITOR.pfx. Newlines may be written as \n.
+    CONNECTIPS_PRIVATE_KEY: emptyToUndefined(z.string().trim().min(1).optional()),
+    CONNECTIPS_PRIVATE_KEY_PASSPHRASE: emptyToUndefined(z.string().optional()),
+    CONNECTIPS_BASE_URL: emptyToUndefined(z.string().trim().url().optional()),
+    CONNECTIPS_SUCCESS_URL: emptyToUndefined(z.string().trim().url().optional()),
+    CONNECTIPS_FAILURE_URL: emptyToUndefined(z.string().trim().url().optional()),
   })
   .superRefine((value, ctx) => {
     if (value.SESSION_IDLE_MINUTES > value.SESSION_ABSOLUTE_DAYS * 24 * 60) {

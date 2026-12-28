@@ -72,6 +72,16 @@ Daily-question emails use Resend. Set `RESEND_API_KEY`, `EMAIL_FROM` (a verified
 at most one daily email per active subscriber per Nepal day. Without `RESEND_API_KEY` the signup
 still works and the cron endpoint returns 503; no email is sent.
 
+Donations use eSewa ePay v2, Khalti ePayment (KPG-2) and connectIPS. Set the
+`ESEWA_*`, `KHALTI_*` and `CONNECTIPS_*` variables from `.env.example` in the API environment.
+Each provider is disabled until its settings are complete, and in production only providers with
+`*_MODE=production` are enabled. Set `APP_URL` to the public web origin: payment callbacks return
+there (`/api/v1/donations/...`), verify the payment with the provider server-to-server, then redirect
+to `/en/support` or `/ne/support`. Register `${APP_URL}/api/v1/donations/connectips/callback/success`
+and `.../failure` (or the `CONNECTIPS_SUCCESS_URL` / `CONNECTIPS_FAILURE_URL` values) with NCHL.
+Donation rows are stored in `donations`. International card payments with Stripe are not
+implemented yet; the support page shows them as coming soon.
+
 ## 5. Health, monitoring and alerts
 
 - Liveness: `/api/v1/health/live`; readiness: `/api/v1/health/ready` (DB check).

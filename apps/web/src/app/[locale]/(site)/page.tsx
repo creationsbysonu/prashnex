@@ -439,7 +439,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
         </div>
       </section>
 
-      <SupportNote dict={dict} id="support" />
+      <SupportNote dict={dict} locale={locale} id="support" />
 
       <section className="page-container pt-14 sm:pt-20">
         <div

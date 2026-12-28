@@ -210,6 +210,7 @@ model User {
   forumThreads    ForumThread[]     @relation("ForumThreadAuthor")
   forumReplies    ForumReply[]      @relation("ForumReplyAuthor")
   dailyQuestionResponses DailyQuestionResponse[]
+  donations       Donation[]
 
   @@index([status, createdAt])
   @@map("users")
@@ -1188,6 +1189,46 @@ model ForumReply {
 
   @@index([threadId, createdAt])
   @@map("forum_replies")
+}
+
+/* ───────────────────────────── Donations ───────────────────────────── */
+
+enum DonationProvider {
+  ESEWA
+  KHALTI
+  CONNECTIPS
+  STRIPE
+}
+
+enum DonationStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+/** One voluntary donation attempt through a payment provider. */
+model Donation {
+  id               String           @id @default(uuid()) @db.Uuid
+  userId           String?          @db.Uuid
+  provider         DonationProvider
+  status           DonationStatus   @default(PENDING)
+  amountNpr        Int
+  currency         String           @default("NPR") @db.VarChar(3)
+  providerRef      String           @unique @db.VarChar(120)
+  providerSessionId String?         @db.VarChar(160)
+  providerTxnId    String?          @db.VarChar(160)
+  locale           String           @default("en") @db.VarChar(8)
+  verifiedAt       DateTime?
+  failedReason     String?          @db.VarChar(200)
+  providerResponse Json?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  user             User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([provider, status, createdAt])
+  @@index([createdAt])
+  @@map("donations")
 }
 
 /* ───────────────────────────── Monetization placeholders ───────────────────────────── */

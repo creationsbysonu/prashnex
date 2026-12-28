@@ -19,6 +19,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
 import { ForumModule } from "./modules/forum/forum.module";
 import { DailyQuestionsModule } from "./modules/daily/daily.module";
 import { UpdatesModule } from "./modules/updates/updates.module";
+import { DonationsModule } from "./modules/donations/donations.module";
 import { AuditService } from "./common/audit.service";
 import {
   OriginGuard,
@@ -48,6 +49,7 @@ import {
     ForumModule,
     DailyQuestionsModule,
     UpdatesModule,
+    DonationsModule,
   ],
   providers: [
     AuditService,
