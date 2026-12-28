@@ -112,8 +112,8 @@ export function ContactForm({ dict }: { dict: Dictionary }) {
         your request.
       </p>
 
-      <Button type="submit" disabled={pending}>
-        {pending ? dict.common.loading : "Send message"}
+      <Button type="submit" loading={pending} loadingLabel={dict.common.loading}>
+        Send message
       </Button>
     </form>
   );

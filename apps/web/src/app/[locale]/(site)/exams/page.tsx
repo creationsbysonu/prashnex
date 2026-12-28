@@ -4,7 +4,7 @@ import { EmptyState } from "@prashnex/ui";
 import { getDictionary, isLocale } from "@/i18n";
 import { apiGet, demoExams } from "@/lib/api";
 import type { ExamSummaryDto } from "@/lib/types";
-import { ExamCard } from "@/components/exam-card";
+import { ExamBentoGrid } from "@/components/exam-bento-grid";
 import { JsonLd } from "@/components/json-ld";
 import { sortByExamOrder } from "@/lib/study-notes";
 import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
@@ -74,11 +74,7 @@ export default async function ExamsPage({
           <EmptyState title={dict.exams.title} description={dict.exams.empty} />
         </div>
       ) : (
-        <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {exams.map((exam, index) => (
-            <ExamCard key={exam.slug} exam={exam} locale={locale} dict={dict} index={index} />
-          ))}
-        </div>
+        <ExamBentoGrid exams={exams} locale={locale} dict={dict} className="mt-9" />
       )}
 
       <p className="mt-8 max-w-3xl text-xs leading-6 text-ink-muted">{dict.exams.integrityNote}</p>

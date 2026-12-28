@@ -5,8 +5,16 @@ import { Alert, Button, Input, Label } from "@prashnex/ui";
 import type { Dictionary, Locale } from "@/i18n";
 import { t } from "@/i18n";
 import { ApiError, apiFetch } from "@/lib/client";
+import { showRouteRipple } from "@/lib/route-ripple";
+import { originFromElement } from "@/lib/theme-ripple";
+import { ElasticDots } from "@/components/motion/study-loader";
+import {
+  PAYMENT_PROVIDER_ORDER,
+  PAYMENT_PROVIDERS,
+  type LocalPaymentProviderId,
+} from "./payment-logos";
 
-type LocalProviderId = "esewa" | "khalti" | "connectips";
+type LocalProviderId = LocalPaymentProviderId;
 
 interface DonationOptionsDto {
   currency: string;
@@ -31,18 +39,15 @@ export interface DonationResult {
   provider?: string;
 }
 
-const LOCAL_PROVIDERS: Array<{ id: LocalProviderId; name: string; dot: string }> = [
-  { id: "esewa", name: "eSewa", dot: "bg-[#60bb46]" },
-  { id: "khalti", name: "Khalti", dot: "bg-[#5c2d91]" },
-  { id: "connectips", name: "connectIPS", dot: "bg-[#00558f]" },
-];
-
 const FALLBACK_MIN = 10;
 const FALLBACK_MAX = 50_000;
 const FALLBACK_PRESETS = [50, 100, 250, 500, 1000];
 
 function providerName(id: string | undefined): string {
-  return LOCAL_PROVIDERS.find((provider) => provider.id === id)?.name ?? "online";
+  if (id === "esewa" || id === "khalti" || id === "connectips") {
+    return PAYMENT_PROVIDERS[id].name;
+  }
+  return "online";
 }
 
 export function DonationPanel({
@@ -96,12 +101,15 @@ export function DonationPanel({
     }
     if (!selected?.available) return;
     setPending(true);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter ?? event.currentTarget;
+    const origin = originFromElement(submitter);
     try {
       const started = await apiFetch<DonationStartDto>("/donations", {
         method: "POST",
         body: JSON.stringify({ amountNpr: amount, provider, locale }),
       });
       if (started.kind === "redirect" && started.url) {
+        showRouteRipple(origin);
         window.location.assign(started.url);
         return;
       }
@@ -118,6 +126,7 @@ export function DonationPanel({
           form.appendChild(field);
         }
         document.body.appendChild(form);
+        showRouteRipple(origin);
         form.submit();
         return;
       }
@@ -207,30 +216,42 @@ export function DonationPanel({
               <Alert tone="warning" title={labels.optionsError} />
             </div>
           ) : !options ? (
-            <p className="mt-3 text-xs text-ink-muted">{labels.loadingOptions}</p>
+            <p className="mt-3 flex items-center gap-2 text-xs text-ink-muted">
+              <ElasticDots />
+              {labels.loadingOptions}
+            </p>
           ) : (
             <div role="radiogroup" aria-label={labels.localTitle} className="mt-3 grid gap-2 sm:grid-cols-3">
-              {LOCAL_PROVIDERS.map((item) => {
-                const state = options.providers.find((entry) => entry.id === item.id);
+              {PAYMENT_PROVIDER_ORDER.map((id) => {
+                const item = PAYMENT_PROVIDERS[id];
+                const state = options.providers.find((entry) => entry.id === id);
                 const available = state?.available ?? false;
-                const active = provider === item.id;
+                const active = provider === id;
                 return (
                   <button
-                    key={item.id}
+                    key={id}
                     type="button"
                     role="radio"
                     aria-checked={active}
+                    aria-label={item.name}
                     disabled={!available || pending}
-                    onClick={() => setProvider(item.id)}
+                    onClick={() => setProvider(id)}
                     className={
                       active && available
-                        ? "flex flex-col items-start gap-1 rounded-md border-2 border-brand-700 bg-brand-50 px-3 py-2.5 text-left dark:bg-brand-700/15"
-                        : "flex flex-col items-start gap-1 rounded-md border border-line bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand-700 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-line"
+                        ? "flex flex-col items-start gap-1.5 rounded-md border-2 border-brand-700 bg-brand-50 px-2.5 py-2.5 text-left dark:bg-brand-700/15"
+                        : "flex flex-col items-start gap-1.5 rounded-md border border-line bg-surface px-2.5 py-2.5 text-left transition-colors hover:border-brand-700 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-line"
                     }
                   >
-                    <span className="flex items-center gap-2 text-sm font-semibold text-ink">
-                      <span aria-hidden="true" className={`size-2.5 rounded-full ${item.dot}`} />
-                      {item.name}
+                    <span className="flex h-8 w-full items-center justify-center rounded-md bg-white px-2 ring-1 ring-black/5">
+                      <img
+                        src={item.src}
+                        alt=""
+                        width={item.width}
+                        height={item.height}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-auto max-w-full object-contain"
+                      />
                     </span>
                     <span className="text-[10.5px] leading-4 text-ink-muted">
                       {available ? labels.available : labels.unavailable}
@@ -252,23 +273,84 @@ export function DonationPanel({
           <Button
             type="submit"
             size="sm"
-            disabled={pending || !options || !selected?.available}
+            loading={pending}
+            loadingLabel={labels.starting}
+            disabled={!options || !selected?.available}
           >
-            {pending ? labels.starting : t(labels.continueWith, { provider: selectedName })}
+            {t(labels.continueWith, { provider: selectedName })}
           </Button>
           <span className="text-[11px] leading-5 text-ink-muted">{labels.secureNote}</span>
         </div>
       </form>
 
-      <div className="mt-6 rounded-lg border border-dashed border-line p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="text-sm font-semibold text-ink">{labels.internationalTitle}</p>
-            <p className="mt-1 text-xs leading-6 text-ink-muted">{labels.internationalBody}</p>
-          </div>
-          <span className="rounded-full border border-line px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
-            {labels.internationalBadge}
+      <div className="mt-6 rounded-lg border border-line bg-surface-muted/55 p-4 sm:p-5">
+        <div className="flex items-start gap-3.5">
+          <span
+            aria-hidden="true"
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-brand-800 dark:text-brand-200"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+              <path d="M2.5 9.5h19" />
+              <path d="M6 14.5h4" opacity="0.55" />
+              <circle cx="17.5" cy="14.5" r="1.2" className="fill-accent-500 stroke-none" />
+            </svg>
           </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-display text-lg leading-tight tracking-[-0.015em] text-ink">
+                {labels.cardTitle}
+              </p>
+              <span className="rounded-full border border-accent-500/35 bg-accent-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-accent-700 dark:border-accent-300/25 dark:bg-accent-700/15 dark:text-accent-100">
+                {labels.cardBadge}
+              </span>
+            </div>
+            <p className="mt-1.5 text-xs leading-6 text-ink-muted">{labels.cardBody}</p>
+
+            <dl className="mt-3.5 grid gap-2 sm:grid-cols-2">
+              <div className="rounded-md border border-line/80 bg-surface px-3 py-2.5">
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                  {labels.cardCurrenciesLabel}
+                </dt>
+                <dd className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {["USD", "GBP", "CAD", "EUR", "AUD"].map((code) => (
+                    <span
+                      key={code}
+                      className="rounded-sm border border-line bg-page px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tracking-[0.02em] text-ink"
+                    >
+                      {code}
+                    </span>
+                  ))}
+                  <span className="text-[10.5px] text-ink-muted">+</span>
+                </dd>
+                <dd className="sr-only">{labels.cardCurrenciesNote}</dd>
+              </div>
+              <div className="rounded-md border border-line/80 bg-surface px-3 py-2.5">
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                  {labels.cardWalletsLabel}
+                </dt>
+                <dd className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-page px-2 py-0.5 text-[10.5px] font-semibold text-ink">
+                    <svg viewBox="0 0 24 24" className="size-3 text-ink" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+                      <path d="M10.5 5.5h3" />
+                      <circle cx="12" cy="17.5" r="0.9" fill="currentColor" stroke="none" />
+                    </svg>
+                    Apple Pay
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-page px-2 py-0.5 text-[10.5px] font-semibold text-ink">
+                    <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+                      <path d="M2.5 9.5h19" />
+                    </svg>
+                    Google Pay
+                  </span>
+                </dd>
+              </div>
+            </dl>
+
+            <p className="mt-3 text-[11px] leading-5 text-ink-muted">{labels.cardNote}</p>
+          </div>
         </div>
       </div>
     </div>

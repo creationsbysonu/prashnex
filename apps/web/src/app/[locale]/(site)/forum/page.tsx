@@ -231,7 +231,7 @@ export default async function ForumPage({
                   href={`/${locale}/forum?exam=${exam.slug}`}
                   className="group rounded-lg border border-line bg-surface p-5 transition-colors hover:border-brand-600/50"
                 >
-                  <ExamLogo slug={exam.slug} className="size-12" />
+                  <ExamLogo slug={exam.slug} className="h-12 w-40" />
                   <h3 className="mt-4 font-display text-xl leading-snug tracking-[-0.02em] text-ink">
                     {forumExamName(exam, locale)}
                   </h3>

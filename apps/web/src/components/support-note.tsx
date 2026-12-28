@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "@prashnex/ui";
 import type { Dictionary, Locale } from "@/i18n";
 import { DonationPanel, type DonationResult } from "./donation-panel";
+import { PaymentLogos } from "./payment-logos";
 
 export function SupportNote({
   dict,
@@ -61,6 +62,7 @@ export function SupportNote({
               {s.localTitle}
             </p>
             <p className="mt-2 max-w-md text-sm leading-6 text-ink-muted">{s.summaryNote}</p>
+            <PaymentLogos className="mt-4" />
             <Link href={`/${locale}/support`} className="mt-5 inline-flex">
               <Button size="sm">{s.donateCta}</Button>
             </Link>

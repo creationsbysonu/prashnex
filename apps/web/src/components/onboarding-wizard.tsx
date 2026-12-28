@@ -127,7 +127,7 @@ export function OnboardingWizard({ initialLocale }: { initialLocale: Locale }) {
   if (loading) {
     return (
       <div className="flex flex-col items-center gap-3">
-        <StudyLoader className="size-10" />
+        <StudyLoader />
         <p className="text-center text-sm text-ink-muted" role="status">
           {dict.onboarding.loading}
         </p>

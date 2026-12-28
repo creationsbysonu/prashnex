@@ -7,6 +7,7 @@ import { Alert, Button, Input, Label } from "@prashnex/ui";
 import type { Dictionary, Locale } from "@/i18n";
 import { t } from "@/i18n";
 import { ApiError, apiFetch } from "@/lib/client";
+import { showRouteRipple } from "@/lib/route-ripple";
 import { forumExamName } from "@/lib/forum";
 import type { ForumExamDto, ForumThreadDto } from "@/lib/types";
 import { ForumImageInput } from "./forum-image-input";
@@ -55,6 +56,7 @@ export function ForumNewForm({
         method: "POST",
         body: form,
       });
+      showRouteRipple();
       router.push(`/${locale}/forum/${created.id}`);
       router.refresh();
     } catch (caught) {
@@ -135,8 +137,13 @@ export function ForumNewForm({
       {error ? <Alert tone="danger" title={error} /> : null}
 
       <div className="flex flex-wrap items-center gap-3 border-t border-line/70 pt-5">
-        <Button type="submit" disabled={pending || !examSlug}>
-          {pending ? labels.posting : labels.postQuestion}
+        <Button
+          type="submit"
+          loading={pending}
+          loadingLabel={labels.posting}
+          disabled={!examSlug}
+        >
+          {labels.postQuestion}
         </Button>
         <Link
           href={examSlug ? `/${locale}/forum?exam=${examSlug}` : `/${locale}/forum`}

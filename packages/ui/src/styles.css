@@ -92,6 +92,31 @@
  * Study palettes. Each one changes the paper, ink and brand ramp while keeping
  * the same calm hierarchy. Cream is the default and needs no override.
  */
+html[data-palette="beige"] {
+  --color-brand-50: #f8f2e7;
+  --color-brand-100: #f0e4cf;
+  --color-brand-200: #e2ceac;
+  --color-brand-300: #ceb085;
+  --color-brand-400: #b89061;
+  --color-brand-500: #9e7449;
+  --color-brand-600: #815c39;
+  --color-brand-700: #694a2f;
+  --color-brand-800: #573e2b;
+  --color-brand-900: #483326;
+  --color-brand-950: #2a1d15;
+
+  --color-page: #eee4cf;
+  --color-surface: #fbf7ec;
+  --color-surface-muted: #e5d9c0;
+  --color-ink: #2a241a;
+  --color-ink-muted: #6b6150;
+  --color-line: #d7c9ad;
+  --color-glass: #fbf7ec;
+  --color-glass-strong: #fbf7ec;
+  --color-glass-border: #d7c9ad;
+  --color-glass-fallback: #fbf7ec;
+}
+
 html[data-palette="blue"] {
   --color-brand-50: #eef5fc;
   --color-brand-100: #dbe8f6;
@@ -167,6 +192,19 @@ html[data-palette="red"] {
   --color-glass-fallback: #fffaf7;
 }
 
+html.dark[data-palette="beige"] {
+  --color-page: #13100b;
+  --color-surface: #1a160f;
+  --color-surface-muted: #251f15;
+  --color-ink: #f4eee1;
+  --color-ink-muted: #bfb39d;
+  --color-line: #3a3022;
+  --color-glass: #1a160f;
+  --color-glass-strong: #1a160f;
+  --color-glass-border: #3a3022;
+  --color-glass-fallback: #1a160f;
+}
+
 html.dark[data-palette="blue"] {
   --color-page: #0f1720;
   --color-surface: #15202b;
@@ -204,6 +242,136 @@ html.dark[data-palette="red"] {
   --color-glass-strong: #211816;
   --color-glass-border: #4a3731;
   --color-glass-fallback: #211816;
+}
+
+/*
+ * Button morph: while an action is in flight the label folds away and the button
+ * becomes a compact pill with three elastic dots. Width animates through the label's
+ * max-width, so inline buttons shrink smoothly without a fixed width.
+ */
+.px-btn {
+  transition:
+    border-radius 280ms cubic-bezier(0.22, 0.8, 0.28, 1),
+    gap 280ms cubic-bezier(0.22, 0.8, 0.28, 1),
+    padding-inline 280ms cubic-bezier(0.22, 0.8, 0.28, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.px-btn-content {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  max-width: 24rem;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 300ms cubic-bezier(0.22, 0.8, 0.28, 1),
+    opacity 160ms ease,
+    transform 300ms cubic-bezier(0.22, 0.8, 0.28, 1);
+}
+
+.px-btn-loader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-width 300ms cubic-bezier(0.22, 0.8, 0.28, 1),
+    opacity 180ms ease 70ms;
+}
+
+.px-btn[data-loading="true"] {
+  gap: 0;
+  border-radius: 9999px;
+  padding-inline: 0.6rem;
+}
+
+/* Keep the action's own colour while it loads, instead of the muted disabled tone. */
+.px-btn[data-loading="true"][data-variant="primary"]:disabled {
+  border-color: var(--color-brand-800);
+  background-color: var(--color-brand-800);
+  color: #fff;
+}
+
+.px-btn[data-loading="true"][data-variant="secondary"]:disabled {
+  border-color: var(--color-line);
+  background-color: transparent;
+  color: var(--color-ink);
+}
+
+.px-btn[data-loading="true"][data-variant="ghost"]:disabled {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--color-brand-800);
+}
+
+html.dark .px-btn[data-loading="true"][data-variant="ghost"]:disabled {
+  color: var(--color-brand-200);
+}
+
+.px-btn[data-loading="true"][data-variant="danger"]:disabled {
+  border-color: var(--color-danger-700);
+  background-color: var(--color-danger-700);
+  color: #fff;
+}
+
+.px-btn[data-loading="true"] .px-btn-content {
+  max-width: 0;
+  opacity: 0;
+  transform: translateX(-6px);
+}
+
+.px-btn[data-loading="true"] .px-btn-loader {
+  max-width: 2.75rem;
+  opacity: 1;
+}
+
+.px-btn-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline: 2px;
+}
+
+.px-btn-dots i {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: px-elastic-dot 860ms cubic-bezier(0.3, 0.7, 0.3, 1) infinite;
+}
+
+.px-btn-dots i:nth-child(2) {
+  animation-delay: 110ms;
+}
+
+.px-btn-dots i:nth-child(3) {
+  animation-delay: 220ms;
+}
+
+@keyframes px-elastic-dot {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+    opacity: 0.55;
+  }
+  35% {
+    transform: translateY(-4px) scale(0.85, 1.28);
+    opacity: 1;
+  }
+  58% {
+    transform: translateY(0) scale(1.22, 0.8);
+    opacity: 0.9;
+  }
+  72% {
+    transform: translateY(0) scale(1, 1);
+    opacity: 0.7;
+  }
 }
 
 /*

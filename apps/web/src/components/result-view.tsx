@@ -360,7 +360,7 @@ export function ResultView({
   if (!result) {
     return (
       <div className="flex flex-col items-center gap-4 py-20 text-center">
-        <StudyLoader className="size-10" />
+        <StudyLoader />
         <p className="text-sm text-ink-muted" role="status">
           {dict.common.loading}
         </p>

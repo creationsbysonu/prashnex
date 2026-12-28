@@ -184,7 +184,7 @@ export function PracticeLauncher({ dict, locale }: { dict: Dictionary; locale: L
   if (loading) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4">
-        <StudyLoader className="size-10" />
+        <StudyLoader />
         <p className="text-sm text-ink-muted" role="status">
           {dict.common.loading}
         </p>

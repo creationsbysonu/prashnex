@@ -21,8 +21,8 @@ export async function generateMetadata({
     title: locale === "ne" ? "प्रश्नेक्सलाई सहयोग गर्नुहोस् | चन्दा" : "Support Prashnex | Keep It Free",
     description:
       locale === "ne"
-        ? "प्रश्नेक्स निःशुल्क राख्न स्वैच्छिक चन्दा दिनुहोस्। नेपालबाट eSewa, Khalti वा connectIPS बाट भुक्तानी गर्नुहोस्। अन्तर्राष्ट्रिय कार्ड भुक्तानी चाँडै आउँदैछ।"
-        : "Help keep Prashnex free. Donate from Nepal with eSewa, Khalti or connectIPS. International card payments with Stripe are coming soon.",
+        ? "प्रश्नेक्स निःशुल्क राख्न स्वैच्छिक चन्दा दिनुहोस्। eSewa, Khalti वा connectIPS बाट भुक्तानी गर्नुहोस्। Stripe बाट कार्डबाट भुक्तानी चाँडै आउँदैछ।"
+        : "Help keep Prashnex free. Donate with eSewa, Khalti or connectIPS. Card payments with Stripe, Apple Pay and Google Pay are coming soon.",
   });
 }
 

@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { setLocaleCookie } from "@/lib/client";
+import { showRouteRipple } from "@/lib/route-ripple";
 import { cn } from "@prashnex/ui";
 import type { Locale } from "@/i18n";
 
@@ -17,6 +18,7 @@ export function LocaleSwitcher({ locale, label }: { locale: Locale | string; lab
 
   function switchLocale() {
     setLocaleCookie(other);
+    showRouteRipple();
     startTransition(() => {
       router.push(nextPath);
       router.refresh();

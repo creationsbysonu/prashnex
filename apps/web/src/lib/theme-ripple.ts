@@ -1,4 +1,4 @@
-export type RipplePalette = "cream" | "blue" | "opal" | "red";
+export type RipplePalette = "cream" | "beige" | "blue" | "opal" | "red";
 
 interface RippleColors {
   pageLight: string;
@@ -13,6 +13,12 @@ const RIPPLE_COLORS: Record<RipplePalette, RippleColors> = {
     pageDark: "#111713",
     accentLight: "#416453",
     accentDark: "#9eb8a8",
+  },
+  beige: {
+    pageLight: "#eee4cf",
+    pageDark: "#13100b",
+    accentLight: "#815c39",
+    accentDark: "#ceb085",
   },
   blue: {
     pageLight: "#edf2f7",
@@ -48,7 +54,9 @@ let activeRipple: ActiveRipple | null = null;
 export function readActivePalette(): RipplePalette {
   if (typeof document === "undefined") return "cream";
   const current = document.documentElement.dataset.palette;
-  return current === "blue" || current === "opal" || current === "red" ? current : "cream";
+  return current === "beige" || current === "blue" || current === "opal" || current === "red"
+    ? current
+    : "cream";
 }
 
 export function originFromElement(element: Element | null): { x: number; y: number } {

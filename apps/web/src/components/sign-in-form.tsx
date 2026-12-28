@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Alert, Button, Input, Label } from "@prashnex/ui";
 import { ApiError, apiFetch } from "@/lib/client";
+import { showRouteRipple } from "@/lib/route-ripple";
 import type { Dictionary, Locale } from "@/i18n";
 
 interface DevSignInResponse {
@@ -45,6 +46,7 @@ export function SignInForm({
       const destination = result.onboardingCompleted
         ? returnTo
         : `/${result.locale}/onboarding`;
+      showRouteRipple();
       router.push(destination);
       router.refresh();
     } catch (caught) {
@@ -120,8 +122,14 @@ export function SignInForm({
               />
             </div>
             {error ? <Alert tone="danger" title={error} /> : null}
-            <Button type="submit" variant="secondary" fullWidth disabled={pending}>
-              {pending ? dict.common.loading : dict.auth.devSubmit}
+            <Button
+              type="submit"
+              variant="secondary"
+              fullWidth
+              loading={pending}
+              loadingLabel={dict.common.loading}
+            >
+              {dict.auth.devSubmit}
             </Button>
           </form>
         </details>

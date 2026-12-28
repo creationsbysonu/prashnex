@@ -356,8 +356,13 @@ export function ForumThreadView({
               </p>
             ) : null}
             <div className="border-t border-line/70 pt-4">
-              <Button type="submit" disabled={pending || replyBody.trim().length < 2}>
-                {pending ? labels.postingReply : labels.postReply}
+              <Button
+                type="submit"
+                loading={pending}
+                loadingLabel={labels.postingReply}
+                disabled={replyBody.trim().length < 2}
+              >
+                {labels.postReply}
               </Button>
             </div>
           </form>

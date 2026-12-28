@@ -18,6 +18,7 @@ const PALETTE_EVENT = "px:palette";
 
 export const PALETTES = [
   { id: "cream", swatch: "#416453", backdrop: "#f4f1e8" },
+  { id: "beige", swatch: "#815c39", backdrop: "#eee4cf" },
   { id: "blue", swatch: "#2f608f", backdrop: "#edf2f7" },
   { id: "opal", swatch: "#2c746e", backdrop: "#eff5f3" },
   { id: "red", swatch: "#9a3f36", backdrop: "#f8f2ee" },
@@ -26,16 +27,24 @@ export const PALETTES = [
 export type PaletteId = (typeof PALETTES)[number]["id"];
 
 function isPalette(value: string | null): value is PaletteId {
-  return value === "cream" || value === "blue" || value === "opal" || value === "red";
+  return (
+    value === "cream" ||
+    value === "beige" ||
+    value === "blue" ||
+    value === "opal" ||
+    value === "red"
+  );
 }
 
 export interface PaletteLabels {
   label: string;
   cream: string;
+  beige: string;
   blue: string;
   opal: string;
   red: string;
   creamTone: string;
+  beigeTone: string;
   blueTone: string;
   opalTone: string;
   redTone: string;
@@ -168,7 +177,7 @@ export function PaletteSwitcher({ labels }: { labels: PaletteLabels }) {
 
   const toneKey = `${palette}Tone` as keyof Pick<
     PaletteLabels,
-    "creamTone" | "blueTone" | "opalTone" | "redTone"
+    "creamTone" | "beigeTone" | "blueTone" | "opalTone" | "redTone"
   >;
 
   return (

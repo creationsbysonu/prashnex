@@ -152,8 +152,14 @@ export function UpdateSignup({
           {error ? <Alert tone="danger" title={error} /> : null}
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" size="sm" disabled={pending || !examSlug || !email.trim()}>
-              {pending ? labels.submitting : labels.submit}
+            <Button
+              type="submit"
+              size="sm"
+              loading={pending}
+              loadingLabel={labels.submitting}
+              disabled={!examSlug || !email.trim()}
+            >
+              {labels.submit}
             </Button>
             <span className="text-[11px] leading-5 text-ink-muted">{labels.privacy}</span>
           </div>

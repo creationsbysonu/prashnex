@@ -6,7 +6,7 @@ import { getDictionary, isLocale, t } from "@/i18n";
 import { apiGet, demoExams } from "@/lib/api";
 import type { ExamSummaryDto, NoticeDto } from "@/lib/types";
 import { NoticeCard } from "@/components/notice-card";
-import { ExamCard } from "@/components/exam-card";
+import { ExamBentoGrid } from "@/components/exam-bento-grid";
 import { SupportNote } from "@/components/support-note";
 import { DonationBanner } from "@/components/donation-banner";
 import { JsonLd } from "@/components/json-ld";
@@ -269,7 +269,7 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
             </h2>
             <p className="mt-3 text-sm leading-7 text-ink-muted">{dict.landing.getBody}</p>
           </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
             {[
               { title: dict.landing.get1Title, body: dict.landing.get1Body },
               { title: dict.landing.get2Title, body: dict.landing.get2Body },
@@ -277,12 +277,27 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
               { title: dict.landing.get4Title, body: dict.landing.get4Body },
               { title: dict.landing.get5Title, body: dict.landing.get5Body },
               { title: dict.landing.get6Title, body: dict.landing.get6Body },
-            ].map((item) => (
-              <div key={item.title} className="rounded-lg border border-line bg-surface p-5">
-                <h3 className="font-display text-lg leading-snug tracking-[-0.015em] text-ink">
+            ].map((item, index) => (
+              <div
+                key={item.title}
+                className={
+                  index === 0
+                    ? "rounded-xl border border-brand-200/70 bg-gradient-to-br from-brand-50 via-surface to-surface p-5 sm:col-span-2 sm:p-6 lg:col-span-6 dark:border-brand-800 dark:from-brand-950/50"
+                    : index === 5
+                      ? "rounded-xl border border-line bg-surface-muted/55 p-5 sm:col-span-2 lg:col-span-6"
+                      : "rounded-xl border border-line bg-surface p-5 lg:col-span-3"
+                }
+              >
+                <h3
+                  className={
+                    index === 0
+                      ? "font-display text-[22px] leading-snug tracking-[-0.02em] text-ink"
+                      : "font-display text-lg leading-snug tracking-[-0.015em] text-ink"
+                  }
+                >
                   {item.title}
                 </h3>
-                <p className="mt-2 text-[13px] leading-6 text-ink-muted">{item.body}</p>
+                <p className="mt-2 max-w-xl text-[13px] leading-6 text-ink-muted">{item.body}</p>
               </div>
             ))}
           </div>
@@ -306,13 +321,8 @@ export default async function LandingPage({ params }: { params: Promise<{ locale
           </Link>
         </div>
 
-        <div
-          className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
-          data-reveal
-        >
-          {exams.map((exam, index) => (
-            <ExamCard key={exam.slug} exam={exam} locale={locale} dict={dict} index={index} />
-          ))}
+        <div data-reveal>
+          <ExamBentoGrid exams={exams} locale={locale} dict={dict} className="mt-8" />
         </div>
       </section>
 

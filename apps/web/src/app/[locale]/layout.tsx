@@ -4,6 +4,7 @@ import "../globals.css";
 import { getDictionary, isLocale, locales } from "@/i18n";
 import { RegisterServiceWorker } from "@/components/register-sw";
 import { ThemeSync } from "@/components/theme-sync";
+import { RouteRipple } from "@/components/motion/route-ripple";
 import { JsonLd } from "@/components/json-ld";
 import {
   DEFAULT_OG_IMAGE,
@@ -87,7 +88,7 @@ export default async function LocaleLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var d=document.documentElement;var p=null;var t=null;try{p=localStorage.getItem("px_palette");t=localStorage.getItem("px_theme");}catch(e){}if(p==="red"||p==="blue"||p==="opal"||p==="cream")d.dataset.palette=p;if(t==="dark")d.classList.add("dark");else if(t==="light")d.classList.remove("dark");else d.classList.toggle("dark",!!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches));})();`,
+            __html: `(function(){var d=document.documentElement;var p=null;var t=null;try{p=localStorage.getItem("px_palette");t=localStorage.getItem("px_theme");}catch(e){}if(p==="red"||p==="blue"||p==="opal"||p==="cream"||p==="beige")d.dataset.palette=p;if(t==="dark")d.classList.add("dark");else if(t==="light")d.classList.remove("dark");else d.classList.toggle("dark",!!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches));})();`,
           }}
         />
       </head>
@@ -99,6 +100,7 @@ export default async function LocaleLayout({
           {locale === "ne" ? "मुख्य सामग्रीमा जानुहोस्" : "Skip to main content"}
         </a>
         {children}
+        <RouteRipple />
         <ThemeSync />
         <RegisterServiceWorker />
         <JsonLd

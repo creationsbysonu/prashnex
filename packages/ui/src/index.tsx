@@ -34,6 +34,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   fullWidth?: boolean;
+  /** Shows a compact pill with elastic dots while the action is in flight. */
+  loading?: boolean;
+  /** Screen-reader text announced while loading. */
+  loadingLabel?: string;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -41,8 +45,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     variant = "primary",
     size = "md",
     fullWidth = false,
+    loading = false,
+    loadingLabel,
     className,
     type = "button",
+    disabled,
+    children,
     ...props
   },
   ref,
@@ -51,8 +59,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      data-loading={loading ? "true" : undefined}
+      data-variant={variant}
       className={cn(
-        "inline-flex items-center justify-center rounded-md font-semibold tracking-[-0.005em] transition-colors duration-150",
+        "px-btn inline-flex items-center justify-center rounded-md font-semibold tracking-[-0.005em] transition-colors duration-150",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-page",
         "disabled:cursor-not-allowed",
         buttonVariants[variant],
@@ -61,7 +73,17 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         className,
       )}
       {...props}
-    />
+    >
+      <span className="px-btn-content">{children}</span>
+      <span className="px-btn-loader">
+        {loading && loadingLabel ? <span className="sr-only">{loadingLabel}</span> : null}
+        <span className="px-btn-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      </span>
+    </button>
   );
 });
 

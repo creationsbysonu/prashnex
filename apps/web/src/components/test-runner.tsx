@@ -998,7 +998,7 @@ export function TestRunner({
     return (
       <div className="grid min-h-[70vh] place-items-center">
         <div className="flex flex-col items-center gap-4">
-          <StudyLoader className="size-10" />
+          <StudyLoader />
           <p className="text-sm text-ink-muted" role="status">
             {dict.runner.loading}
           </p>
