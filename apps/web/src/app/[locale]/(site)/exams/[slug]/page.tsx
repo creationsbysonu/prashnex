@@ -20,6 +20,14 @@ import { ExamTabs, type ExamTabItem } from "@/components/exam-tabs";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd, homeBreadcrumb, pageMetadata } from "@/lib/seo";
 import { NotesLibrary, type NotesLibraryLabels } from "@/components/notes-library";
+import {
+  TopicStudy,
+  type StudySubjectGroup,
+  type StudyTopicItem,
+  type TopicStudyLabels,
+} from "@/components/topic-study";
+import { extraStudyTopicsForExam, fallbackStudyGuide, studyGuideFor } from "@/lib/study-guides";
+import type { ExtraStudyTopic } from "@/lib/study-guides";
 import type { StudyNote, StudyNoteCategory } from "@/lib/study-notes";
 
 export const dynamic = "force-dynamic";
@@ -50,12 +58,16 @@ export async function generateMetadata({
 
 export default async function ExamDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; slug: string }>;
+  searchParams?: Promise<{ study?: string | string[] | undefined }>;
 }) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  const studyParam = (await searchParams)?.study;
+  const requestedStudy = typeof studyParam === "string" ? studyParam : studyParam?.[0];
 
   const [exam, noticeData, examListData] = await Promise.all([
     apiGet<ExamDetailDto>(`/exams/${slug}`),
@@ -168,6 +180,64 @@ export default async function ExamDetailPage({
     }))
     .filter((subject) => subject.topics.length > 0);
   const hasTopicPractice = practiceTopics.length > 0;
+
+  const extraStudyBySubject = new Map<string, ExtraStudyTopic[]>();
+  for (const extra of extraStudyTopicsForExam(exam.slug)) {
+    const list = extraStudyBySubject.get(extra.subjectSlug) ?? [];
+    list.push(extra);
+    extraStudyBySubject.set(extra.subjectSlug, list);
+  }
+  const studySubjects: StudySubjectGroup[] = [];
+  for (const subject of exam.subjects) {
+    const subjectName = locale === "ne" && subject.nameNe ? subject.nameNe : subject.name;
+    const topics: StudyTopicItem[] = subject.sections.flatMap((section) =>
+      section.topics.map((topic) => {
+        const topicName = locale === "ne" && topic.nameNe ? topic.nameNe : topic.name;
+        return {
+          slug: topic.slug,
+          id: topic.id,
+          name: topicName,
+          subjectSlug: subject.slug,
+          subjectName,
+          sectionName: locale === "ne" && section.nameNe ? section.nameNe : section.name,
+          questionCount: topic.questionCount,
+          guide: studyGuideFor(exam.slug, topic.slug) ?? fallbackStudyGuide(topicName, subjectName),
+        };
+      }),
+    );
+    if (topics.length === 0) {
+      for (const extra of extraStudyBySubject.get(subject.slug) ?? []) {
+        topics.push({
+          slug: extra.slug,
+          id: null,
+          name: extra.name,
+          subjectSlug: subject.slug,
+          subjectName,
+          sectionName: null,
+          questionCount: 0,
+          guide: studyGuideFor(exam.slug, extra.slug) ?? fallbackStudyGuide(extra.name, subjectName),
+        });
+      }
+    }
+    if (topics.length > 0) studySubjects.push({ slug: subject.slug, name: subjectName, topics });
+  }
+  const studyTopicCount = studySubjects.reduce((sum, subject) => sum + subject.topics.length, 0);
+  const studyLabels: TopicStudyLabels = {
+    title: dict.exams.studyTitle,
+    body: dict.exams.studyBody,
+    topicsCount: dict.exams.studyTopicsCount,
+    search: dict.exams.studySearch,
+    searchNone: dict.exams.studySearchNone,
+    overview: dict.exams.studyOverview,
+    keyPoints: dict.exams.studyKeyPoints,
+    tip: dict.exams.studyTip,
+    practice: dict.exams.studyPractice,
+    questionsCount: dict.exams.studyQuestionsCount,
+    noQuestions: dict.exams.studyNoQuestions,
+    previous: dict.exams.studyPrev,
+    next: dict.exams.studyNext,
+    topicOf: dict.exams.studyTopicOf,
+  };
 
   const noteLabels: NotesLibraryLabels = {
     eyebrow: dict.exams.notesEyebrow,
@@ -413,6 +483,21 @@ export default async function ExamDetailPage({
     </div>
   );
 
+  const studyPanel =
+    studySubjects.length > 0 ? (
+      <TopicStudy
+        subjects={studySubjects}
+        labels={studyLabels}
+        locale={locale}
+        examSlug={exam.slug}
+        initialSlug={requestedStudy}
+      />
+    ) : (
+      <div className="rounded-lg border border-dashed border-line bg-surface p-6 text-sm text-ink-muted">
+        {dict.exams.studyNoTopics}
+      </div>
+    );
+
   const syllabusPanel = (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-3">
@@ -580,6 +665,13 @@ export default async function ExamDetailPage({
       icon: "mock",
       badge: !comingSoon && exam.templates.length > 0 ? String(exam.templates.length) : undefined,
       panel: mockPanel,
+    },
+    {
+      id: "study",
+      label: dict.exams.tabStudy,
+      icon: "study",
+      badge: studyTopicCount > 0 ? String(studyTopicCount) : undefined,
+      panel: studyPanel,
     },
     {
       id: "notes",

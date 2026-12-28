@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@prashnex/ui";
 
-export type ExamTabIcon = "mock" | "notes" | "practice" | "syllabus" | "updates" | "doubts";
+export type ExamTabIcon =
+  | "mock"
+  | "study"
+  | "notes"
+  | "practice"
+  | "syllabus"
+  | "updates"
+  | "doubts";
 
 export interface ExamTabItem {
   id: string;
@@ -29,6 +36,14 @@ function TabIcon({ name }: { name: ExamTabIcon }) {
       <svg {...common}>
         <circle cx="10" cy="10" r="7" />
         <path d="M10 6v4l2.5 1.8" />
+      </svg>
+    );
+  }
+  if (name === "study") {
+    return (
+      <svg {...common}>
+        <path d="M4 5.5c2-.8 4.2-.8 6 .5 1.8-1.3 4-1.3 6-.5v8.5c-2-.8-4.2-.8-6 .5-1.8-1.3-4-1.3-6-.5V5.5Z" />
+        <path d="M10 6v9" />
       </svg>
     );
   }
